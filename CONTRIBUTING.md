@@ -40,7 +40,6 @@ footer (Optional)
 | **chore** | 빌드 설정, 패키지 매니저, 라이브러리 업데이트 등 |
 | **perf** | 성능 개선 (Performance) |
 | **infra** | 배포, Docker, CI/CD, 인프라 설정 등 |
-| **init** | 프로젝트 초기 생성 |
 
 ---
 
