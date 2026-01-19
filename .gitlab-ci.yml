@@ -25,11 +25,12 @@ deploy-job:
     - sudo cp $JAR_PATH /home/ubuntu/app.jar
     - sudo chown ubuntu:ubuntu /home/ubuntu/app.jar
     
-    # 4. 절대 경로를 사용하여 백그라운드 실행
-    - sudo nohup /usr/bin/java -jar /home/ubuntu/app.jar > /home/ubuntu/app.log 2>&1 &
+    # 4. 명령어 전체를 따옴표로 감싸서 sudo가 실행하게 만듭니다.
+    - sudo sh -c "nohup /usr/bin/java -jar /home/ubuntu/app.jar > /home/ubuntu/app.log 2>&1 &"
     
-    # 5. 실행 직후 로그 파일이 생성되었는지 확인
+    # 5. 실행 직후 로그 파일 권한을 ubuntu로 변경 (나중에 tail 확인용)
     - sleep 3
+    - sudo chown ubuntu:ubuntu /home/ubuntu/app.log
     - ls -l /home/ubuntu/app.log
   only:
     - master
