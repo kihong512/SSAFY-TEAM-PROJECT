@@ -7,7 +7,7 @@ build-job:
   script:
     - cd backend
     - chmod +x gradlew
-    - ./gradlew clean build -x test
+    - gradle clean build -x test
   artifacts:
     paths:
       - backend/build/libs/*.jar
@@ -31,3 +31,6 @@ deploy-job:
     
     # 백그라운드 실행
     - nohup java -jar /home/ubuntu/app.jar > /home/ubuntu/app.log 2>&1 &
+  only:
+    - master
+    - develop/infra
