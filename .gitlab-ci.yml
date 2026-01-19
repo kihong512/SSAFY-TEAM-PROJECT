@@ -31,4 +31,8 @@ deploy-job:
         sudo systemctl restart nginx
       "
   only:
-    - master
+    # 오직 브랜치 이름이 'master'인 곳에 이벤트(Push, Merge 완료)가 발생했을 때만 실행
+    - if: $CI_COMMIT_BRANCH == "master"
+      when: always
+    # 그 외의 모든 상황(MR 생성 중, master를 다른 브랜치에 머지하는 경우 등)은 절대 실행하지 않음
+    - when: never
