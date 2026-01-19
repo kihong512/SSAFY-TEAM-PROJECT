@@ -14,21 +14,17 @@ build-job:
 
 deploy-job:
   stage: deploy
-  before_script:
-    # apk 대신 우분투용 설치 명령어로 변경 (혹시 없을 경우를 대비)
-    - sudo apt-get update -y && sudo apt-get install -y openssh-client
   script:
-    - mkdir -p ~/.ssh
-    - echo "$EC2_PEM_KEY" > ~/.ssh/id_rsa
-    - chmod 600 ~/.ssh/id_rsa
-    
-    # 서버 내부에서 실행 중인 8080 포트 종료
+    # 1. 기존 서버 종료
     - sudo fuser -k 8080/tcp || true
     
-    # 빌드된 파일을 배포 위치로 복사 (서버 내부이므로 cp 명령어로도 가능하지만 기존 로직 유지)
-    - cp backend/build/libs/*.jar /home/ubuntu/app.jar
+    # 2. 파일 복사
+    - sudo cp backend/build/libs/*.jar /home/ubuntu/app.jar
     
-    # 백그라운드 실행
+    # 3. 파일 소유권을 ubuntu로 변경
+    - sudo chown ubuntu:ubuntu /home/ubuntu/app.jar
+    
+    # 4. 백그라운드 실행
     - nohup java -jar /home/ubuntu/app.jar > /home/ubuntu/app.log 2>&1 &
   only:
     - master
