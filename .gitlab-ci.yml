@@ -19,7 +19,7 @@ deploy-job:
     - scp -r ./* ubuntu@$EC2_IP:/home/ubuntu/app
     
     # 2. 서버에서 설정 파일 교체 및 Nginx 재시작
-    - ssh ubuntu@$EC2_IP "
+    - ssh ubuntu@$EC2_HOST "
         sudo cp /home/ubuntu/app/nginx/default /etc/nginx/sites-available/default &&
         cd /home/ubuntu/app &&
         sudo docker compose up -d --build &&
