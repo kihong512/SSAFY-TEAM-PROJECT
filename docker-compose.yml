@@ -8,8 +8,13 @@ services:
     ports:
       - "8080:8080"
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/project_db
-      - SPRING_REDIS_HOST=redis
+      # MySQL 설정
+      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/stock_game_db?serverTimezone=Asia/Seoul
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=stock_B203admin
+      # Redis 설정 (호스트와 포트 명시)
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
     depends_on:
       - db
       - redis
@@ -21,16 +26,48 @@ services:
     ports:
       - "3000:80"
 
-  # 3. 데이터베이스 & 캐시
+  # 3. 데이터베이스 (MySQL)
   db:
     image: mysql:8.0
     container_name: mysql-db
+    restart: always
     environment:
-      - MYSQL_DATABASE=project_db
-      - MYSQL_ROOT_PASSWORD=your_password
+      MYSQL_ROOT_PASSWORD: "stock_B203admin"
+      MYSQL_DATABASE: "stock_game_db"
     ports:
       - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
 
+  # 4. 캐시 서비스 (Redis)
   redis:
     image: redis:alpine
     container_name: redis-cache
+    restart: always
+    ports:
+      - "6379:6379"
+
+  # 5. 모니터링 시스템
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    depends_on:
+      - backend
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    depends_on:
+      - prometheus
+
+# 데이터 보존을 위한 볼륨 정의
+volumes:
+  mysql_data:
