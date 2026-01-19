@@ -36,6 +36,10 @@ dependencies {
 	annotationProcessor 'org.projectlombok:lombok'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+	// Agora 관련 라이브러리 추가 2026.01.19 현빈
+	implementation 'io.agora:authentication:2.0.0'
+	implementation 'commons-codec:commons-codec:1.16.0'
 }
 
 tasks.named('test') {
