@@ -14,6 +14,10 @@ build-job:
 
 deploy-job:
   stage: deploy
+  before_script:
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan $EC2_HOST >> ~/.ssh/known_hosts
   script:
     # 1. 파일을 서버로 전송 (이 줄 바로 아래의 '-' 시작 위치를 확인하세요)
     - scp -r ./* ubuntu@$EC2_HOST:/home/ubuntu/app
