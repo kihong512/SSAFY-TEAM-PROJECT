@@ -2,38 +2,32 @@ stages:
   - build
   - deploy
 
-# 1. 빌드 단계: backend 폴더로 이동하여 Jar 파일 생성
 build-job:
   stage: build
-  image: openjdk:17-jdk-slim
   script:
-    - cd backend                    # 프로젝트 구조에 맞게 backend 폴더로 진입
+    - cd backend
     - chmod +x gradlew
     - ./gradlew clean build -x test
   artifacts:
     paths:
-      - backend/build/libs/*.jar    # 생성된 결과물을 다음 단계로 전달
+      - backend/build/libs/*.jar
     expire_in: 1 hour
-  only:
-    - master
-    - ci-test                       # 테스트 브랜치에서도 작동하도록 설정
 
-# 2. 배포 단계: EC2에 접속하여 기존 프로세스 종료 및 새 파일 실행
 deploy-job:
   stage: deploy
-  image: alpine:latest
   before_script:
-    - apk add --no-cache openssh-client
+    # apk 대신 우분투용 설치 명령어로 변경 (혹시 없을 경우를 대비)
+    - sudo apt-get update -y && sudo apt-get install -y openssh-client
   script:
     - mkdir -p ~/.ssh
     - echo "$EC2_PEM_KEY" > ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
     
-    # [1] 기존 8080 포트에서 실행 중인 서버 종료 (없으면 무시)
-    - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa ubuntu@$EC2_HOST "sudo fuser -k 8080/tcp || true"
+    # 서버 내부에서 실행 중인 8080 포트 종료
+    - sudo fuser -k 8080/tcp || true
     
-    # [2] 빌드된 jar 파일을 EC2로 전송
-    - scp -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa backend/build/libs/*.jar ubuntu@$EC2_HOST:/home/ubuntu/app.jar
+    # 빌드된 파일을 배포 위치로 복사 (서버 내부이므로 cp 명령어로도 가능하지만 기존 로직 유지)
+    - cp backend/build/libs/*.jar /home/ubuntu/app.jar
     
-    # [3] 서버에서 백그라운드로 실행 및 로그 저장
-    - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa ubuntu@$EC2_HOST "nohup java -jar /home/ubuntu/app.jar > /home/ubuntu/app.log 2>&1 &"
+    # 백그라운드 실행
+    - nohup java -jar /home/ubuntu/app.jar > /home/ubuntu/app.log 2>&1 &
