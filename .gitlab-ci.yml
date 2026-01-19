@@ -18,17 +18,19 @@ deploy-job:
     # 1. 기존 서버 종료
     - sudo fuser -k 8080/tcp || true
     
-    # 2. 파일 찾기
+    # 2. 실행 가능한 JAR 파일 찾기
     - JAR_PATH=$(find . -name "*.jar" | grep -v "plain" | head -n 1)
-    - echo "찾은 파일 경로 -> $JAR_PATH"
     
-    # 3. 안전하게 복사
-    - sudo mkdir -p /home/ubuntu
+    # 3. 파일 복사 및 권한 설정
     - sudo cp $JAR_PATH /home/ubuntu/app.jar
-    
-    # 4. 권한 및 실행
     - sudo chown ubuntu:ubuntu /home/ubuntu/app.jar
-    - nohup java -jar /home/ubuntu/app.jar > /home/ubuntu/app.log 2>&1 &
+    
+    # 4. 절대 경로를 사용하여 백그라운드 실행
+    - sudo nohup /usr/bin/java -jar /home/ubuntu/app.jar > /home/ubuntu/app.log 2>&1 &
+    
+    # 5. 실행 직후 로그 파일이 생성되었는지 확인
+    - sleep 3
+    - ls -l /home/ubuntu/app.log
   only:
     - master
     - develop/infra
