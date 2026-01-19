@@ -18,13 +18,16 @@ deploy-job:
     # 1. 기존 서버 종료
     - sudo fuser -k 8080/tcp || true
     
-    # 2. 파일 복사
-    - sudo cp backend/build/libs/*.jar /home/ubuntu/app.jar
+    # 2. 파일 찾기
+    - JAR_PATH=$(find . -name "*.jar" | grep -v "plain" | head -n 1)
+    - echo "찾은 파일 경로 -> $JAR_PATH"
     
-    # 3. 파일 소유권을 ubuntu로 변경
+    # 3. 안전하게 복사
+    - sudo mkdir -p /home/ubuntu
+    - sudo cp $JAR_PATH /home/ubuntu/app.jar
+    
+    # 4. 권한 및 실행
     - sudo chown ubuntu:ubuntu /home/ubuntu/app.jar
-    
-    # 4. 백그라운드 실행
     - nohup java -jar /home/ubuntu/app.jar > /home/ubuntu/app.log 2>&1 &
   only:
     - master
