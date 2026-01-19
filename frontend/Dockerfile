@@ -1,9 +1,9 @@
 # frontend/Dockerfile
 # 1단계: 빌드
-FROM node:18 AS build-stage
+FROM node:20 AS build-stage
 WORKDIR /app
 COPY package*.json ./
-RUN npm install
+RUN npm install --legacy-peer-deps --no-audit
 COPY . .
 RUN npm run build
 
