@@ -16,7 +16,7 @@ deploy-job:
   stage: deploy
   script:
     # 1. 파일을 서버로 전송 (이 줄 바로 아래의 '-' 시작 위치를 확인하세요)
-    - scp -r ./* ubuntu@$EC2_IP:/home/ubuntu/app
+    - scp -r ./* ubuntu@$EC2_HOST:/home/ubuntu/app
     
     # 2. 서버에서 설정 파일 교체 및 Nginx 재시작
     - ssh ubuntu@$EC2_HOST "
