@@ -6,8 +6,7 @@ build-job:
   stage: build
   script:
     - cd backend
-    - chmod +x gradlew
-    - gradle clean build -x test
+    - /home/ubuntu/.sdkman/candidates/gradle/current/bin/gradle clean build -x test
   artifacts:
     paths:
       - backend/build/libs/*.jar
