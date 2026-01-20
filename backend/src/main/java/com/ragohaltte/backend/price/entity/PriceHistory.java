@@ -23,24 +23,10 @@ public class PriceHistory {
     @JoinColumn(name = "asset_id")
     private Asset asset;
 
-    // OHLC Data
     @Column(nullable = false, precision = 20, scale = 2)
-    private BigDecimal openPrice;
+    private BigDecimal price;
 
-    @Column(nullable = false, precision = 20, scale = 2)
-    private BigDecimal highPrice;
 
-    @Column(nullable = false, precision = 20, scale = 2)
-    private BigDecimal lowPrice;
-
-    @Column(nullable = false, precision = 20, scale = 2)
-    private BigDecimal closePrice;
-    
-    @Column(precision = 20, scale = 2)
-    private BigDecimal volume;
-
-    @Column(nullable = false)
-    private LocalDateTime recordedAt;
 
     @Column(nullable = false)
     private LocalDate marketDate;
