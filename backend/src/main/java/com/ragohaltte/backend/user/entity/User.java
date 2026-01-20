@@ -59,7 +59,7 @@ public class User extends BaseTimeEntity {
         this.role = (loginId != null) ? UserRole.USER : UserRole.GUEST;
         this.totalBalance = new BigDecimal("10000000");
         this.commissionRate = new BigDecimal("0.0015");
-        this.canStream = (this.role != UserRole.GUEST); // Guest cannot stream
+        this.canStream = true; // 모든 사용자 방송 가능
         this.totalStreamTimeSeconds = 0L;
         this.isStreaming = false;
         this.isDeleted = false;
