@@ -1,7 +1,7 @@
 import { NewsFeed } from "../components/NewsFeed";
 import { TradingFloor } from "../components/TradingFloor";
 import { Leaderboard } from "../components/Leaderboard";
-import { NEWS_FEED, STOCKS, LEADERBOARD } from "../data/mockData";
+import { NEWS_FEED, LEADERBOARD } from "../data/mockData";
 import { useNavigate } from "react-router-dom";
 
 export function Dashboard() {
@@ -24,7 +24,7 @@ export function Dashboard() {
 
       {/* Center: Stock Market */}
       <div className="h-full min-h-0">
-        <TradingFloor stocks={STOCKS} onStockClick={handleStockClick} />
+        <TradingFloor onStockClick={handleStockClick} />
       </div>
 
       {/* Right Sidebar: Live Ranking */}

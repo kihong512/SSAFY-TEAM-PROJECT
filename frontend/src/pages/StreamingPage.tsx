@@ -1,18 +1,13 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { NEWS_FEED } from "../data/mockData";
-import type { User } from "../data/mockData";
 import { NewsFeed } from "../components/NewsFeed";
 import { RetroCard } from "../components/ui/RetroCard";
 import { ArrowLeft, Video, MessageCircle, Heart, Share2, Zap } from "lucide-react";
 import { useMarket } from "../context/MarketContext";
+import { useUser } from "../context/UserContext";
 
-interface StreamingPageProps {
-    user: User;
-    onTrade: (stockId: string, quantity: number, isBuy: boolean, price: number) => void;
-}
-
-export function StreamingPage({ user, onTrade }: StreamingPageProps) {
+export function StreamingPage() {
     const { userId } = useParams<{ userId: string }>();
     const navigate = useNavigate();
     const decodedUserId = userId ? decodeURIComponent(userId) : "User";
@@ -94,11 +89,14 @@ export function StreamingPage({ user, onTrade }: StreamingPageProps) {
             <div className="h-full min-h-0 flex flex-col gap-4">
 
                 {/* Top: Global Stock List (Scrollable) */}
-                <div className="flex-1 min-h-0 flex flex-col">
-                    <div className="bg-[#E0E7FF] border-2 border-[#818CF8] px-2 py-1 mb-2 rounded-t-lg font-pixel font-bold text-[#3730A3] flex items-center gap-2">
+                <div className="flex-1 min-h-0 bg-white border-2 border-[#818CF8] p-3 shadow-lg flex flex-col gap-3 rounded-t-xl rounded-b-none">
+
+                    {/* Header */}
+                    <div className="bg-[#E0E7FF] border-2 border-[#818CF8] px-2 py-1 rounded-t-lg font-pixel font-bold text-[#3730A3] flex items-center gap-2 -mt-3 -mx-3 mb-0 border-b-2 border-x-0 border-t-0 rounded-none shrink-0">
                         <Zap size={16} className="text-[#F59E0B]" /> MARKET_WATCH
                     </div>
-                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar border-2 border-[#818CF8] bg-white p-2 shadow-inner">
+                    {/* List */}
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar -mr-1 pr-1">
                         {stocks.map(stock => (
                             <div key={stock.id} className="flex items-center justify-between p-2 border-b border-dashed border-gray-200 last:border-0 hover:bg-gray-50 transition-colors">
                                 <div className="flex items-center gap-2">
@@ -109,8 +107,8 @@ export function StreamingPage({ user, onTrade }: StreamingPageProps) {
                                     </div>
                                 </div>
                                 <div className="flex flex-col items-end">
-                                    <span className="font-pixel text-sm">{stock.price.toLocaleString()}</span>
-                                    <span className={`font-pixel text-xs ${stock.change >= 0 ? "text-red-500" : "text-blue-500"}`}>
+                                    <span className="font-pixel text-base">{stock.price.toLocaleString()}</span>
+                                    <span className={`font-pixel text-sm ${stock.change >= 0 ? "text-red-500" : "text-blue-500"}`}>
                                         {stock.change}%
                                     </span>
                                 </div>
@@ -123,11 +121,8 @@ export function StreamingPage({ user, onTrade }: StreamingPageProps) {
                 <div className="h-1 bg-gradient-to-r from-transparent via-[#F72585] to-transparent opacity-50"></div>
 
                 {/* Bottom: Mini Trading Console */}
-                <div className="h-[280px] shrink-0 flex flex-col">
-                    <div className="bg-[#FAE8FF] border-2 border-[#D946EF] px-2 py-1 mb-2 rounded-t-lg font-pixel font-bold text-[#86198F] flex items-center gap-2">
-                        <Zap size={16} className="text-[#D946EF]" /> QUICK_TRADE
-                    </div>
-                    <MiniTradingConsole user={user} onTrade={onTrade} />
+                <div className="flex-1 min-h-0 flex flex-col">
+                    <MiniTradingConsole />
                 </div>
 
             </div>
@@ -136,89 +131,145 @@ export function StreamingPage({ user, onTrade }: StreamingPageProps) {
 }
 
 // Mini Trading Console Component
-function MiniTradingConsole({ user, onTrade }: { user: User, onTrade: (stockId: string, quantity: number, isBuy: boolean, price: number) => void }) {
+function MiniTradingConsole() {
     const { stocks } = useMarket();
-    const [selectedStockId, setSelectedStockId] = useState<string>(stocks[0].id);
-    const [quantity, setQuantity] = useState<number>(1);
+    const { user, trade } = useUser();
+
+    // Default quantity check, using empty string for convenient typing
+    const [selectedStockId, setSelectedStockId] = useState<string>(stocks[0]?.id || "s1");
+    const [quantity, setQuantity] = useState<number | ''>('');
 
     const selectedStock = stocks.find(s => s.id === selectedStockId) || stocks[0];
     const portfolioItem = user.portfolio?.find(p => p.stockId === selectedStockId);
     const currentHolding = portfolioItem?.quantity || 0;
-    const totalCost = selectedStock.price * quantity;
+
+    const numericQty = quantity === '' ? 0 : quantity;
+    const totalCost = selectedStock ? selectedStock.price * numericQty : 0;
 
     const handleBuy = () => {
+        if (!numericQty || numericQty <= 0) return;
         if (user.balance < totalCost) {
             alert("INSUFFICIENT FUNDS");
             return;
         }
-        onTrade(selectedStockId, quantity, true, selectedStock.price);
-        alert(`BOUGHT ${quantity} ${selectedStock.name}`);
+        trade(selectedStockId, numericQty, true, selectedStock.price);
+        setQuantity('');
+        alert(`BOUGHT ${numericQty} ${selectedStock.name}`);
     };
 
     const handleSell = () => {
-        if (currentHolding < quantity) {
+        if (!numericQty || numericQty <= 0) return;
+        if (currentHolding < numericQty) {
             alert("INSUFFICIENT SHARES");
             return;
         }
-        onTrade(selectedStockId, quantity, false, selectedStock.price);
-        alert(`SOLD ${quantity} ${selectedStock.name}`);
+        trade(selectedStockId, numericQty, false, selectedStock.price);
+        setQuantity('');
+        alert(`SOLD ${numericQty} ${selectedStock.name}`);
     };
 
+    if (!selectedStock) return null;
+
     return (
-        <div className="flex-1 bg-white border-2 border-[#D946EF] p-3 shadow-lg flex flex-col gap-3">
-            {/* Stock Selector */}
+        <div className="flex-1 bg-white border-2 border-[#D946EF] p-2 shadow-lg flex flex-col gap-2 rounded-t-xl rounded-b-none overflow-hidden">
+            {/* Header */}
+            <div className="bg-[#FAE8FF] border-2 border-[#D946EF] px-2 py-0.5 rounded-t-lg font-pixel font-bold text-[#86198F] flex items-center gap-2 -mt-2 -mx-2 mb-0 border-b-2 border-x-0 border-t-0 rounded-none shrink-0 text-sm">
+                <Zap size={14} className="text-[#D946EF]" /> QUICK_TRADE
+            </div>
+
+            {/* Stock Selector - ONLY Name */}
             <select
                 value={selectedStockId}
                 onChange={(e) => setSelectedStockId(e.target.value)}
-                className="w-full font-pixel text-lg p-1 border-2 border-[#F0ABFC] focus:outline-none focus:border-[#D946EF]"
+                className="w-full font-pixel text-sm p-0.5 pl-1 border-2 border-[#F0ABFC] focus:outline-none focus:border-[#D946EF] shrink-0 h-7"
             >
                 {stocks.map(s => (
-                    <option key={s.id} value={s.id}>{s.name} ({s.price})</option>
+                    <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
             </select>
 
-            {/* Info Display */}
-            <div className="grid grid-cols-2 gap-2 text-xs font-pixel text-gray-600">
-                <div className="bg-gray-100 p-1 rounded">
-                    HOLDING: <span className="font-bold text-[#D946EF]">{currentHolding}</span>
+            {/* Info Display (Compact Pills) */}
+            <div className="grid grid-cols-2 gap-2 text-xs font-pixel shrink-0">
+                <div className="bg-gray-100 px-2 py-1 rounded flex items-center">
+                    <span className="text-gray-500 text-sm">HOLDING:</span>
+                    <span className="font-bold text-[#D946EF] ml-1 text-base">{currentHolding}</span>
                 </div>
-                <div className="bg-gray-100 p-1 rounded">
-                    BALANCE: <span className="font-bold text-[#D946EF]">{(user.balance / 10000).toFixed(0)}만</span>
+                <div className="bg-gray-100 px-2 py-1 rounded flex items-center">
+                    <span className="text-gray-500 text-sm">BALANCE:</span>
+                    <span className="font-bold text-[#D946EF] ml-1 text-base">
+                        {(() => {
+                            const bal = user.balance;
+
+                            // 1) 1,000만원 이상 → "만 단위"로 표시 (반올림 ❌, 무조건 버림)
+                            if (bal >= 10_000_000) {
+                                const man = Math.floor(bal / 10_000); // ← 절사(내림)
+                                return `${man.toLocaleString()}만`;
+                            }
+
+                            // 2) 1,000만원 미만 → 원 단위 그대로 표시
+                            return `${bal.toLocaleString()}`;
+                        })()}
+                    </span>
                 </div>
             </div>
 
-            {/* Quantity Input */}
-            <div className="flex items-center gap-2">
-                <span className="font-pixel text-sm font-bold">QTY:</span>
+            {/* Quantity Input (Left aligned + RESTORED MAX button) */}
+            <div className="flex items-center gap-2 shrink-0">
+                <span className="font-pixel text-base font-bold w-6">QTY:</span>
                 <input
                     type="number"
                     min="1"
                     value={quantity}
-                    onChange={(e) => setQuantity(Number(e.target.value))}
-                    className="flex-1 font-pixel text-lg p-1 border-2 border-[#F0ABFC] text-right"
+                    onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '') setQuantity('');
+                        else {
+                            const parsed = parseInt(val);
+                            if (!isNaN(parsed) && parsed >= 0) setQuantity(parsed);
+                        }
+                    }}
+                    className="flex-1 font-pixel text-sm p-0.5 pl-1 border-2 border-[#F0ABFC] text-left no-spinner h-7"
+                    style={{ MozAppearance: 'textfield' }}
                 />
+                <button
+                    onClick={() => {
+                        const maxBuy = Math.floor(user.balance / selectedStock.price);
+                        setQuantity(maxBuy > 0 ? maxBuy : 1);
+                    }}
+                    className="bg-[#D946EF] hover:bg-[#C026D3] text-white font-pixel px-3 py-1 rounded text-base font-bold transition-colors shadow-sm"
+                >
+                    MAX
+                </button>
             </div>
 
-            {/* Total */}
-            <div className="text-right font-pixel text-lg text-[#D946EF] font-bold">
+            {/* Total (Compact) */}
+            <div className="text-right font-pixel text-base text-[#D946EF] font-bold shrink-0">
                 TOT: ₩{totalCost.toLocaleString()}
             </div>
 
-            {/* Buttons */}
-            <div className="grid grid-cols-2 gap-2 mt-auto">
+            {/* Buttons (Preserved size, just ensuring fit) */}
+            <div className="grid grid-cols-2 gap-2 shrink-0">
                 <button
                     onClick={handleBuy}
-                    className="bg-blue-500 text-white font-pixel py-2 rounded border-b-4 border-blue-700 active:border-b-0 active:translate-y-1"
+                    className="bg-blue-500 text-white font-pixel py-1.0 rounded border-b-4 border-blue-700 active:border-b-0 active:translate-y-1 hover:bg-blue-600 transition-colors flex items-center justify-center text-lg shadow-sm"
                 >
                     BUY
                 </button>
                 <button
                     onClick={handleSell}
-                    className="bg-red-500 text-white font-pixel py-2 rounded border-b-4 border-red-700 active:border-b-0 active:translate-y-1"
+                    className="bg-red-500 text-white font-pixel py-1.0 rounded border-b-4 border-red-700 active:border-b-0 active:translate-y-1 hover:bg-red-600 transition-colors flex items-center justify-center text-lg shadow-sm"
                 >
                     SELL
                 </button>
             </div>
+
+            <style>{`
+                .no-spinner::-webkit-inner-spin-button, 
+                .no-spinner::-webkit-outer-spin-button { 
+                    -webkit-appearance: none; 
+                    margin: 0; 
+                }
+            `}</style>
         </div>
     );
 }
