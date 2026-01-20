@@ -1,11 +1,10 @@
 import { useState } from "react";
-import type { Stock } from "../data/mockData";
 import { RetroCard } from "./ui/RetroCard";
 import { Grid, List, TrendingUp } from "lucide-react";
 import { useMarket } from "../context/MarketContext";
+import { useUser } from "../context/UserContext";
 
 interface TradingFloorProps {
-    stocks: Stock[];
     onStockClick?: (id: string) => void;
 }
 
@@ -15,8 +14,12 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
 
     // Consume shared market data
     const { stocks: liveStocks } = useMarket();
+    const { user } = useUser();
 
-    const displayedStocks = (activeTab === "my" ? liveStocks.slice(0, 3) : liveStocks)
+    const portfolioStockIds = new Set(user.portfolio?.map(p => p.stockId) || []);
+    const displayedStocks = (activeTab === "my"
+        ? liveStocks.filter(s => portfolioStockIds.has(s.id))
+        : liveStocks)
         .filter(s =>
             s.id !== "anti-gravity" &&
             s.name.toLowerCase() !== "anti gravity" &&
