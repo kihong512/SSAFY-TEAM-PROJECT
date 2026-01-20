@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { User } from "../data/mockData";
-import { Heart, Star, Battery, Info, Ticket, Trophy, Info as InfoIcon } from "lucide-react";
+import { Heart, Battery, Ticket, Trophy, Info as InfoIcon, Plus, Minus } from "lucide-react";
 import { Footer } from "./Footer";
 import logoImage from "../assets/images/logo.png";
 
@@ -19,9 +19,14 @@ const getClassInfo = (rank: number) => {
 export function Header({ user }: HeaderProps) {
     const navigate = useNavigate();
     const [showTooltip, setShowTooltip] = useState(false);
+    const [ticketQuantity, setTicketQuantity] = useState(1);
 
     const classInfo = getClassInfo(user.rank);
     const isPositiveRoi = user.roi >= 0;
+
+    const handleQuantityChange = (delta: number) => {
+        setTicketQuantity(prev => Math.max(1, Math.min(100, prev + delta)));
+    };
 
     return (
         <>
@@ -41,12 +46,7 @@ export function Header({ user }: HeaderProps) {
             `}</style>
 
             <header className="w-full mb-4 z-50">
-                {/* 
-                   Grid Layout: 3 Columns
-                   Mobile: Stacked or compacted.
-                   The center column contains User Info + Lottery.
-                   We need to ensure Lottery right aligns with the 'Leaderboard' (assuming Leaderboard is in center col below).
-                */}
+                {/* Grid Layout: 3 Columns */}
                 <div className="grid grid-cols-1 xl:grid-cols-[260px_1fr_260px] gap-4 px-2 md:px-4 py-3 items-center">
 
                     {/* Left: Logo */}
@@ -60,15 +60,10 @@ export function Header({ user }: HeaderProps) {
                         </div>
                     </div>
 
-                    {/* Center: User Info + Lottery Button (Now flex container to fill space) */}
-                    <div className="flex flex-col md:flex-row items-center justify-between gap-3 w-full max-w-[900px] mx-auto xl:mx-0 xl:max-w-none">
+                    {/* Center: User Info + Lottery Button */}
+                    <div className="flex flex-col md:flex-row items-center justify-between gap-6 xl:gap-10 w-full max-w-[1000px] mx-auto xl:mx-0 xl:max-w-none">
 
-                        {/* User Info Capsule - UPDATED */}
-                        {/* 
-                            Requirements:
-                            - Rank > Class > Nickname > Balance > Profit Rate
-                            - Increased Width/Height, Simplified UI
-                        */}
+                        {/* User Info Capsule */}
                         <div
                             onClick={() => navigate("/mypage")}
                             className="flex-1 w-full md:w-auto bg-white/90 backdrop-blur-xl border border-white/50 h-14 md:h-16 flex items-center justify-between px-2 md:px-6 shadow-[0_4px_20px_rgba(0,0,0,0.05)] rounded-2xl cursor-pointer hover:bg-white transition-all group shrink-0 min-w-0"
@@ -78,7 +73,7 @@ export function Header({ user }: HeaderProps) {
                                 <div className="flex flex-col items-center min-w-[40px]">
                                     <span className="text-[10px] md:text-[10px] font-bold text-gray-400 tracking-wider">RANK</span>
                                     <div className="flex items-center gap-1">
-                                        <Trophy size={14} className="text-[#FFD700]" />
+                                        <Trophy size={16} className="text-[#FFD700] fill-[#FFD700] drop-shadow-[0_2px_2px_rgba(0,0,0,0.2)]" />
                                         <span className="font-pixel text-xl md:text-2xl text-[#333]">#{user.rank}</span>
                                     </div>
                                 </div>
@@ -108,88 +103,81 @@ export function Header({ user }: HeaderProps) {
                                 </div>
                             </div>
 
-                            {/* ROI - Right side of capsule */}
+                            {/* ROI */}
                             <div className={`ml-3 px-3 py-1.5 rounded-xl flex items-center gap-2 border shadow-sm ${isPositiveRoi ? "bg-red-500 border-red-400" : "bg-blue-500 border-blue-400"} text-white transition-colors`}>
                                 {isPositiveRoi ? <Heart size={14} className="fill-white animate-pulse" /> : <Battery size={14} />}
                                 <span className="font-pixel text-lg leading-none">{user.roi}%</span>
                             </div>
                         </div>
 
-                        {/* Lottery Button - TICKET SHAPE, Resized, Tooltip Integration */}
+                        {/* Lottery Section - Refined Layout */}
                         <div className="relative shrink-0 w-full md:w-auto">
-                            <button
-                                className="ticket-shape outline-none w-full md:w-[320px] h-14 md:h-16 flex relative group overflow-hidden bg-[#FFD60A] hover:brightness-110 active:scale-[0.98] transition-all shadow-md items-center"
-                                onClick={() => alert("Lottery Ticket System Coming Soon!")}
+                            <div
+                                className="ticket-shape w-full md:w-[420px] h-16 md:h-20 flex relative overflow-hidden bg-[#FFD60A] shadow-[0_5px_15px_rgba(255,214,10,0.3)] items-center cursor-default"
                             >
                                 {/* Ticket Design Background Elements */}
                                 <div className="absolute inset-0 border-y-2 border-dashed border-[#B49500]/30 pointer-events-none"></div>
                                 <div className="absolute left-[12px] top-0 bottom-0 w-[2px] border-r-2 border-dashed border-[#B49500]/30"></div>
-                                <div className="absolute right-[50px] top-0 bottom-0 w-[2px] border-l-2 border-dashed border-[#B49500]/30 hidden md:block"></div>
+                                <div className="absolute right-[50px] top-0 bottom-0 w-[2px] border-l-2 border-dashed border-[#B49500]/30 hidden md:block z-0"></div>
 
-                                {/* Content */}
-                                <div className="flex items-center justify-between w-full px-5 md:pl-6 md:pr-14 z-10">
-                                    <div className="flex flex-col items-start gap-0.5">
-                                        <div className="flex items-center gap-2">
-                                            <span className="font-pixel text-xl md:text-2xl text-[#7A4F01] font-bold">ROUND 42</span>
-                                            <div className="px-1.5 py-0.5 bg-[#FF4D4D] text-white text-[10px] font-bold rounded animate-pulse">LIVE</div>
-                                        </div>
-                                        <span className="font-pixel text-sm md:text-base text-[#7A4F01]/80">PRICE: 100 G / TICKET</span>
+                                {/* Content Grid */}
+                                {/* px-5를 pl-5 pr-0으로 수정하여 오른쪽 패딩을 제거했습니다 */}
+                                <div className="grid grid-cols-[1fr_auto_40px] gap-2 w-full pl-5 pr-2 md:pl-6 z-10 h-full items-center">
+
+                                    {/* Left: Info */}
+                                    <div className="flex flex-col items-start gap-1">
+                                        <span className="font-pixel text-2xl md:text-3xl text-[#7A4F01] font-bold leading-none mt-1">ROUND 42</span>
+                                        <span className="font-pixel text-sm md:text-base text-[#7A4F01]/80 leading-none">PRICE: 100 G</span>
                                     </div>
 
-                                    {/* Progress Bar (Visual Only) */}
-                                    <div className="hidden md:flex flex-col items-end gap-1 w-20">
-                                        <span className="text-[9px] font-bold text-[#7A4F01]/70">SOLD 85%</span>
-                                        <div className="w-full h-1.5 bg-[#7A4F01]/20 rounded-full overflow-hidden">
-                                            <div className="h-full bg-[#FF4D4D] w-[85%]"></div>
+                                    {/* Middle: Controls */}
+                                    <div className="flex flex-col items-end justify-center gap-1.5 mr-2">
+                                        <div className="flex items-center gap-2 bg-[#F1C40F] rounded px-1 py-0.5 shadow-inner">
+                                            <button onClick={() => handleQuantityChange(-1)} className="p-0.5 hover:bg-[#E67E22] rounded text-[#7A4F01] hover:text-white transition-colors cursor-pointer">
+                                                <Minus size={12} />
+                                            </button>
+                                            <span className="font-pixel text-lg text-[#7A4F01] min-w-[20px] text-center leading-none">{ticketQuantity}</span>
+                                            <button onClick={() => handleQuantityChange(1)} className="p-0.5 hover:bg-[#E67E22] rounded text-[#7A4F01] hover:text-white transition-colors cursor-pointer">
+                                                <Plus size={12} />
+                                            </button>
+                                        </div>
+                                        <button onClick={(e) => { e.stopPropagation(); alert(`Purchasing ${ticketQuantity} tickets...`); }} className="bg-[#FF4D4D] hover:bg-[#FF3333] hover:scale-105 active:scale-95 text-white font-bold text-[10px] md:text-xs px-3 py-1 rounded shadow-md transition-all font-pixel whitespace-nowrap leading-none cursor-pointer">
+                                            BUY TICKET
+                                        </button>
+                                    </div>
+
+                                    {/* Right: Tooltip Trigger (40px 구역 내에서 중앙 정렬됨) */}
+                                    <div className="flex items-center justify-center h-full relative">
+                                        <div onMouseEnter={() => setShowTooltip(true)} onMouseLeave={() => setShowTooltip(false)}>
+                                            <div className="p-2 cursor-help hover:scale-110 transition-transform">
+                                                <InfoIcon size={18} className="text-[#7A4F01]" />
+                                            </div>
+                                            {showTooltip && (
+                                                <div className="absolute top-full right-0 mt-2 w-[280px] bg-[#1a1a2e]/95 backdrop-blur-md border border-[#FFD60A] rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.5)] p-4 z-[100] text-left pointer-events-none">
+                                                    <div className="flex items-center gap-2 mb-2 pb-2 border-b border-white/10">
+                                                        <Ticket className="text-[#FFD60A]" size={14} />
+                                                        <h3 className="font-bold text-[#FFD60A] text-xs tracking-wide">LOTTERY RULES</h3>
+                                                    </div>
+                                                    <p className="text-[10px] text-slate-300 leading-relaxed font-sans">
+                                                        1 winner per 100 tickets.
+                                                        Excessive purchases flag as <span className="text-[#FF4D4D] font-bold">'power user'</span> (commission applied).
+                                                    </p>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
-                            </button>
-
-                            {/* Tooltip Icon - Positioned absolute on the button or container */}
-                            <div
-                                className="absolute right-4 top-1/2 -translate-y-1/2 z-20"
-                                onMouseEnter={() => setShowTooltip(true)}
-                                onMouseLeave={() => setShowTooltip(false)}
-                            >
-                                <div className="p-2 cursor-help hover:scale-110 transition-transform">
-                                    <InfoIcon size={20} className="text-[#7A4F01] opacity-70 hover:opacity-100" />
-                                </div>
-
-                                {/* Tooltip Content */}
-                                {showTooltip && (
-                                    <div className="absolute top-full right-0 mt-3 w-[300px] bg-[#1a1a2e]/95 backdrop-blur-md border border-[#FFD60A] rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.5)] p-5 z-[100] text-left transform translate-y-2">
-                                        <div className="flex items-center gap-2 mb-3 pb-2 border-b border-white/10">
-                                            <Ticket className="text-[#FFD60A]" size={16} />
-                                            <h3 className="font-bold text-[#FFD60A] text-sm tracking-wide">LOTTERY RULES</h3>
-                                        </div>
-                                        <p className="text-xs text-slate-300 leading-relaxed">
-                                            1 winner is drawn for every <span className="text-white font-bold">100 tickets</span> purchased per round.
-                                            Multiple purchases are allowed; however, purchasing over a certain limit in a single round will flag the user as a
-                                            <span className="text-[#FF4D4D] font-bold"> 'power user,'</span> and a winning commission fee will be applied.
-                                        </p>
-                                    </div>
-                                )}
                             </div>
                         </div>
 
                     </div>
 
-                    {/* Right: Info Icon (Kept for layout balance or removed? User said move tooltip to lottery button. I'll check 'Right: Info Icon' in original code. It was a Game Guide. The new tooltip is for Lottery. I should probably keep the right column for balance or make it empty/hidden to maintain grid if needed, but user said "The right edge of the Lottery Chance button must align perfectly with the right edge of the Leaderboard frame". Leaderboard is likely in the center column of the page body. So I shouldn't treat the Header's 3rd column as the alignment guide necessarily, unless layout matches.
-                    Original code had a 3-col grid. 
-                    If I want alignment, I should respect the grid.
-                    I'll keep an invisible placeholder or just remove the content of the 3rd column if the grid is preserved. Alternatively, I can put the Footer's "Notice" button here if valid? No, Footer is footer.
-                    User Requirements: "Place the guide tooltip at the far right inside the lottery button frame." -> Done.
-                    So the old right-side Info button is redundant or should be removed? The old tooltip was generic "Game Guide". New tooltip is specific. I'll remove the old Info button to clean up.
-                    */}
                     <div className="hidden xl:flex justify-end">
-                        {/* Placeholder or Action Buttons could go here */}
+                        {/* Placeholder for grid alignment */}
                     </div>
 
                 </div>
             </header>
-
-            {/* Sticky Footer Component */}
             <Footer />
         </>
     );
