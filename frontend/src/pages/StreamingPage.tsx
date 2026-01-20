@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { NEWS_FEED, STOCKS } from "../data/mockData";
+import { NEWS_FEED } from "../data/mockData";
 import type { User } from "../data/mockData";
 import { NewsFeed } from "../components/NewsFeed";
 import { RetroCard } from "../components/ui/RetroCard";
 import { ArrowLeft, Video, MessageCircle, Heart, Share2, Zap } from "lucide-react";
+import { useMarket } from "../context/MarketContext";
 
 interface StreamingPageProps {
     user: User;
@@ -15,6 +16,7 @@ export function StreamingPage({ user, onTrade }: StreamingPageProps) {
     const { userId } = useParams<{ userId: string }>();
     const navigate = useNavigate();
     const decodedUserId = userId ? decodeURIComponent(userId) : "User";
+    const { stocks } = useMarket();
 
     return (
         <div className="flex-1 grid grid-cols-1 md:grid-cols-[260px_1fr_320px] gap-4 min-h-0 pb-2">
@@ -97,7 +99,7 @@ export function StreamingPage({ user, onTrade }: StreamingPageProps) {
                         <Zap size={16} className="text-[#F59E0B]" /> MARKET_WATCH
                     </div>
                     <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar border-2 border-[#818CF8] bg-white p-2 shadow-inner">
-                        {STOCKS.map(stock => (
+                        {stocks.map(stock => (
                             <div key={stock.id} className="flex items-center justify-between p-2 border-b border-dashed border-gray-200 last:border-0 hover:bg-gray-50 transition-colors">
                                 <div className="flex items-center gap-2">
                                     <span className="text-xl">{stock.logo}</span>
@@ -135,10 +137,11 @@ export function StreamingPage({ user, onTrade }: StreamingPageProps) {
 
 // Mini Trading Console Component
 function MiniTradingConsole({ user, onTrade }: { user: User, onTrade: (stockId: string, quantity: number, isBuy: boolean, price: number) => void }) {
-    const [selectedStockId, setSelectedStockId] = useState<string>(STOCKS[0].id);
+    const { stocks } = useMarket();
+    const [selectedStockId, setSelectedStockId] = useState<string>(stocks[0].id);
     const [quantity, setQuantity] = useState<number>(1);
 
-    const selectedStock = STOCKS.find(s => s.id === selectedStockId) || STOCKS[0];
+    const selectedStock = stocks.find(s => s.id === selectedStockId) || stocks[0];
     const portfolioItem = user.portfolio?.find(p => p.stockId === selectedStockId);
     const currentHolding = portfolioItem?.quantity || 0;
     const totalCost = selectedStock.price * quantity;
@@ -169,7 +172,7 @@ function MiniTradingConsole({ user, onTrade }: { user: User, onTrade: (stockId: 
                 onChange={(e) => setSelectedStockId(e.target.value)}
                 className="w-full font-pixel text-lg p-1 border-2 border-[#F0ABFC] focus:outline-none focus:border-[#D946EF]"
             >
-                {STOCKS.map(s => (
+                {stocks.map(s => (
                     <option key={s.id} value={s.id}>{s.name} ({s.price})</option>
                 ))}
             </select>
