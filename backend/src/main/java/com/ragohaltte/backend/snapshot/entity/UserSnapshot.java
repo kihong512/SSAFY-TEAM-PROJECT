@@ -31,5 +31,6 @@ public class UserSnapshot extends BaseTimeEntity {
     private BigDecimal stockValue;
     private BigDecimal totalAssets;
     private BigDecimal monthlyProfitRate;
+    @Column(name = "ranking")
     private Integer rank;
 }
