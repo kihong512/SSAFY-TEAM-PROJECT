@@ -102,7 +102,7 @@ export default function App() {
             {/* 메인 콘텐츠 영역: 여기에 스크롤과 여백을 설정합니다. */}
             <div className="flex-1 overflow-y-auto custom-scrollbar 
                             /* 1. 하단 여백을 충분히(pb-24) 주어 Footer 공간을 확보합니다. */
-                            pb-10 pt-2 
+                            pb-16 pt-1 
                             /* 2. 섹션들이 헤더 쪽으로 바짝 붙도록 간격을 조정합니다. */
                             flex flex-col gap-2">
               <Routes>
