@@ -1,0 +1,85 @@
+package com.ragohaltte.backend.user.entity;
+
+import com.ragohaltte.backend.common.entity.BaseTimeEntity;
+import com.ragohaltte.backend.user.enums.UserRole;
+import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Entity
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Table(name = "users")
+public class User extends BaseTimeEntity {
+
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true, length = 50)
+    private String nickname;
+
+    @Column(unique = true, length = 50)
+    private String loginId;
+
+    private String password;
+
+    @Enumerated(EnumType.STRING)
+    private UserRole role;
+
+    @Column(length = 50)
+    private String guestIdentifier;
+
+    @Column(precision = 20, scale = 2, nullable = false)
+    private BigDecimal totalBalance;
+
+    @Column(precision = 5, scale = 4)
+    private BigDecimal commissionRate;
+
+    private Integer currentRank;
+    private Boolean canStream;
+    
+    // Streaming stats
+    private Long totalStreamTimeSeconds;
+    private Boolean isStreaming;
+
+    private Boolean isDeleted;
+    private LocalDateTime lastLoginAt;
+
+    @Builder
+    public User(String nickname, String loginId, String password, String guestIdentifier) {
+        this.nickname = nickname;
+        this.loginId = loginId;
+        this.password = password;
+        this.guestIdentifier = guestIdentifier;
+        this.role = (loginId != null) ? UserRole.USER : UserRole.GUEST;
+        this.totalBalance = new BigDecimal("10000000");
+        this.commissionRate = new BigDecimal("0.0015");
+        this.canStream = true; // 모든 사용자 방송 가능
+        this.totalStreamTimeSeconds = 0L;
+        this.isStreaming = false;
+        this.isDeleted = false;
+    }
+
+    public void deposit(BigDecimal amount) {
+        this.totalBalance = this.totalBalance.add(amount);
+    }
+
+    public void withdraw(BigDecimal amount) {
+        if (this.totalBalance.compareTo(amount) < 0) throw new IllegalArgumentException("잔액 부족");
+        this.totalBalance = this.totalBalance.subtract(amount);
+    }
+
+    public void startStream() {
+        this.isStreaming = true;
+    }
+
+    public void endStream(Long duration) {
+        this.isStreaming = false;
+        this.totalStreamTimeSeconds += duration;
+    }
+}

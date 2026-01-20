@@ -1,7 +1,7 @@
 import { NewsFeed } from "../components/NewsFeed";
 import { TradingFloor } from "../components/TradingFloor";
 import { Leaderboard } from "../components/Leaderboard";
-import { NEWS_FEED, STOCKS, LEADERBOARD } from "../data/mockData";
+import { NEWS_FEED, STOCKS, LEADERBOARD, CURRENT_USER } from "../data/mockData";
 import { useNavigate } from "react-router-dom";
 
 export function Dashboard() {
@@ -12,7 +12,12 @@ export function Dashboard() {
   };
 
   const handleLiveClick = (nickname: string) => {
-    navigate(`/stream/${encodeURIComponent(nickname)}`);
+    // Check if the current user is the one clicking their own broadcast button
+    // In a real app we'd check ID, but here we check nickname as it's the identifier used in params
+    const isSelf = CURRENT_USER.nickname === nickname;
+    navigate(`/stream/${encodeURIComponent(nickname)}`, {
+      state: { isBroadcaster: isSelf }
+    });
   };
 
   return (

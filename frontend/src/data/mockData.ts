@@ -1,5 +1,4 @@
 
-
 export interface User {
   id: string;
   nickname: string;
@@ -105,6 +104,19 @@ export const LEADERBOARD: LeaderboardEntry[] = [
   { rank: 5, nickname: "성투하세요", roi: 190.2 },
   { rank: 6, nickname: "주식초보", roi: 175.6 },
   { rank: 7, nickname: "떡상기원", roi: 160.8 },
+  { rank: 8, nickname: "가즈아아", roi: 145.2 },
+  { rank: 9, nickname: "존버맨", roi: 132.1 },
+  { rank: 10, nickname: "손절금지", roi: 121.5 },
+  { rank: 11, nickname: "익절하자", roi: 110.8 },
+  { rank: 12, nickname: "차트분석왕", roi: 105.3 },
+  { rank: 13, nickname: "매수타이밍", roi: 98.4 },
+  { rank: 14, nickname: "붉은개미", roi: 87.6 },
+  { rank: 15, nickname: "푸른계좌", roi: 76.5 },
+  { rank: 16, nickname: "대박인생", roi: 65.4 },
+  { rank: 17, nickname: "소확행", roi: 54.3 },
+  { rank: 18, nickname: "치킨값벌기", roi: 43.2 },
+  { rank: 19, nickname: "커피값벌기", roi: 32.1 },
+  { rank: 20, nickname: "마지막희망", roi: 21.0 },
 ];
 
 export interface ChatMessage {

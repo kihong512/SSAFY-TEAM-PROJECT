@@ -1,10 +1,10 @@
-import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useState, useRef } from "react";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { NEWS_FEED, STOCKS } from "../data/mockData";
 import type { User } from "../data/mockData";
 import { NewsFeed } from "../components/NewsFeed";
 import { RetroCard } from "../components/ui/RetroCard";
-import { ArrowLeft, Video, MessageCircle, Heart, Share2, Zap } from "lucide-react";
+import { ArrowLeft, Video, Zap } from "lucide-react";
 
 interface StreamingPageProps {
     user: User;
@@ -14,7 +14,36 @@ interface StreamingPageProps {
 export function StreamingPage({ user, onTrade }: StreamingPageProps) {
     const { userId } = useParams<{ userId: string }>();
     const navigate = useNavigate();
+    const location = useLocation();
     const decodedUserId = userId ? decodeURIComponent(userId) : "User";
+
+    // Broadcaster State
+    const isBroadcaster = location.state?.isBroadcaster || false;
+    const [isBroadcasting, setIsBroadcasting] = useState(false);
+    const [showConfirm, setShowConfirm] = useState(false);
+    const videoRef = useRef<HTMLVideoElement>(null);
+
+    const startBroadcast = async () => {
+        try {
+            const stream = await navigator.mediaDevices.getDisplayMedia({
+                video: true,
+                audio: true
+            });
+            if (videoRef.current) {
+                videoRef.current.srcObject = stream;
+                setIsBroadcasting(true);
+                setShowConfirm(false);
+
+                // Handle stream end via browser UI stop button
+                stream.getVideoTracks()[0].onended = () => {
+                    setIsBroadcasting(false);
+                };
+            }
+        } catch (err) {
+            console.error("Error starting broadcast:", err);
+            alert("COULD NOT START SCREEN SHARE");
+        }
+    };
 
     return (
         <div className="flex-1 grid grid-cols-1 md:grid-cols-[260px_1fr_320px] gap-4 min-h-0 pb-2">
@@ -25,64 +54,117 @@ export function StreamingPage({ user, onTrade }: StreamingPageProps) {
 
             {/* Center: Live Stream Player */}
             <div className="h-full min-h-0 flex flex-col gap-4">
-                {/* Stream Header & Back Button */}
-                <div className="flex items-center justify-between">
-                    <button
-                        onClick={() => navigate('/')}
-                        className="flex items-center gap-2 bg-white px-3 py-1.5 border-2 border-black shadow-[2px_2px_0_#000] active:translate-y-1 active:shadow-none transition-all font-pixel text-lg hover:bg-gray-50"
-                    >
-                        <ArrowLeft size={16} /> BACK_TO_BASE
-                    </button>
-                    <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
-                        <span className="font-pixel text-red-500 text-lg">LIVE ON AIR</span>
-                    </div>
-                </div>
 
-                {/* Video Player Mock */}
-                <RetroCard variant="terminal" title={`STREAM: ${decodedUserId}`} className="flex-1 min-h-0 border-red-500">
+                {/* Video Player & Broadcaster Logic */}
+                <RetroCard
+                    variant="terminal"
+                    title={
+                        <div className="flex items-center gap-4">
+                            <button
+                                onClick={() => navigate('/')}
+                                className="flex items-center gap-2 bg-white px-2 py-1 border-2 border-black shadow-[2px_2px_0_#000] active:translate-y-1 active:shadow-none transition-all font-pixel text-sm hover:bg-gray-50 text-black"
+                            >
+                                <ArrowLeft size={14} /> BACK_TO_BASE
+                            </button>
+                            <span>STREAM: {decodedUserId}</span>
+                        </div>
+                    }
+                    className="flex-1 min-h-0 border-red-500"
+                >
                     <div className="h-full bg-black relative flex flex-col">
                         {/* Video Area */}
                         <div className="flex-1 flex items-center justify-center bg-[#1a1a1a] relative overflow-hidden group">
-                            <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1611974765270-ca1258634369?q=80&w=1000&auto=format&fit=crop')] bg-cover bg-center opacity-30"></div>
-                            <div className="relative z-10 text-center">
-                                <div className="text-6xl mb-4 animate-pulse">📡</div>
-                                <h2 className="font-pixel text-2xl text-white mb-2">ESTABLISHING UPLINK...</h2>
-                                <p className="font-mono text-green-500 text-sm">{`> CONNECTING TO ${decodedUserId.toUpperCase()}'S TERMINAL`}</p>
-                                <p className="font-mono text-green-500 text-sm mt-1">{`> SIGNAL STRENGTH: 98%`}</p>
-                            </div>
 
-                            {/* Overlay UI */}
-                            <div className="absolute top-4 left-4 bg-black/50 text-white px-2 py-1 font-pixel text-sm rounded border border-white/20">
-                                🔴 REC
-                            </div>
-                            <div className="absolute top-4 right-4 bg-red-600 text-white px-2 py-1 font-pixel text-sm rounded animate-pulse">
-                                LIVE
-                            </div>
-
-                            {/* Hover Controls */}
-                            <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent translate-y-full group-hover:translate-y-0 transition-transform">
-                                <div className="flex items-center gap-4">
-                                    <button className="text-white hover:text-green-400"><Video size={24} /></button>
-                                    <div className="flex-1 h-1 bg-gray-700 rounded-full overflow-hidden">
-                                        <div className="w-full h-full bg-red-500"></div>
+                            {/* BROADCASTER MODE */}
+                            {isBroadcaster ? (
+                                <>
+                                    {!isBroadcasting ? (
+                                        <div className="flex flex-col items-center gap-6 z-20">
+                                            {showConfirm ? (
+                                                <div className="bg-white border-[3px] border-black p-6 shadow-[8px_8px_0_rgba(0,0,0,0.5)] text-center animate-in fade-in zoom-in duration-200">
+                                                    <h3 className="font-pixel text-xl mb-4">START BROADCAST?</h3>
+                                                    <div className="flex gap-4 justify-center">
+                                                        <button
+                                                            onClick={startBroadcast}
+                                                            className="bg-green-500 hover:bg-green-600 text-white font-pixel text-lg px-6 py-2 border-b-4 border-green-700 active:border-b-0 active:translate-y-1"
+                                                        >
+                                                            YES
+                                                        </button>
+                                                        <button
+                                                            onClick={() => setShowConfirm(false)}
+                                                            className="bg-gray-500 hover:bg-gray-600 text-white font-pixel text-lg px-6 py-2 border-b-4 border-gray-700 active:border-b-0 active:translate-y-1"
+                                                        >
+                                                            NO
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <button
+                                                    onClick={() => setShowConfirm(true)}
+                                                    className="group relative"
+                                                >
+                                                    <div className="absolute inset-0 bg-red-600 blur-xl opacity-50 group-hover:opacity-100 transition-opacity animate-pulse"></div>
+                                                    <div className="relative bg-red-500 hover:bg-red-600 text-white font-pixel text-3xl px-8 py-4 border-[4px] border-white shadow-[0_0_20px_rgba(239,68,68,0.6)] active:scale-95 transition-all flex items-center gap-3">
+                                                        <div className="w-4 h-4 bg-white rounded-full animate-bounce"></div>
+                                                        START BROADCAST
+                                                    </div>
+                                                </button>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <video ref={videoRef} autoPlay playsInline muted className="absolute inset-0 w-full h-full object-contain bg-black" />
+                                            <div className="absolute top-4 left-4 bg-red-600 text-white px-2 py-1 font-pixel text-sm rounded animate-pulse z-20 shadow-lg">
+                                                ● ON AIR
+                                            </div>
+                                            {/* Stop Button */}
+                                            <button
+                                                onClick={() => {
+                                                    if (videoRef.current && videoRef.current.srcObject) {
+                                                        const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
+                                                        tracks.forEach(track => track.stop());
+                                                        videoRef.current.srcObject = null;
+                                                    }
+                                                    setIsBroadcasting(false);
+                                                }}
+                                                className="absolute bottom-6 right-6 bg-gray-900/80 hover:bg-red-600 text-white font-pixel px-4 py-2 border-2 border-white/20 hover:border-white transition-all z-20 backdrop-blur-sm"
+                                            >
+                                                STOP BROADCAST
+                                            </button>
+                                        </>
+                                    )}
+                                </>
+                            ) : (
+                                /* VIEWER MODE */
+                                <>
+                                    <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1611974765270-ca1258634369?q=80&w=1000&auto=format&fit=crop')] bg-cover bg-center opacity-30"></div>
+                                    <div className="relative z-10 text-center">
+                                        <div className="text-6xl mb-4 animate-pulse">📡</div>
+                                        <h2 className="font-pixel text-2xl text-white mb-2">ESTABLISHING UPLINK...</h2>
+                                        <p className="font-mono text-green-500 text-sm">{`> CONNECTING TO ${decodedUserId.toUpperCase()}'S TERMINAL`}</p>
+                                        <p className="font-mono text-green-500 text-sm mt-1">{`> SIGNAL STRENGTH: 98%`}</p>
                                     </div>
-                                    <span className="text-white font-pixel text-sm">00:00:00</span>
-                                </div>
-                            </div>
-                        </div>
 
-                        {/* Stream Interactions */}
-                        <div className="h-16 bg-[#0f172a] border-t border-gray-700 flex items-center px-4 gap-4">
-                            <button className="flex-1 bg-pink-500 hover:bg-pink-600 text-white font-pixel h-10 rounded border-b-4 border-pink-700 active:border-b-0 active:translate-y-1 flex items-center justify-center gap-2 transition-all">
-                                <Heart size={16} className="fill-white" /> SEND_LUV
-                            </button>
-                            <button className="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-pixel h-10 rounded border-b-4 border-blue-700 active:border-b-0 active:translate-y-1 flex items-center justify-center gap-2 transition-all">
-                                <MessageCircle size={16} /> CHAT
-                            </button>
-                            <button className="w-10 h-10 bg-gray-700 hover:bg-gray-600 text-white rounded flex items-center justify-center border-b-4 border-gray-900 active:border-b-0 active:translate-y-1 transition-all">
-                                <Share2 size={16} />
-                            </button>
+                                    {/* Overlay UI */}
+                                    <div className="absolute top-4 left-4 bg-black/50 text-white px-2 py-1 font-pixel text-sm rounded border border-white/20">
+                                        🔴 REC
+                                    </div>
+                                    <div className="absolute top-4 right-4 bg-red-600 text-white px-2 py-1 font-pixel text-sm rounded animate-pulse">
+                                        LIVE
+                                    </div>
+
+                                    {/* Hover Controls */}
+                                    <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent translate-y-full group-hover:translate-y-0 transition-transform">
+                                        <div className="flex items-center gap-4">
+                                            <button className="text-white hover:text-green-400"><Video size={24} /></button>
+                                            <div className="flex-1 h-1 bg-gray-700 rounded-full overflow-hidden">
+                                                <div className="w-full h-full bg-red-500"></div>
+                                            </div>
+                                            <span className="text-white font-pixel text-sm">00:00:00</span>
+                                        </div>
+                                    </div>
+                                </>
+                            )}
                         </div>
                     </div>
                 </RetroCard>
