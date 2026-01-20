@@ -55,4 +55,16 @@ public interface BroadcastService {
      * Agora 토큰 갱신
      */
     AgoraTokenResponse refreshToken(AgoraTokenRequest request);
+
+    // === Heartbeat 관리 ===
+
+    /**
+     * 방송자 heartbeat 갱신 (30초마다 호출)
+     */
+    void updateHeartbeat(String nickname);
+
+    /**
+     * 타임아웃된 방송 자동 종료 (스케줄러에서 호출)
+     */
+    void cleanupTimedOutBroadcasts();
 }

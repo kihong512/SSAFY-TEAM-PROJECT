@@ -26,6 +26,7 @@ public class BroadcastState implements Serializable {
     private Long streamLogId; // DB의 StreamLog id
     private Long startTime; // 방송 시작 시간 (timestamp)
     private String title; // 방송 제목
+    private Long lastHeartbeatTime; // 마지막 heartbeat 시간 (timestamp)
 
     // 실시간 통계
     private Integer viewerCount; // 현재 시청자 수

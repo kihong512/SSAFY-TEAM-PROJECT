@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/stream")
+@RequestMapping("/api/broadcast")
 @RequiredArgsConstructor
 @CrossOrigin(origins = "*") // 개발 시에만, 배포 시 특정 도메인만 허용
 public class BroadcastController {
@@ -22,7 +22,7 @@ public class BroadcastController {
 
     /**
      * 방송 페이지 접속 시 정보 조회
-     * GET /api/stream/{nickname}/info?currentUserId=123
+     * GET /api/broadcast/{nickname}/info?currentUserId=123
      */
     @GetMapping("/{nickname}/info")
     public ResponseEntity<BroadcastInfoResponse> getBroadcastInfo(
@@ -45,7 +45,7 @@ public class BroadcastController {
 
     /**
      * 방송 시작
-     * POST /api/stream/start
+     * POST /api/broadcast/start
      * Body: { "userId": 123, "title": "오늘의 주식 분석" }
      */
     @PostMapping("/start")
@@ -72,7 +72,7 @@ public class BroadcastController {
 
     /**
      * 방송 종료
-     * POST /api/stream/stop
+     * POST /api/broadcast/stop
      * Body: { "userId": 123, "streamLogId": 456, "totalViewers": 100,
      * "peakViewers": 50 }
      */
@@ -96,7 +96,7 @@ public class BroadcastController {
 
     /**
      * 방송 상태 조회 (간단 버전)
-     * GET /api/stream/{nickname}/status
+     * GET /api/broadcast/{nickname}/status
      */
     @GetMapping("/{nickname}/status")
     public ResponseEntity<BroadcastStatusResponse> getBroadcastStatus(
@@ -114,7 +114,7 @@ public class BroadcastController {
 
     /**
      * 시청자 입장
-     * POST /api/stream/{nickname}/viewer/join
+     * POST /api/broadcast/{nickname}/viewer/join
      */
     @PostMapping("/{nickname}/viewer/join")
     public ResponseEntity<Void> viewerJoin(@PathVariable String nickname) {
@@ -131,7 +131,7 @@ public class BroadcastController {
 
     /**
      * 시청자 퇴장
-     * POST /api/stream/{nickname}/viewer/leave
+     * POST /api/broadcast/{nickname}/viewer/leave
      */
     @PostMapping("/{nickname}/viewer/leave")
     public ResponseEntity<Void> viewerLeave(@PathVariable String nickname) {
@@ -148,10 +148,26 @@ public class BroadcastController {
 
     /**
      * 헬스 체크
-     * GET /api/stream/health
+     * GET /api/broadcast/health
      */
     @GetMapping("/health")
     public ResponseEntity<String> health() {
         return ResponseEntity.ok("Broadcast service is running ✅");
+    }
+
+    /**
+     * 방송자 Heartbeat (30초마다 호출)
+     * POST /api/broadcast/{nickname}/heartbeat
+     */
+    @PostMapping("/{nickname}/heartbeat")
+    public ResponseEntity<Void> heartbeat(@PathVariable String nickname) {
+        try {
+            broadcastService.updateHeartbeat(nickname);
+            return ResponseEntity.ok().build();
+
+        } catch (Exception e) {
+            log.error("❌ Heartbeat 갱신 실패: {}", nickname, e);
+            return ResponseEntity.status(500).build();
+        }
     }
 }

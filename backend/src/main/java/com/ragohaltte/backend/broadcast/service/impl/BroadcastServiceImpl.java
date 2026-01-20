@@ -89,6 +89,7 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .viewerCount(0)
                 .peakViewers(0)
                 .boostRate(BigDecimal.valueOf(1.0))
+                .lastHeartbeatTime(System.currentTimeMillis()) // 초기 heartbeat 시간 설정
                 .build();
 
         String redisKey = REDIS_KEY_PREFIX + nickname;
@@ -297,6 +298,72 @@ public class BroadcastServiceImpl implements BroadcastService {
     @Override
     public AgoraTokenResponse refreshToken(AgoraTokenRequest request) {
         return generateToken(request);
+    }
+
+    // ========== Heartbeat 관리 ==========
+
+    @Override
+    public void updateHeartbeat(String nickname) {
+        String redisKey = REDIS_KEY_PREFIX + nickname;
+        BroadcastState state = broadcastStateMap.get(redisKey);
+
+        if (state == null || !"LIVE".equals(state.getStatus())) {
+            log.warn("⚠️ Heartbeat 갱신 실패 - 방송 중이 아님: {}", nickname);
+            return;
+        }
+
+        // lastHeartbeatTime 갱신
+        state = state.toBuilder()
+                .lastHeartbeatTime(System.currentTimeMillis())
+                .build();
+
+        broadcastStateMap.put(redisKey, state);
+    }
+
+    @Override
+    public void cleanupTimedOutBroadcasts() {
+        long currentTime = System.currentTimeMillis();
+        long timeoutThreshold = 90_000; // 90초 (30초 heartbeat * 3)
+
+        broadcastStateMap.forEach((key, state) -> {
+            if (!"LIVE".equals(state.getStatus())) {
+                return;
+            }
+
+            long timeSinceLastHeartbeat = currentTime - state.getLastHeartbeatTime();
+
+            if (timeSinceLastHeartbeat > timeoutThreshold) {
+                log.warn("⏰ 방송 타임아웃 감지 - 자동 종료: {} (마지막 heartbeat: {}초 전)",
+                        state.getNickname(), timeSinceLastHeartbeat / 1000);
+
+                // 방송 자동 종료
+                try {
+                    StreamLog streamLog = streamLogRepository.findById(state.getStreamLogId())
+                            .orElse(null);
+
+                    if (streamLog != null) {
+                        LocalDateTime endTime = LocalDateTime.now();
+                        long durationSeconds = Duration.between(streamLog.getStartTime(), endTime).getSeconds();
+
+                        streamLog.updateEndInfo(
+                                endTime,
+                                durationSeconds,
+                                state.getViewerCount(),
+                                state.getPeakViewers(),
+                                BigDecimal.ZERO);
+
+                        streamLogRepository.save(streamLog);
+                    }
+
+                    // 메모리에서 제거
+                    broadcastStateMap.remove(key);
+                    log.info("✅ 타임아웃 방송 자동 종료 완료: {}", state.getNickname());
+
+                } catch (Exception e) {
+                    log.error("❌ 타임아웃 방송 종료 실패: {}", state.getNickname(), e);
+                }
+            }
+        });
     }
 
     // ========== Private Helper Methods ==========
