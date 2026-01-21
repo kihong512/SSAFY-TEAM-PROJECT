@@ -244,37 +244,40 @@ export function MyPage({ user, onBankruptcy }: MyPageProps) {
                                 }}
                             />
 
-                            <div className="h-full flex flex-col justify-between p-4 relative z-10">
-                                <div className="flex items-center justify-between border-b-2 border-dashed border-amber-200 pb-3 mb-2">
+                            <div className="h-full flex flex-col p-3 relative z-10 overflow-hidden">
+                                {/* 1. Header Zone (Fixed Height) */}
+                                <div className="shrink-0 flex items-center justify-between border-b-2 border-dashed border-amber-200 pb-2 mb-1">
                                     <div className="flex flex-col">
                                         <span className="font-pixel text-xs text-amber-600 font-bold flex items-center gap-1">
                                             <Coins size={12} /> UNCLAIMED
                                         </span>
-                                        <span className="font-mono text-xs text-amber-400">
-                                            ID: {user.id.toUpperCase()}-{new Date().getFullYear()}
+                                        <span className="font-mono text-[10px] text-amber-400 leading-tight">
+                                            ID: {user.id.toUpperCase().slice(0, 8)}...
                                         </span>
                                     </div>
                                     <div className="text-right">
-                                        <div className="font-pixel text-[10px] text-gray-400">STATUS</div>
-                                        <div className={`font-pixel text-xs font-bold ${localWinnings > 0 ? "text-green-500 animate-pulse" : "text-gray-400"}`}>
+                                        <div className="font-pixel text-[9px] text-gray-400">STATUS</div>
+                                        <div className={`font-pixel text-[10px] font-bold ${localWinnings > 0 ? "text-green-500 animate-pulse" : "text-gray-400"}`}>
                                             {localWinnings > 0 ? "AVAILABLE" : "EMPTY"}
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="flex-1 flex flex-col items-center justify-center py-2">
-                                    <div className="font-mono text-4xl font-black text-gray-800 tracking-tighter drop-shadow-sm">
+                                {/* 2. Content Zone (Flexible, Centered, No Scroll) */}
+                                <div className="flex-1 min-h-0 flex flex-col items-center justify-center py-1">
+                                    <div className="font-mono font-black text-gray-800 tracking-tighter drop-shadow-sm w-full text-center leading-none text-[clamp(1.5rem,5cqw,2.5rem)]">
                                         ₩{localWinnings.toLocaleString()}
                                     </div>
                                     {localWinnings > 0 && (
-                                        <div className="text-[10px] text-amber-500 font-pixel mt-1 animate-bounce">
+                                        <div className="text-[10px] text-amber-500 font-pixel mt-1 animate-bounce shrink-0">
                                             ✨ LUCKY WINNER! ✨
                                         </div>
                                     )}
                                 </div>
 
+                                {/* 3. Action Bar (Fixed Height) */}
                                 <Button
-                                    className={`w-full font-pixel text-sm h-10 shadow-[4px_4px_0_rgba(0,0,0,0.1)] active:shadow-[1px_1px_0_rgba(0,0,0,0.1)] active:translate-y-[2px] transition-all border-2
+                                    className={`shrink-0 w-full font-pixel text-sm h-9 shadow-[2px_2px_0_rgba(0,0,0,0.1)] active:shadow-none active:translate-y-[1px] transition-all border-2
                                     ${localWinnings > 0
                                             ? "bg-gradient-to-r from-amber-400 to-yellow-400 text-amber-950 border-amber-700 hover:from-amber-300 hover:to-yellow-300"
                                             : "bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed"
