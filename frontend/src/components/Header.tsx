@@ -1,122 +1,184 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { User } from "../data/mockData";
-import { Heart, Star, Battery, Info, Ticket } from "lucide-react";
-import { ImageWithFallback } from "./figma/ImageWithFallback";
-const logoImage = "https://placehold.co/200";
+import { Heart, Battery, Ticket, Trophy, Info as InfoIcon, Plus, Minus } from "lucide-react";
+import { Footer } from "./Footer";
+import logoImage from "../assets/images/logo.png";
 
 interface HeaderProps {
     user: User;
 }
 
+const getClassInfo = (rank: number) => {
+    if (rank <= 10) return { label: "WHALE", color: "text-[#FFD700] drop-shadow-[0_0_8px_rgba(255,215,0,0.6)]" };
+    if (rank <= 20) return { label: "MASTER", color: "text-[#E0FFFF] drop-shadow-[0_0_8px_rgba(224,255,255,0.6)]" };
+    if (rank <= 50) return { label: "DIAMOND", color: "text-[#7FFFD4] drop-shadow-[0_0_5px_rgba(127,255,212,0.5)]" };
+    return { label: "CHALLENGER", color: "text-[#FF69B4] drop-shadow-[0_0_5px_rgba(255,105,180,0.5)]" };
+};
+
 export function Header({ user }: HeaderProps) {
     const navigate = useNavigate();
     const [showTooltip, setShowTooltip] = useState(false);
+    const [ticketQuantity, setTicketQuantity] = useState(1);
+
+    const classInfo = getClassInfo(user.rank);
+    const isPositiveRoi = user.roi >= 0;
+
+    const handleQuantityChange = (delta: number) => {
+        setTicketQuantity(prev => Math.max(1, Math.min(100, prev + delta)));
+    };
 
     return (
-        <header className="w-full mb-4 z-50">
-            {/* Grid Layout matching Dashboard: Left Sidebar, Center, Right Sidebar */}
-            <div className="grid grid-cols-1 md:grid-cols-[260px_1fr_260px] gap-4 px-4 py-1.5 items-center">
+        <>
+            <style>{`
+                .ticket-shape {
+                    mask: radial-gradient(circle at 0 50%, transparent 12px, black 13px) 0 0 / 50% 100% no-repeat,
+                          radial-gradient(circle at 100% 50%, transparent 12px, black 13px) 100% 0 / 50% 100% no-repeat;
+                    mask-composite: add;
+                }
+                @keyframes marquee {
+                    0% { transform: translateX(0); }
+                    100% { transform: translateX(-50%); }
+                }
+                .animate-marquee {
+                    animation: marquee 30s linear infinite;
+                }
+            `}</style>
 
-                {/* Left: Logo (Centered in column) */}
-                <div className="hidden md:flex justify-center items-center h-full">
-                    <div className="cursor-pointer hover:scale-105 transition-transform" onClick={() => navigate("/")}>
-                        <img
-                            src={logoImage}
-                            alt="Trade Quest Logo"
-                            className="h-12 w-auto object-contain drop-shadow-md"
-                        />
-                    </div>
-                </div>
+            <header className="w-full mb-4 z-50">
+                {/* Grid Layout: 3 Columns */}
+                <div className="grid grid-cols-1 xl:grid-cols-[260px_1fr_260px] gap-4 px-2 md:px-4 py-3 items-center">
 
-                {/* Center: User Info + Lottery Button */}
-                <div className="flex items-center gap-4 overflow-x-auto no-scrollbar py-2">
-
-                    {/* User Info Capsule - Left Aligned to Center Column */}
-                    <div
-                        onClick={() => navigate("/mypage")}
-                        className="bg-white/90 backdrop-blur-md border-[3px] border-[#F72585] h-10 flex items-center gap-3 px-3 shadow-[3px_3px_0px_rgba(247,37,133,0.2)] relative rounded-full cursor-pointer hover:bg-white transition-colors active:translate-y-[1px] active:shadow-none shrink-0"
-                        style={{
-                            boxShadow: "inset 0 1px 4px rgba(255,255,255,0.9), 3px 3px 0px rgba(247,37,133,0.2)"
-                        }}
-                    >
-                        <Star className="absolute -top-2 -left-2 text-[#F72585] fill-[#F72585] rotate-12 drop-shadow-sm animate-pulse" size={16} />
-
-                        {/* LVL/RANK */}
-                        <div className="flex items-center gap-2 border-r-2 border-gray-200 pr-2">
-                            <div className="flex flex-col items-center leading-none">
-                                <span className="font-pixel text-[9px] text-[#4361EE]">LVL</span>
-                                <span className="font-pixel text-base text-[#F72585]">{user.level}</span>
-                            </div>
-                            <div className="flex flex-col items-center leading-none">
-                                <span className="font-pixel text-[9px] text-[#560BAD]">RANK</span>
-                                <span className="font-pixel text-xs text-[#3A0CA3]">#{user.rank}</span>
-                            </div>
-                        </div>
-
-                        {/* Nickname */}
-                        <div className="flex flex-col w-24">
-                            <span className="font-rounded font-bold text-[#86b717] text-xs truncate">{user.nickname}</span>
-                            <div className="w-full h-1 bg-[#E5E7EB] rounded-full overflow-hidden">
-                                <div className="h-full bg-gradient-to-r from-[#4ADE80] to-[#22C55E] w-[75%]"></div>
-                            </div>
-                        </div>
-
-                        {/* Balance */}
-                        <div className="flex flex-col items-end border-l-2 border-gray-200 pl-2">
-                            <span className="font-pixel text-[9px] text-[#560BAD]">BALANCE</span>
-                            <span className="font-pixel text-sm text-[#F72585]">₩{user.balance.toLocaleString()}</span>
-                        </div>
-
-                        {/* ROI */}
-                        <div className={`px-1.5 py-0.5 rounded-full flex items-center gap-1 border-2 border-white shadow-sm ${user.roi >= 0 ? "bg-[#F72585]" : "bg-[#4361EE]"} text-white`}>
-                            {user.roi >= 0 ? <Heart size={10} className="fill-white animate-pulse" /> : <Battery size={10} />}
-                            <span className="font-pixel text-xs">{user.roi}%</span>
+                    {/* Left: Logo */}
+                    <div className="hidden xl:flex justify-center items-center h-full">
+                        <div className="cursor-pointer hover:scale-105 transition-transform" onClick={() => navigate("/")}>
+                            <img
+                                src={logoImage}
+                                alt="Trade Quest Logo"
+                                className="h-14 w-auto object-contain drop-shadow-lg"
+                            />
                         </div>
                     </div>
 
-                    {/* Lottery Button - Using Image */}
-                    <button
-                        className="h-10 relative group overflow-hidden rounded-full shadow-[3px_3px_0px_rgba(0,0,0,0.2)] hover:scale-105 transition-transform active:translate-y-[1px] active:shadow-none min-w-[280px] shrink-0 border-2 border-[#FFD60A]"
-                        onClick={() => alert("Lottery Ticket System Coming Soon!")}
-                    >
-                        <ImageWithFallback
-                            src="https://images.unsplash.com/photo-1722110267428-d633e993e5d0?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwaXhlbCUyMGFydCUyMHRyZWFzdXJlJTIwY2hlc3R8ZW58MXx8fHwxNzY4NTI1NDQwfDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral"
-                            alt="Lottery"
-                            className="absolute inset-0 w-full h-full object-cover opacity-90 group-hover:scale-110 transition-transform duration-700"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent flex items-center px-4 gap-2">
-                            <Ticket className="text-[#FFD60A] drop-shadow-md animate-bounce" size={18} />
-                            <span className="font-pixel text-[#FFD60A] text-sm drop-shadow-[0_2px_0_rgba(0,0,0,0.8)] tracking-wide">LOTTERY CHANCE</span>
-                        </div>
-                    </button>
+                    {/* Center: User Info + Lottery Button */}
+                    <div className="flex flex-col md:flex-row items-center justify-between gap-6 xl:gap-10 w-full max-w-[1000px] mx-auto xl:mx-0 xl:max-w-none">
 
-                </div>
-
-                {/* Right: Info Icon (Clock Removed) */}
-                <div className="flex justify-end hidden md:flex">
-                    <div className="relative">
-                        <button
-                            onMouseEnter={() => setShowTooltip(true)}
-                            onMouseLeave={() => setShowTooltip(false)}
-                            className="w-10 h-10 bg-[#4361EE] border-[3px] border-[#80D0FF] rounded-full flex items-center justify-center shadow-[0_0_8px_rgba(67,97,238,0.4)] hover:shadow-[0_0_12px_rgba(67,97,238,0.6)] hover:scale-110 transition-all"
+                        {/* User Info Capsule */}
+                        <div
+                            onClick={() => navigate("/mypage")}
+                            className="flex-1 w-full md:w-auto bg-white/90 backdrop-blur-xl border border-white/50 h-14 md:h-16 flex items-center justify-between px-2 md:px-6 shadow-[0_4px_20px_rgba(0,0,0,0.05)] rounded-2xl cursor-pointer hover:bg-white transition-all group shrink-0 min-w-0"
                         >
-                            <Info size={20} className="text-white drop-shadow-sm" />
-                        </button>
+                            <div className="flex items-center gap-3 md:gap-6 min-w-0 overflow-hidden">
+                                {/* Rank */}
+                                <div className="flex flex-col items-center min-w-[40px]">
+                                    <span className="text-[10px] md:text-[10px] font-bold text-gray-400 tracking-wider">RANK</span>
+                                    <div className="flex items-center gap-1">
+                                        <Trophy size={16} className="text-[#FFD700] fill-[#FFD700] drop-shadow-[0_2px_2px_rgba(0,0,0,0.2)]" />
+                                        <span className="font-pixel text-xl md:text-2xl text-[#333]">#{user.rank}</span>
+                                    </div>
+                                </div>
 
-                        {/* Tooltip */}
-                        {showTooltip && (
-                            <div className="absolute top-full right-0 mt-2 w-64 bg-[#1a1a2e] border-2 border-[#4ADE80] rounded-lg shadow-[0_0_20px_rgba(74,222,128,0.5)] p-4 z-[100]">
-                                <h3 className="font-pixel text-[#4ADE80] text-sm mb-2 border-b border-[#4ADE80]/30 pb-2">ℹ️ GAME GUIDE</h3>
-                                <p className="font-rounded text-xs text-white/80 leading-relaxed">
-                                    Win big in the daily lottery! Compete for the top rank and earn special badges.
-                                </p>
+                                <div className="h-8 w-[1px] bg-gray-200" />
+
+                                {/* Class */}
+                                <div className="flex flex-col items-start min-w-[60px]">
+                                    <span className="text-[10px] md:text-[10px] font-bold text-gray-400 tracking-wider">CLASS</span>
+                                    <span className={`font-pixel text-lg md:text-xl font-bold ${classInfo.color}`}>{classInfo.label}</span>
+                                </div>
+
+                                <div className="h-8 w-[1px] bg-gray-200" />
+
+                                {/* Nickname */}
+                                <div className="flex flex-col min-w-0">
+                                    <span className="text-[10px] md:text-[10px] font-bold text-gray-400 tracking-wider">PLAYER</span>
+                                    <span className="font-rounded font-bold text-gray-800 text-sm md:text-base truncate max-w-[80px] md:max-w-[120px]">{user.nickname}</span>
+                                </div>
+
+                                <div className="h-8 w-[1px] bg-gray-200 hidden sm:block" />
+
+                                {/* Balance */}
+                                <div className="hidden sm:flex flex-col items-end min-w-[80px]">
+                                    <span className="text-[10px] md:text-[10px] font-bold text-gray-400 tracking-wider">BALANCE</span>
+                                    <span className="font-pixel text-lg md:text-xl text-[#333]">₩{user.balance.toLocaleString()}</span>
+                                </div>
                             </div>
-                        )}
-                    </div>
-                </div>
 
-            </div>
-        </header>
+                            {/* ROI */}
+                            <div className={`ml-3 px-3 py-1.5 rounded-xl flex items-center gap-2 border shadow-sm ${isPositiveRoi ? "bg-red-500 border-red-400" : "bg-blue-500 border-blue-400"} text-white transition-colors`}>
+                                {isPositiveRoi ? <Heart size={14} className="fill-white animate-pulse" /> : <Battery size={14} />}
+                                <span className="font-pixel text-lg leading-none">{user.roi}%</span>
+                            </div>
+                        </div>
+
+                        {/* Lottery Section - Refined Layout */}
+                        <div className="relative shrink-0 w-full md:w-auto ml-10">
+                            <div
+                                className="ticket-shape w-full md:w-[320px] h-16 md:h-20 flex relative overflow-hidden bg-[#FFD60A] shadow-[0_5px_15px_rgba(255,214,10,0.3)] items-center cursor-default"
+                            >
+                                {/* Ticket Design Background Elements */}
+                                <div className="absolute inset-0 border-y-2 border-dashed border-[#B49500]/30 pointer-events-none"></div>
+                                <div className="absolute left-[12px] top-0 bottom-0 w-[2px] border-r-2 border-dashed border-[#B49500]/30"></div>
+                                <div className="absolute right-[50px] top-0 bottom-0 w-[2px] border-l-2 border-dashed border-[#B49500]/30 hidden md:block z-0"></div>
+
+                                {/* Content Grid */}
+                                {/* px-5를 pl-5 pr-0으로 수정하여 오른쪽 패딩을 제거했습니다 */}
+                                <div className="grid grid-cols-[1fr_auto_40px] gap-2 w-full pl-5 pr-2 md:pl-6 z-10 h-full items-center">
+
+                                    {/* Left: Info */}
+                                    <div className="flex flex-col items-start gap-1">
+                                        <span className="font-pixel text-2xl md:text-3xl text-[#7A4F01] font-bold leading-none mt-1">ROUND 42</span>
+                                        <span className="font-pixel text-sm md:text-base text-[#7A4F01]/80 leading-none">PRICE: 100 G</span>
+                                    </div>
+
+                                    {/* Middle: Controls */}
+                                    <div className="flex flex-col items-end justify-center gap-1.5 mr-2">
+                                        <div className="flex items-center gap-2 bg-[#F1C40F] rounded px-1 py-0.5 shadow-inner">
+                                            <button onClick={() => handleQuantityChange(-1)} className="p-0.5 hover:bg-[#E67E22] rounded text-[#7A4F01] hover:text-white transition-colors cursor-pointer">
+                                                <Minus size={12} />
+                                            </button>
+                                            <span className="font-pixel text-lg text-[#7A4F01] min-w-[20px] text-center leading-none">{ticketQuantity}</span>
+                                            <button onClick={() => handleQuantityChange(1)} className="p-0.5 hover:bg-[#E67E22] rounded text-[#7A4F01] hover:text-white transition-colors cursor-pointer">
+                                                <Plus size={12} />
+                                            </button>
+                                        </div>
+                                        <button onClick={(e) => { e.stopPropagation(); alert(`Purchasing ${ticketQuantity} tickets...`); }} className="bg-[#FF4D4D] hover:bg-[#FF3333] hover:scale-105 active:scale-95 text-white font-bold text-[10px] md:text-xs px-3 py-1 rounded shadow-md transition-all font-pixel whitespace-nowrap leading-none cursor-pointer">
+                                            BUY TICKET
+                                        </button>
+                                    </div>
+
+                                    {/* Right: Tooltip Trigger (40px 구역 내에서 중앙 정렬됨) */}
+                                    <div className="flex items-center justify-center h-full relative mr-1">
+                                        <div onMouseEnter={() => setShowTooltip(true)} onMouseLeave={() => setShowTooltip(false)}>
+                                            <div className="p-2 cursor-help hover:scale-110 transition-transform">
+                                                <InfoIcon size={18} className="text-[#7A4F01]" />
+                                            </div>
+                                            {showTooltip && (
+                                                <div className="absolute top-full right-0 mt-2 w-[280px] bg-[#1a1a2e]/95 backdrop-blur-md border border-[#FFD60A] rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.5)] p-4 z-[100] text-left pointer-events-none">
+                                                    <div className="flex items-center gap-2 mb-2 pb-2 border-b border-white/10">
+                                                        <Ticket className="text-[#FFD60A]" size={14} />
+                                                        <h3 className="font-bold text-[#FFD60A] text-xs tracking-wide">LOTTERY RULES</h3>
+                                                    </div>
+                                                    <p className="text-[10px] text-slate-300 leading-relaxed font-sans">
+                                                        1 winner per 100 tickets.
+                                                        Excessive purchases flag as <span className="text-[#FF4D4D] font-bold">'power user'</span> (commission applied).
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div className="hidden xl:flex justify-end">
+                        {/* Placeholder for grid alignment */}
+                    </div>
+
+                </div>
+            </header>
+            <Footer />
+        </>
     );
 }
