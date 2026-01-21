@@ -11,3 +11,22 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
+
+# Agora 설정
+agora:
+  app-id: ${agora.app-id}
+  app-certificate: ${agora.app-certificate}
+
+# RTMP 설정
+rtmp:
+  url: rtmp://localhost:1935/live
+
+# HLS 설정
+hls:
+  url: http://localhost:8081/hls
+
+# CORS 설정
+cors:
+  allowed-origins:
+    - http://localhost:8080
+    - http://127.0.0.1:8080

@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  # 1. 백엔드 서비스
+  backend:
+    build: ./backend
+    container_name: spring-backend
+    ports:
+      - "8080:8080"
+    volumes:
+      # 호스트의 시크릿 파일을 컨테이너 내부로 마운트
+      - ./application-secret.yml:/app/application-secret.yml
+    environment:
+      # 시크릿 파일을 스프링 설정으로 가져오기 (민감 정보 분리)
+      - SPRING_CONFIG_IMPORT=file:/app/application-secret.yml
+    depends_on:
+      - db
+      - redis
+    networks:
+      - app-network
+
+  # 2. 프론트엔드 서비스
+  frontend:
+    build: ./frontend
+    container_name: react-frontend
+    ports:
+      - "3000:80"
+    networks:
+      - app-network
+
+  # 3. 데이터베이스 (MySQL)
+  db:
+    image: mysql:8.0
+    container_name: mysql-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: "stock_B203admin"
+      MYSQL_DATABASE: "stock_game_db"
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - app-network
+
+  # 4. 캐시 서비스 (Redis)
+  redis:
+    image: redis:alpine
+    container_name: redis-cache
+    restart: always
+    ports:
+      - "6379:6379"
+    networks:
+      - app-network
+
+  # 5. 모니터링 시스템
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - app-network
+    depends_on:
+      - backend
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    networks:
+      - app-network
+    volumes:
+      - ./monitoring/grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+# 데이터 보존 및 네트워크 정의
+volumes:
+  mysql_data:
+
+networks:
+  app-network:
+    driver: bridge

@@ -1,10 +1,10 @@
 import React from "react";
 import { twMerge } from "tailwind-merge";
 
-interface RetroCardProps extends React.HTMLAttributes<HTMLDivElement> {
+interface RetroCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   children: React.ReactNode;
   variant?: "window" | "folder" | "glossy" | "terminal" | "game-panel";
-  title?: string;
+  title?: React.ReactNode;
   icon?: React.ReactNode;
   headerColor?: string;
 }
@@ -19,9 +19,9 @@ export function RetroCard({ children, className, variant = "window", title, icon
     return (
       <div className={twMerge(baseCardClasses, "border-[#475569]", className)} {...props}>
         <div className="bg-[#E2E8F0] text-[#334155] px-3 py-2 flex items-center justify-between font-pixel text-lg border-b-[3px] border-[#475569] shrink-0">
-          <span className="flex items-center gap-2 text-left no-underline not-italic font-bold text-[18px]">
+          <div className="flex items-center gap-2 text-left font-bold text-[18px]">
             {icon} {title}
-          </span>
+          </div>
           <div className="flex gap-1">
             <div className="w-3 h-3 bg-[#F472B6] border border-black/20 rounded-full"></div>
             <div className="w-3 h-3 bg-[#FBBF24] border border-black/20 rounded-full"></div>
@@ -49,7 +49,7 @@ export function RetroCard({ children, className, variant = "window", title, icon
             {title}
           </div>
         )}
-        <div className="flex-1 bg-white relative">
+        <div className="flex-1 bg-white relative min-h-0 overflow-hidden">
           {children}
         </div>
       </div>

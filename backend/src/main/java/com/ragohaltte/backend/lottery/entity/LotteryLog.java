@@ -1,0 +1,34 @@
+package com.ragohaltte.backend.lottery.entity;
+
+import com.ragohaltte.backend.common.entity.BaseTimeEntity;
+import com.ragohaltte.backend.user.entity.User;
+import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+
+@Entity
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Table(name = "lottery_logs")
+public class LotteryLog extends BaseTimeEntity {
+
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User user;
+
+    private Integer roundNumber;
+    private BigDecimal prizeAmount;
+    private Integer ticketCount;
+    
+    // Total tickets involved in this action (e.g. 100 on draw)
+    private Integer totalTickets;
+    
+    // USE, PURCHASE, DRAW...
+    private String type; 
+}

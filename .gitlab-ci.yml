@@ -1,0 +1,38 @@
+stages:
+  - build
+  - deploy
+
+build-job:
+  stage: build
+  script:
+    - cd backend
+    - /home/ubuntu/.sdkman/candidates/gradle/current/bin/gradle clean build -x test
+  artifacts:
+    paths:
+      - backend/build/libs/*.jar
+    expire_in: 1 hour
+
+deploy-job:
+  stage: deploy
+  before_script:
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan $EC2_HOST >> ~/.ssh/known_hosts
+  script:
+    # 1. 파일을 서버로 전송 (이 줄 바로 아래의 '-' 시작 위치를 확인하세요)
+    - scp -r ./* ubuntu@$EC2_HOST:/home/ubuntu/app
+    
+    # 2. 서버에서 설정 파일 교체 및 Nginx 재시작
+    - ssh ubuntu@$EC2_HOST "
+        sudo cp /home/ubuntu/app/nginx/default /etc/nginx/sites-available/default &&
+        cd /home/ubuntu/app &&
+        sudo docker compose up -d --build &&
+        sudo nginx -t &&
+        sudo systemctl restart nginx
+      "
+  rules:
+    # 오직 현재 작업 중인 브랜치 이름이 'master'일 때만 실행
+    - if: $CI_COMMIT_BRANCH == "master"
+      when: always
+    # 그 외 모든 경우(MR, develop 브랜치 등)는 무시
+    - when: never
