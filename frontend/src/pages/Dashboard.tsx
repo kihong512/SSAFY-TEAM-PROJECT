@@ -13,10 +13,16 @@ export function Dashboard() {
 
   const handleLiveClick = (nickname: string) => {
     // Check if the current user is the one clicking their own broadcast button
-    // In a real app we'd check ID, but here we check nickname as it's the identifier used in params
+    // AND they are actually in the top 3
+    const targetEntry = LEADERBOARD.find(e => e.nickname === nickname);
     const isSelf = CURRENT_USER.nickname === nickname;
+    const isTopRanker = targetEntry && targetEntry.rank <= 3;
+
+    // Only allow broadcaster mode if it's self AND they are top 3
+    const canBroadcast = isSelf && isTopRanker;
+
     navigate(`/stream/${encodeURIComponent(nickname)}`, {
-      state: { isBroadcaster: isSelf }
+      state: { isBroadcaster: canBroadcast }
     });
   };
 
@@ -34,7 +40,11 @@ export function Dashboard() {
 
       {/* Right Sidebar: Live Ranking */}
       <div className="h-full min-h-0 hidden md:block">
-        <Leaderboard entries={LEADERBOARD} onLiveClick={handleLiveClick} />
+        <Leaderboard
+          entries={LEADERBOARD}
+          onLiveClick={handleLiveClick}
+          currentUserNickname={CURRENT_USER.nickname}
+        />
       </div>
     </div>
   );

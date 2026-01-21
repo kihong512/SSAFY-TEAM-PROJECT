@@ -111,9 +111,9 @@ export function Header({ user }: HeaderProps) {
                         </div>
 
                         {/* Lottery Section - Refined Layout */}
-                        <div className="relative shrink-0 w-full md:w-auto">
+                        <div className="relative shrink-0 w-full md:w-auto ml-10">
                             <div
-                                className="ticket-shape w-full md:w-[420px] h-16 md:h-20 flex relative overflow-hidden bg-[#FFD60A] shadow-[0_5px_15px_rgba(255,214,10,0.3)] items-center cursor-default"
+                                className="ticket-shape w-full md:w-[320px] h-16 md:h-20 flex relative overflow-hidden bg-[#FFD60A] shadow-[0_5px_15px_rgba(255,214,10,0.3)] items-center cursor-default"
                             >
                                 {/* Ticket Design Background Elements */}
                                 <div className="absolute inset-0 border-y-2 border-dashed border-[#B49500]/30 pointer-events-none"></div>
@@ -147,7 +147,7 @@ export function Header({ user }: HeaderProps) {
                                     </div>
 
                                     {/* Right: Tooltip Trigger (40px 구역 내에서 중앙 정렬됨) */}
-                                    <div className="flex items-center justify-center h-full relative">
+                                    <div className="flex items-center justify-center h-full relative mr-1">
                                         <div onMouseEnter={() => setShowTooltip(true)} onMouseLeave={() => setShowTooltip(false)}>
                                             <div className="p-2 cursor-help hover:scale-110 transition-transform">
                                                 <InfoIcon size={18} className="text-[#7A4F01]" />

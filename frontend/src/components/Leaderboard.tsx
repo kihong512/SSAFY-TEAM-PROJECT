@@ -5,9 +5,10 @@ import { Crown } from "lucide-react";
 interface LeaderboardProps {
     entries: LeaderboardEntry[];
     onLiveClick?: (nickname: string) => void;
+    currentUserNickname?: string;
 }
 
-export function Leaderboard({ entries, onLiveClick }: LeaderboardProps) {
+export function Leaderboard({ entries, onLiveClick, currentUserNickname }: LeaderboardProps) {
     const topThree = entries.filter(e => e.rank <= 3);
     const others = entries.filter(e => e.rank > 3 && !e.isUser).slice(0, 17); // Show up to rank 20
     const userEntry = entries.find(e => e.isUser);
@@ -25,47 +26,59 @@ export function Leaderboard({ entries, onLiveClick }: LeaderboardProps) {
                     {/* 1. Static Content: Top 3 Podium (Fixed Top) */}
                     <div className="bg-white p-4 pb-2 border-b-2 border-dashed border-[#FDE047] z-10 shrink-0">
                         <div className="flex flex-col gap-2">
-                            {topThree.map((entry) => (
-                                <div key={entry.rank} className="relative group">
-                                    <div className={`
+                            {topThree.map((entry) => {
+                                const isMyTopRank = currentUserNickname === entry.nickname;
+                                return (
+                                    <div key={entry.rank} className="relative group">
+                                        <div className={`
                                         flex items-center gap-2 p-2 border-[2px] border-black transition-transform hover:-translate-y-0.5 bg-white rounded-none
                                         ${entry.rank === 1 ? 'shadow-[0_0_10px_#FCD34D] border-[#FCD34D]' : ''}
                                         ${entry.rank === 2 ? 'shadow-[0_0_10px_#94A3B8] border-[#94A3B8]' : ''}
                                         ${entry.rank === 3 ? 'shadow-[0_0_10px_#FDA4AF] border-[#FDA4AF]' : ''}
                                     `}>
-                                        <div className="w-8 h-8 flex items-center justify-center text-xl shrink-0">
-                                            {entry.rank === 1 && "🥇"}
-                                            {entry.rank === 2 && "🥈"}
-                                            {entry.rank === 3 && "🥉"}
-                                        </div>
-
-                                        <div className="flex flex-col flex-1 min-w-0">
-                                            <span className="font-pixel text-lg text-[#171717] truncate leading-tight">{entry.nickname}</span>
-                                            {entry.rank === 1 && (
-                                                <span className="font-rounded text-[9px] font-bold text-[#CA8A04] uppercase tracking-wider animate-pulse leading-none">
-                                                    ★ Top ★
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        <div className="flex flex-col items-end gap-1">
-                                            <div className="bg-[#FEF08A] text-black border border-black/20 px-1.5 py-0.5 font-pixel text-base rounded-none leading-none">
-                                                {entry.roi}%
+                                            <div className="w-8 h-8 flex items-center justify-center text-xl shrink-0">
+                                                {entry.rank === 1 && "🥇"}
+                                                {entry.rank === 2 && "🥈"}
+                                                {entry.rank === 3 && "🥉"}
                                             </div>
-                                            <button
-                                                onClick={() => onLiveClick?.(entry.nickname)}
-                                                className="cursor-pointer bg-red-500 hover:bg-red-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded animate-pulse flex items-center gap-1 transition-all hover:scale-105"
-                                            >
-                                                <span className="w-1 h-1 bg-white rounded-full inline-block"></span>
-                                                LIVE
-                                            </button>
+
+                                            <div className="flex flex-col flex-1 min-w-0">
+                                                <span className="font-pixel text-lg text-[#171717] truncate leading-tight">{entry.nickname}</span>
+                                                {entry.rank === 1 && (
+                                                    <span className="font-rounded text-[9px] font-bold text-[#CA8A04] uppercase tracking-wider animate-pulse leading-none">
+                                                        ★ Top ★
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            <div className="flex flex-col items-end gap-1">
+                                                <div className="bg-[#FEF08A] text-black border border-black/20 px-1.5 py-0.5 font-pixel text-base rounded-none leading-none">
+                                                    {entry.roi}%
+                                                </div>
+                                                <button
+                                                    onClick={() => onLiveClick?.(entry.nickname)}
+                                                    className={`cursor-pointer ${isMyTopRank ? 'bg-purple-600 hover:bg-purple-700' : 'bg-red-500 hover:bg-red-600'} text-white text-[9px] font-bold px-1.5 py-0.5 rounded animate-pulse flex items-center gap-1 transition-all hover:scale-105`}
+                                                >
+                                                    {isMyTopRank ? (
+                                                        <>
+                                                            <span className="w-1 h-1 bg-white rounded-full inline-block"></span>
+                                                            BROADCAST
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <span className="w-1 h-1 bg-white rounded-full inline-block"></span>
+                                                            LIVE
+                                                        </>
+                                                    )}
+                                                </button>
+                                            </div>
                                         </div>
+                                        {entry.rank === 1 && (
+                                            <Crown className="absolute -top-3 -right-1 text-[#EAB308] fill-[#EAB308] rotate-12 animate-bounce" size={16} />
+                                        )}
                                     </div>
-                                    {entry.rank === 1 && (
-                                        <Crown className="absolute -top-3 -right-1 text-[#EAB308] fill-[#EAB308] rotate-12 animate-bounce" size={16} />
-                                    )}
-                                </div>
-                            ))}
+                                )
+                            })}
                         </div>
                     </div>
 

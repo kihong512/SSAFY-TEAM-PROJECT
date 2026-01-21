@@ -49,7 +49,7 @@ export function RetroCard({ children, className, variant = "window", title, icon
             {title}
           </div>
         )}
-        <div className="flex-1 bg-white relative">
+        <div className="flex-1 bg-white relative min-h-0 overflow-hidden">
           {children}
         </div>
       </div>

@@ -3,10 +3,12 @@ export interface User {
   id: string;
   nickname: string;
   rank: number;
+  class: string; // e.g. 'Bronze', 'Silver', 'Gold', 'Diamond'
   level: number;
   xp: number;
   maxXp: number;
   balance: number;
+  lotteryWinnings: number;
   roi: number;
   portfolio: PortfolioItem[];
   transactions: Transaction[];
@@ -56,10 +58,12 @@ export const CURRENT_USER: User = {
   id: "u1",
   nickname: "존버는승리한다_99",
   rank: 42,
+  class: "DIAMOND",
   level: 15,
   xp: 750,
   maxXp: 1000,
   balance: 10000000,
+  lotteryWinnings: 15400000,
   roi: 125.5,
   portfolio: [
     { stockId: "s1", quantity: 10, averagePrice: 80000 },
