@@ -11,6 +11,8 @@ import com.ragohaltte.backend.broadcast.entity.BroadcastState;
 import com.ragohaltte.backend.broadcast.entity.StreamLog;
 import com.ragohaltte.backend.broadcast.repository.StreamLogRepository;
 import com.ragohaltte.backend.broadcast.service.BroadcastService;
+import com.ragohaltte.backend.user.entity.User;
+import com.ragohaltte.backend.user.repository.UserRepository;
 import io.agora.media.RtcTokenBuilder;
 import io.agora.media.RtcTokenBuilder.Role;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class BroadcastServiceImpl implements BroadcastService {
 
     private final StreamLogRepository streamLogRepository;
+    private final UserRepository userRepository;
     // Redis 제거!
     // private final RedisTemplate<String, BroadcastState> redisTemplate;
 
@@ -52,11 +55,22 @@ public class BroadcastServiceImpl implements BroadcastService {
     @Transactional
     public StartBroadcastResponse startBroadcast(StartBroadcastRequest request) {
 
-        String nickname = "user-" + request.getUserId();
+        // 1. User 조회
+        User user = userRepository.findById(Long.valueOf(request.getUserId()))
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + request.getUserId()));
 
-        if (isUserBroadcasting(request.getUserId())) {
-            throw new IllegalStateException("이미 방송 중입니다.");
+        // 2. 방송 권한 체크
+        if (!user.getCanStream()) {
+            throw new IllegalStateException("방송 권한이 없습니다. 관리자에게 문의하세요.");
         }
+
+        // 3. 중복 방송 체크
+        if (user.getIsStreaming()) {
+            throw new IllegalStateException("이미 방송 중입니다. 기존 방송을 종료해주세요.");
+        }
+
+        // 4. User 닉네임 사용
+        String nickname = user.getNickname();
 
         String channelName = generateChannelName(nickname);
         int uid = generateUid();
@@ -64,7 +78,9 @@ public class BroadcastServiceImpl implements BroadcastService {
         AgoraTokenRequest tokenRequest = new AgoraTokenRequest(channelName, uid, true);
         AgoraTokenResponse tokenResponse = generateToken(tokenRequest);
 
+        // 5. StreamLog 생성 (User 참조 설정)
         StreamLog streamLog = StreamLog.builder()
+                .user(user)  // User 객체 설정
                 .title(request.getTitle())
                 .streamKey(UUID.randomUUID().toString())
                 .boostRate(BigDecimal.valueOf(1.0))
@@ -76,6 +92,10 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .build();
 
         streamLog = streamLogRepository.save(streamLog);
+
+        // 6. User 방송 상태 업데이트
+        user.startStream();
+        userRepository.save(user);
 
         BroadcastState state = BroadcastState.builder()
                 .userId(request.getUserId())
@@ -96,6 +116,8 @@ public class BroadcastServiceImpl implements BroadcastService {
         // Redis → Map
         broadcastStateMap.put(redisKey, state);
 
+        log.info("✅ 방송 시작: {} (userId: {})", nickname, user.getId());
+
         return StartBroadcastResponse.builder()
                 .channelName(channelName)
                 .token(tokenResponse.getToken())
@@ -109,14 +131,20 @@ public class BroadcastServiceImpl implements BroadcastService {
     @Override
     @Transactional
     public void stopBroadcast(StopBroadcastRequest request) {
-        String nickname = "user-" + request.getUserId();
-
+        // 1. StreamLog 조회
         StreamLog streamLog = streamLogRepository.findById(request.getStreamLogId())
                 .orElseThrow(() -> new IllegalArgumentException("방송 로그를 찾을 수 없습니다."));
+
+        // 2. User 조회
+        User user = streamLog.getUser();
+        if (user == null) {
+            throw new IllegalStateException("방송과 연결된 사용자를 찾을 수 없습니다.");
+        }
 
         LocalDateTime endTime = LocalDateTime.now();
         long durationSeconds = Duration.between(streamLog.getStartTime(), endTime).getSeconds();
 
+        // 3. StreamLog 업데이트
         streamLog.updateEndInfo(
                 endTime,
                 durationSeconds,
@@ -126,23 +154,27 @@ public class BroadcastServiceImpl implements BroadcastService {
 
         streamLogRepository.save(streamLog);
 
+        // 4. User 방송 종료 처리
+        user.endStream(durationSeconds);
+        userRepository.save(user);
+
+        // 5. BroadcastState 제거
+        String nickname = user.getNickname();
         String redisKey = REDIS_KEY_PREFIX + nickname;
-        // Redis → Map
         broadcastStateMap.remove(redisKey);
+
+        log.info("✅ 방송 종료: {} (userId: {}, 방송시간: {}초)", nickname, user.getId(), durationSeconds);
     }
 
     @Override
     @Transactional(readOnly = true)
     public BroadcastInfoResponse getBroadcastInfo(String nickname, Integer currentUserId) {
 
-        Integer broadcasterId = null;
-        try {
-            broadcasterId = Integer.parseInt(nickname.replace("user-", ""));
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("잘못된 닉네임 형식입니다.");
-        }
+        // 닉네임으로 User 조회
+        User user = userRepository.findByNickname(nickname)
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + nickname));
 
-        boolean isOwner = currentUserId != null && currentUserId.equals(broadcasterId);
+        boolean isOwner = currentUserId != null && currentUserId.equals(user.getId().intValue());
 
         String redisKey = REDIS_KEY_PREFIX + nickname;
         // Redis → Map
@@ -167,7 +199,7 @@ public class BroadcastServiceImpl implements BroadcastService {
         return BroadcastInfoResponse.builder()
                 .isOwner(isOwner)
                 .isLive(isLive)
-                .canStream(true)
+                .canStream(user.getCanStream()) // User의 실제 canStream 값 사용
                 .channelName(channelName)
                 .token(token)
                 .uid(uid)
@@ -178,7 +210,7 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .viewerCount(isLive ? state.getViewerCount() : 0)
                 .peakViewers(isLive ? state.getPeakViewers() : 0)
                 .boostRate(isLive ? state.getBoostRate() : null)
-                .totalStreamTime(0L)
+                .totalStreamTime(user.getTotalStreamTimeSeconds())
                 .build();
     }
 
@@ -345,6 +377,7 @@ public class BroadcastServiceImpl implements BroadcastService {
                         LocalDateTime endTime = LocalDateTime.now();
                         long durationSeconds = Duration.between(streamLog.getStartTime(), endTime).getSeconds();
 
+                        // StreamLog 업데이트
                         streamLog.updateEndInfo(
                                 endTime,
                                 durationSeconds,
@@ -353,6 +386,14 @@ public class BroadcastServiceImpl implements BroadcastService {
                                 BigDecimal.ZERO);
 
                         streamLogRepository.save(streamLog);
+
+                        // User 방송 종료 처리
+                        User user = streamLog.getUser();
+                        if (user != null) {
+                            user.endStream(durationSeconds);
+                            userRepository.save(user);
+                            log.info("✅ User 방송 시간 업데이트: {} ({}초 추가)", user.getNickname(), durationSeconds);
+                        }
                     }
 
                     // 메모리에서 제거
