@@ -3,6 +3,7 @@ package com.ragohaltte.backend.lottery.service.impl;
 import com.ragohaltte.backend.lottery.dto.request.LotteryBuyRequest;
 import com.ragohaltte.backend.lottery.dto.response.*;
 import com.ragohaltte.backend.lottery.entity.LotteryLog;
+import com.ragohaltte.backend.lottery.entity.LotteryLogType;
 import com.ragohaltte.backend.lottery.entity.LotteryRound;
 import com.ragohaltte.backend.lottery.entity.LotteryTicket;
 import com.ragohaltte.backend.lottery.repository.LotteryLogRepository;
@@ -260,7 +261,7 @@ public class LotteryServiceImpl implements LotteryService {
                                 .prizeAmount(totalCost.negate())
                                 .ticketCount(ticketCount)
                                 .totalTickets(round.getCurrentSequence())
-                                .type("PURCHASE")
+                                .type(LotteryLogType.PURCHASE)
                                 .build();
 
                 lotteryLogRepository.save(log);
@@ -308,7 +309,7 @@ public class LotteryServiceImpl implements LotteryService {
                                 .prizeAmount(prizeAmount)
                                 .ticketCount(1)
                                 .totalTickets(round.getTargetSequence())
-                                .type("DRAW")
+                                .type(LotteryLogType.DRAW)
                                 .build();
 
                 lotteryLogRepository.save(log);
@@ -416,7 +417,7 @@ public class LotteryServiceImpl implements LotteryService {
                                 .prizeAmount(round.getPrizeAmount())
                                 .ticketCount(0)
                                 .totalTickets(round.getTargetSequence())
-                                .type("CLAIM")
+                                .type(LotteryLogType.CLAIM)
                                 .build();
 
                 lotteryLogRepository.save(log);
