@@ -66,12 +66,8 @@ services:
       - "6379:6379"
     networks:
       - app-network
-
-<<<<<<< Updated upstream
-  # 5. 모니터링 시스템
-=======
   # 6. 모니터링 시스템
->>>>>>> Stashed changes
+
   prometheus:
     image: prom/prometheus:latest
     container_name: prometheus
@@ -97,12 +93,8 @@ services:
       - ./monitoring/grafana-data:/var/lib/grafana
     depends_on:
       - prometheus
-
-<<<<<<< Updated upstream
-# 데이터 보존 및 네트워크 정의
-=======
 # 7. 데이터 보존을 위한 볼륨 정의
->>>>>>> Stashed changes
+
 volumes:
   mysql_data:
 
