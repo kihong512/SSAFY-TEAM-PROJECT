@@ -18,14 +18,13 @@ import io.agora.media.RtcTokenBuilder.Role;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Service
@@ -34,11 +33,7 @@ public class BroadcastServiceImpl implements BroadcastService {
 
     private final StreamLogRepository streamLogRepository;
     private final UserRepository userRepository;
-    // Redis 제거!
-    // private final RedisTemplate<String, BroadcastState> redisTemplate;
-
-    // 임시: 메모리 Map 사용 (서버 재시작 시 데이터 사라짐)
-    private final Map<String, BroadcastState> broadcastStateMap = new ConcurrentHashMap<>();
+    private final RedisTemplate<String, BroadcastState> redisTemplate;
 
     @Value("${agora.app-id}")
     private String appId;
@@ -80,7 +75,7 @@ public class BroadcastServiceImpl implements BroadcastService {
 
         // 5. StreamLog 생성 (User 참조 설정)
         StreamLog streamLog = StreamLog.builder()
-                .user(user)  // User 객체 설정
+                .user(user) // User 객체 설정
                 .title(request.getTitle())
                 .streamKey(UUID.randomUUID().toString())
                 .boostRate(BigDecimal.valueOf(1.0))
@@ -113,8 +108,7 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .build();
 
         String redisKey = REDIS_KEY_PREFIX + nickname;
-        // Redis → Map
-        broadcastStateMap.put(redisKey, state);
+        redisTemplate.opsForValue().set(redisKey, state);
 
         log.info("✅ 방송 시작: {} (userId: {})", nickname, user.getId());
 
@@ -161,7 +155,7 @@ public class BroadcastServiceImpl implements BroadcastService {
         // 5. BroadcastState 제거
         String nickname = user.getNickname();
         String redisKey = REDIS_KEY_PREFIX + nickname;
-        broadcastStateMap.remove(redisKey);
+        redisTemplate.delete(redisKey);
 
         log.info("✅ 방송 종료: {} (userId: {}, 방송시간: {}초)", nickname, user.getId(), durationSeconds);
     }
@@ -177,8 +171,7 @@ public class BroadcastServiceImpl implements BroadcastService {
         boolean isOwner = currentUserId != null && currentUserId.equals(user.getId().intValue());
 
         String redisKey = REDIS_KEY_PREFIX + nickname;
-        // Redis → Map
-        BroadcastState state = broadcastStateMap.get(redisKey);
+        BroadcastState state = redisTemplate.opsForValue().get(redisKey);
 
         boolean isLive = state != null && "LIVE".equals(state.getStatus());
 
@@ -219,8 +212,7 @@ public class BroadcastServiceImpl implements BroadcastService {
     public BroadcastStatusResponse getBroadcastStatus(String nickname) {
 
         String redisKey = REDIS_KEY_PREFIX + nickname;
-        // Redis → Map
-        BroadcastState state = broadcastStateMap.get(redisKey);
+        BroadcastState state = redisTemplate.opsForValue().get(redisKey);
 
         boolean isLive = state != null && "LIVE".equals(state.getStatus());
 
@@ -245,8 +237,7 @@ public class BroadcastServiceImpl implements BroadcastService {
     public boolean isUserBroadcasting(Integer userId) {
         String nickname = "user-" + userId;
         String redisKey = REDIS_KEY_PREFIX + nickname;
-        // Redis → Map
-        BroadcastState state = broadcastStateMap.get(redisKey);
+        BroadcastState state = redisTemplate.opsForValue().get(redisKey);
 
         return state != null && "LIVE".equals(state.getStatus());
     }
@@ -257,8 +248,7 @@ public class BroadcastServiceImpl implements BroadcastService {
     public void viewerJoin(String nickname) {
 
         String redisKey = REDIS_KEY_PREFIX + nickname;
-        // Redis → Map
-        BroadcastState state = broadcastStateMap.get(redisKey);
+        BroadcastState state = redisTemplate.opsForValue().get(redisKey);
 
         if (state == null) {
             log.warn("⚠️ 방송 상태를 찾을 수 없습니다 - nickname: {}", nickname);
@@ -270,16 +260,14 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .peakViewers(Math.max(state.getPeakViewers(), state.getViewerCount() + 1))
                 .build();
 
-        // Redis → Map
-        broadcastStateMap.put(redisKey, state);
+        redisTemplate.opsForValue().set(redisKey, state);
     }
 
     @Override
     public void viewerLeave(String nickname) {
 
         String redisKey = REDIS_KEY_PREFIX + nickname;
-        // Redis → Map
-        BroadcastState state = broadcastStateMap.get(redisKey);
+        BroadcastState state = redisTemplate.opsForValue().get(redisKey);
 
         if (state == null) {
             return;
@@ -289,8 +277,7 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .viewerCount(Math.max(0, state.getViewerCount() - 1))
                 .build();
 
-        // Redis → Map
-        broadcastStateMap.put(redisKey, state);
+        redisTemplate.opsForValue().set(redisKey, state);
     }
 
     // ========== Agora 토큰 관리 ==========
@@ -337,7 +324,7 @@ public class BroadcastServiceImpl implements BroadcastService {
     @Override
     public void updateHeartbeat(String nickname) {
         String redisKey = REDIS_KEY_PREFIX + nickname;
-        BroadcastState state = broadcastStateMap.get(redisKey);
+        BroadcastState state = redisTemplate.opsForValue().get(redisKey);
 
         if (state == null || !"LIVE".equals(state.getStatus())) {
             log.warn("⚠️ Heartbeat 갱신 실패 - 방송 중이 아님: {}", nickname);
@@ -349,7 +336,7 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .lastHeartbeatTime(System.currentTimeMillis())
                 .build();
 
-        broadcastStateMap.put(redisKey, state);
+        redisTemplate.opsForValue().set(redisKey, state);
     }
 
     @Override
@@ -357,8 +344,15 @@ public class BroadcastServiceImpl implements BroadcastService {
         long currentTime = System.currentTimeMillis();
         long timeoutThreshold = 90_000; // 90초 (30초 heartbeat * 3)
 
-        broadcastStateMap.forEach((key, state) -> {
-            if (!"LIVE".equals(state.getStatus())) {
+        // Redis에서 모든 broadcast 키 조회
+        var keys = redisTemplate.keys(REDIS_KEY_PREFIX + "*");
+        if (keys == null) {
+            return;
+        }
+
+        keys.forEach(key -> {
+            BroadcastState state = redisTemplate.opsForValue().get(key);
+            if (state == null || !"LIVE".equals(state.getStatus())) {
                 return;
             }
 
@@ -396,8 +390,8 @@ public class BroadcastServiceImpl implements BroadcastService {
                         }
                     }
 
-                    // 메모리에서 제거
-                    broadcastStateMap.remove(key);
+                    // Redis에서 제거
+                    redisTemplate.delete(key);
                     log.info("✅ 타임아웃 방송 자동 종료 완료: {}", state.getNickname());
 
                 } catch (Exception e) {
