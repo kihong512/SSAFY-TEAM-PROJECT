@@ -1,7 +1,7 @@
 import React from "react";
 import { twMerge } from "tailwind-merge";
 
-interface RetroCardProps extends React.HTMLAttributes<HTMLDivElement> {
+interface RetroCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   children: React.ReactNode;
   variant?: "window" | "folder" | "glossy" | "terminal" | "game-panel";
   title?: React.ReactNode;
