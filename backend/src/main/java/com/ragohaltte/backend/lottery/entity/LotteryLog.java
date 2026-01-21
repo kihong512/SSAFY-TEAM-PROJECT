@@ -31,12 +31,13 @@ public class LotteryLog extends BaseTimeEntity {
     // Total tickets involved in this action (e.g. 100 on draw)
     private Integer totalTickets;
 
-    // USE, PURCHASE, DRAW...
-    private String type;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private LotteryLogType type;
 
     @Builder
     public LotteryLog(User user, Integer roundNumber, BigDecimal prizeAmount,
-            Integer ticketCount, Integer totalTickets, String type) {
+            Integer ticketCount, Integer totalTickets, LotteryLogType type) {
         this.user = user;
         this.roundNumber = roundNumber;
         this.prizeAmount = prizeAmount;
