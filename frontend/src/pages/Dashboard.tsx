@@ -1,7 +1,7 @@
 import { NewsFeed } from "../components/NewsFeed";
 import { TradingFloor } from "../components/TradingFloor";
 import { Leaderboard } from "../components/Leaderboard";
-import { NEWS_FEED, STOCKS, LEADERBOARD } from "../data/mockData";
+import { NEWS_FEED, LEADERBOARD } from "../data/mockData";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../context/UserContext";
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { NewsItem } from "../data/mockData";
-import { Newspaper, Send, ArrowRight, ArrowLeft, RefreshCw, X } from "lucide-react";
+import { Newspaper, RefreshCw } from "lucide-react";
 
 interface NewsFeedProps {
     news: NewsItem[];
@@ -55,7 +55,7 @@ export function NewsFeed({ news: initialNews }: NewsFeedProps) {
             {/* Scrollable Content */}
             <div className="flex-1 overflow-y-auto overflow-x-hidden p-2 custom-scrollbar bg-sky-50/50">
                 <div className="flex flex-col gap-2.5">
-                    {news.map((item, index) => (
+                    {news.map((item, _) => (
                         <div
                             key={item.id}
                             className={`

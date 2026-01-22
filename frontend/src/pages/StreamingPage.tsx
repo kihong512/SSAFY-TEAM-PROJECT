@@ -1,12 +1,12 @@
 import { useState, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { NEWS_FEED, STOCKS } from "../data/mockData";
+import { NEWS_FEED } from "../data/mockData";
 import { NewsFeed } from "../components/NewsFeed";
 import { RetroCard } from "../components/ui/RetroCard";
-import { ArrowLeft, Video, MessageCircle, Heart, Share2, Zap } from "lucide-react";
+import { ArrowLeft, Video, Zap } from "lucide-react";
 import { useMarket } from "../context/MarketContext";
 import { useUser } from "../context/UserContext";
-import type { User } from "../data/mockData";
+
 
 export function StreamingPage() {
     const { userId } = useParams<{ userId: string }>();
