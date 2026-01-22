@@ -1,3 +1,4 @@
+package com.ragohaltte.backend.asset.controller;
 
 import com.ragohaltte.backend.asset.dto.AssetDetailResponse;
 import com.ragohaltte.backend.asset.dto.AssetResponse;
