@@ -23,7 +23,7 @@ public class LotteryController {
     private final LotteryService lotteryService;
     private final UserRepository userRepository;
 
-    @PostMapping("/buy")
+    @PostMapping("/buy-tickets")
     @Operation(summary = "복권 구매", description = "복권 티켓을 구매합니다 (100장 모이면 자동 추첨).")
     public ResponseEntity<LotteryBuyResponse> buyLottery(@Valid @RequestBody LotteryBuyRequest request) {
         Long userId = getCurrentUserId();
@@ -74,6 +74,43 @@ public class LotteryController {
     public ResponseEntity<LotteryClaimResponse> claimPrizes() {
         Long userId = getCurrentUserId();
         LotteryClaimResponse response = lotteryService.claimPrizes(userId);
+        return ResponseEntity.ok(response);
+    }
+
+    // ===== 신규 엔드포인트 =====
+
+    @GetMapping("/participants")
+    @Operation(summary = "현재 라운드 참가자 목록 조회", description = "현재 진행 중인 라운드의 참가자 목록을 조회합니다.")
+    public ResponseEntity<LotteryParticipantsResponse> getParticipants() {
+        // [DEBUG] Controller Entry Log
+        org.slf4j.LoggerFactory.getLogger(LotteryController.class)
+                .info("🔍 [DEBUG] LotteryController.getParticipants() Called");
+
+        LotteryParticipantsResponse response = lotteryService.getParticipants();
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/winners")
+    @Operation(summary = "최근 당첨자 목록 조회", description = "최근 당첨자 목록을 조회합니다 (기본 10개).")
+    public ResponseEntity<LotteryWinnersResponse> getRecentWinners(
+            @RequestParam(required = false, defaultValue = "10") Integer limit) {
+        LotteryWinnersResponse response = lotteryService.getRecentWinners(limit);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/my-wins")
+    @Operation(summary = "내 당첨 내역 조회", description = "내가 당첨된 모든 라운드 내역을 조회합니다 (마이페이지용).")
+    public ResponseEntity<LotteryMyWinsResponse> getMyWins() {
+        Long userId = getCurrentUserId();
+        LotteryMyWinsResponse response = lotteryService.getMyWins(userId);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/my-participations")
+    @Operation(summary = "내 참가 내역 조회", description = "내가 참가한 모든 라운드 내역을 조회합니다 (마이페이지용).")
+    public ResponseEntity<LotteryMyParticipationsResponse> getMyParticipations() {
+        Long userId = getCurrentUserId();
+        LotteryMyParticipationsResponse response = lotteryService.getMyParticipations(userId);
         return ResponseEntity.ok(response);
     }
 

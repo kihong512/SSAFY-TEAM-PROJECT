@@ -30,7 +30,7 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public String getUsername() {
-        return user.getLoginId();
+        return user.getLoginId() != null ? user.getLoginId() : user.getGuestIdentifier();
     }
 
     @Override
