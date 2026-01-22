@@ -104,4 +104,10 @@ public class AssetService {
         
         return data;
     }
+    public java.math.BigDecimal getCurrentPriceValue(Long assetId) {
+        Map<String, Object> data = getCurrentPrice(assetId);
+        Object priceObj = data.get("currentPrice");
+        if (priceObj == null) return java.math.BigDecimal.ZERO;
+        return new java.math.BigDecimal(priceObj.toString());
+    }
 }

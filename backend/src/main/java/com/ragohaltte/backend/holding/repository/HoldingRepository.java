@@ -12,8 +12,8 @@ import java.util.Optional;
 public interface HoldingRepository extends JpaRepository<Holding, HoldingId> {
     
     // Find specific holding
-    Optional<Holding> findByIdUserIdAndIdAssetId(Long userId, Long assetId);
+    Optional<Holding> findByUserIdAndAssetId(Long userId, Long assetId);
 
     // Find all holdings of a user
-    List<Holding> findAllByIdUserId(Long userId);
+    List<Holding> findAllByUserId(Long userId);
 }

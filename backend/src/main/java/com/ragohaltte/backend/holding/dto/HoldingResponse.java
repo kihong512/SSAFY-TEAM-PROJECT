@@ -34,7 +34,7 @@ public class HoldingResponse {
         }
 
         return HoldingResponse.builder()
-                .assetId(holding.getId().getAssetId())
+                .assetId(holding.getAssetId())
                 .assetCode(holding.getAsset().getCode())
                 .assetName(holding.getAsset().getName())
                 .quantity(holding.getQuantity())

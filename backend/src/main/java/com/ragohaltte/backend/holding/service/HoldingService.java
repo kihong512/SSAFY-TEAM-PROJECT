@@ -23,7 +23,7 @@ public class HoldingService {
 
     public List<HoldingResponse> getMyHoldings(CustomUserDetails userDetails) {
         Long userId = userDetails.getUser().getId();
-        List<Holding> holdings = holdingRepository.findAllByIdUserId(userId);
+        List<Holding> holdings = holdingRepository.findAllByUserId(userId);
 
         return holdings.stream()
                 .map(holding -> {
