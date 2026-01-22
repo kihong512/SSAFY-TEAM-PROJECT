@@ -40,12 +40,12 @@ const generateMonthlyData = (basePrice: number) => {
 export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterProps) {
     const navigate = useNavigate();
     const [quantity, setQuantity] = useState<number>(1);
+    const [tradeMode, setTradeMode] = useState<"buy" | "sell">("buy");
+
     // Generate initial history data
     const [chartData, setChartData] = useState(() => {
         const data = generateMonthlyData(stock.price);
-        // Normalize initial data to have generic labels or timestamps if we want mixing? 
-        // Keeping it simple for now, relying on the 'months' mock.
-        return data; // Start with 12 months
+        return data;
     });
     const [currentPrice, setCurrentPrice] = useState(stock.price);
     const [currentChange, setCurrentChange] = useState({ value: 0, percentage: 0 });
@@ -58,18 +58,18 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
     useEffect(() => {
         const timer = setTimeout(() => {
             setIsIntroDone(true);
-        }, 100); // Small delay to ensure "from" state renders first
+        }, 100);
         return () => clearTimeout(timer);
     }, []);
 
     // Simulate live price updates (Only after intro)
     useEffect(() => {
-        if (!isIntroDone) return; // Wait for animation to finish before starting live updates
+        if (!isIntroDone) return;
 
         const interval = setInterval(() => {
-            const volatility = stock.price * 0.005; // Slightly increased volatility for "live" feel
+            const volatility = stock.price * 0.005;
             const change = Math.random() * volatility - (volatility / 2);
-            const newPrice = Math.max(1, currentPrice + change); // Prevent negative price
+            const newPrice = Math.max(1, currentPrice + change);
 
             setCurrentPrice(newPrice);
 
@@ -83,12 +83,11 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                 const timeLabel = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
                 const newPoint = {
-                    month: timeLabel, // Switching to time labels for live data
+                    month: timeLabel,
                     price: newPrice,
                     volume: Math.floor(Math.random() * 100)
                 };
 
-                // Keep last 15 points for a "zoomed in" live feel
                 const newData = [...prev, newPoint];
                 if (newData.length > 15) {
                     return newData.slice(newData.length - 15);
@@ -99,62 +98,62 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
         }, 2000);
 
         return () => clearInterval(interval);
-    }, [stock.price, currentPrice, isIntroDone]); // Depend on currentPrice to chain updates smoothly
-
-    const handleBuy = () => {
-        if (quantity <= 0) return;
-        if (user.balance < currentPrice * quantity) {
-            toast.error("잔액이 부족합니다!", {
-                description: "Insufficient Balance",
-                style: {
-                    background: '#FEE2E2',
-                    border: '2px solid #EF4444',
-                    color: '#991B1B',
-                    fontFamily: 'VT323, monospace'
-                }
-            });
-            return;
-        }
-        onTrade(stock.id, quantity, true, currentPrice);
-        toast.success(`매수 성공! ${stock.name} ${quantity}주`, {
-            description: `Total: ₩${(currentPrice * quantity).toLocaleString()}`,
-            style: {
-                background: '#D1FAE5',
-                border: '2px solid #10B981',
-                color: '#065F46',
-                fontFamily: 'VT323, monospace'
-            }
-        });
-    };
-
-    const handleSell = () => {
-        if (quantity <= 0) return;
-        const item = user.portfolio?.find(p => p.stockId === stock.id);
-        if (!item || item.quantity < quantity) {
-            toast.error("보유 주식이 부족합니다!", {
-                description: "Insufficient Shares",
-                style: {
-                    background: '#FEE2E2',
-                    border: '2px solid #EF4444',
-                    color: '#991B1B',
-                    fontFamily: 'VT323, monospace'
-                }
-            });
-            return;
-        }
-        onTrade(stock.id, quantity, false, currentPrice);
-        toast.success(`매도 성공! ${stock.name} ${quantity}주`, {
-            description: `Total: ₩${(currentPrice * quantity).toLocaleString()}`,
-            style: {
-                background: '#DBEAFE',
-                border: '2px solid #3B82F6',
-                color: '#1E3A8A',
-                fontFamily: 'VT323, monospace'
-            }
-        });
-    };
+    }, [stock.price, currentPrice, isIntroDone]);
 
     const currentHolding = user.portfolio?.find(p => p.stockId === stock.id)?.quantity || 0;
+
+    const handleExecute = () => {
+        if (quantity <= 0) return;
+
+        if (tradeMode === "buy") {
+            if (user.balance < currentPrice * quantity) {
+                toast.error("잔액이 부족합니다!", {
+                    description: "Insufficient Balance",
+                    style: {
+                        background: '#FEE2E2',
+                        border: '2px solid #EF4444',
+                        color: '#991B1B',
+                        fontFamily: 'VT323, monospace'
+                    }
+                });
+                return;
+            }
+            onTrade(stock.id, quantity, true, currentPrice);
+            toast.success(`매수 성공! ${stock.name} ${quantity}주`, {
+                description: `Total: ₩${(currentPrice * quantity).toLocaleString()}`,
+                style: {
+                    background: '#D1FAE5',
+                    border: '2px solid #10B981',
+                    color: '#065F46',
+                    fontFamily: 'VT323, monospace'
+                }
+            });
+        } else {
+            const item = user.portfolio?.find(p => p.stockId === stock.id);
+            if (!item || item.quantity < quantity) {
+                toast.error("보유 주식이 부족합니다!", {
+                    description: "Insufficient Shares",
+                    style: {
+                        background: '#FEE2E2',
+                        border: '2px solid #EF4444',
+                        color: '#991B1B',
+                        fontFamily: 'VT323, monospace'
+                    }
+                });
+                return;
+            }
+            onTrade(stock.id, quantity, false, currentPrice);
+            toast.success(`매도 성공! ${stock.name} ${quantity}주`, {
+                description: `Total: ₩${(currentPrice * quantity).toLocaleString()}`,
+                style: {
+                    background: '#DBEAFE',
+                    border: '2px solid #3B82F6',
+                    color: '#1E3A8A',
+                    fontFamily: 'VT323, monospace'
+                }
+            });
+        }
+    };
 
     // Status Colors (Light Mode Optimized)
     const colors = {
@@ -164,6 +163,14 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
         neutral: "text-[#64748B]", // Muted Gray-Blue
         chartStroke: isPositive ? "#16A34A" : "#DC2626",
         chartFillStart: isPositive ? "#16A34A" : "#DC2626",
+    };
+
+    // Helper for Korean Currency Formatting
+    const formatKRW = (amount: number) => {
+        if (amount >= 10000) {
+            return `${Math.floor(amount / 10000).toLocaleString()}만`;
+        }
+        return `₩${Math.floor(amount).toLocaleString()}`;
     };
 
     return (
@@ -286,80 +293,127 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                 </div>
             </div>
 
-            {/* 4. Quick Trade Bar (Nintendo Console Style) */}
+            {/* 4. Unified Trade Panel */}
             <div className="shrink-0 p-3 bg-white z-20">
-                <div className="relative bg-[#F1F5F9] rounded-2xl border-4 border-[#E2E8F0] p-4 shadow-sm overflow-hidden">
+                <div className={`
+                    relative rounded-xl border-2 bg-white
+                    shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05),0_2px_4px_-1px_rgba(0,0,0,0.03)]
+                    flex h-28 overflow-hidden transition-all duration-300
+                    ${tradeMode === 'buy'
+                        ? 'border-blue-600 border-l-[6px] shadow-[inset_0_0_0_1px_rgba(37,99,235,0.2)]'
+                        : 'border-red-600 border-r-[6px] shadow-[inset_0_0_0_1px_rgba(220,38,38,0.2)]'
+                    }
+                `}>
+                    {/* Left: Stacked Mode Switches */}
+                    <div className="w-24 flex flex-col border-r border-slate-100">
+                        <button
+                            onClick={() => setTradeMode("buy")}
+                            className={`flex-1 flex items-center justify-center font-pixel text-lg tracking-wider transition-all
+                                ${tradeMode === "buy"
+                                    ? "bg-blue-500 text-white shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] font-bold"
+                                    : "bg-slate-50 text-slate-400 hover:bg-slate-100 font-normal"
+                                }
+                            `}
+                        >
+                            BUY
+                        </button>
+                        <button
+                            onClick={() => setTradeMode("sell")}
+                            className={`flex-1 flex items-center justify-center font-pixel text-lg tracking-wider transition-all border-t border-slate-100
+                                ${tradeMode === "sell"
+                                    ? "bg-red-500 text-white shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] font-bold"
+                                    : "bg-slate-50 text-slate-400 hover:bg-slate-100 font-normal"
+                                }
+                            `}
+                        >
+                            SELL
+                        </button>
+                    </div>
 
-                    {/* Content Container */}
-                    <div className="relative flex items-center justify-between gap-6">
+                    {/* Right: Trading Content */}
+                    <div className="flex-1 flex items-center p-4 gap-4">
 
-                        {/* Left Info Block: Inputs + Stats */}
-                        <div className="flex-1 flex items-center gap-4">
-                            {/* Quantity Input (Console Panel) */}
-                            <div className="flex-1 bg-white p-1 rounded-xl border-2 border-[#E2E8F0] shadow-sm">
-                                <div className="h-full px-3 py-2 flex flex-col relative">
-                                    <label className="text-[10px] text-[#64748B] font-pixel uppercase font-bold tracking-wider mb-1">Quantity</label>
-                                    <div className="flex items-center">
-                                        <input
-                                            type="number"
-                                            min="1"
-                                            value={quantity}
-                                            onChange={(e) => setQuantity(Number(e.target.value))}
-                                            className="w-full bg-transparent text-[#334155] font-pixel text-xl p-0 focus:outline-none tabular-nums font-bold"
-                                        />
-                                        <button
-                                            onClick={() => setQuantity(currentHolding > 0 ? currentHolding : 1)}
-                                            className="bg-[#E2E8F0] hover:bg-[#CBD5E1] active:bg-[#94A3B8] text-[10px] text-[#475569] px-2 py-1.5 rounded-md font-pixel uppercase font-bold transition-colors"
-                                        >
-                                            MAX
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
+                        {/* 1. Quantity Block */}
+                        <div className="flex-[2] flex flex-col justify-center px-4 border-r border-slate-100 relative group h-full">
+                            <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Quantity</label>
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type="number"
+                                    min="1"
 
-                            {/* Estimate Display (Console Panel) */}
-                            <div className="flex-1 bg-white p-1 rounded-xl border-2 border-[#E2E8F0] shadow-sm">
-                                <div className="h-full px-3 py-2 flex flex-col relative">
-                                    <label className="text-[10px] text-[#64748B] font-pixel uppercase font-bold tracking-wider mb-1">Estimate</label>
-                                    <div className="w-full bg-transparent text-[#334155] font-pixel text-xl p-0 tabular-nums font-bold">
-                                        ₩{Math.floor(currentPrice * quantity).toLocaleString()}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Prominent Info HUD (Stats) */}
-                            <div className="flex flex-col justify-center gap-1 min-w-[100px] px-2 border-l-2 border-[#E2E8F0] pl-6">
-                                <div className="flex flex-col">
-                                    <span className="text-xs font-pixel uppercase text-[#94A3B8] tracking-wider leading-none mb-1">HOLDING</span>
-                                    <span className="text-lg font-pixel font-bold text-[#475569] tabular-nums leading-none">{currentHolding}</span>
-                                </div>
-                                <div className="flex flex-col mt-1">
-                                    <span className="text-xs font-pixel uppercase text-[#94A3B8] tracking-wider leading-none mb-1">BALANCE</span>
-                                    <span className="text-lg font-pixel font-bold text-[#475569] tabular-nums leading-none">₩{user.balance.toLocaleString()}</span>
-                                </div>
+                                    value={quantity}
+                                    onChange={(e) => {
+                                        let val = Number(e.target.value);
+                                        const max = tradeMode === "buy"
+                                            ? Math.floor(user.balance / currentPrice)
+                                            : currentHolding;
+                                        if (val > max) val = max;
+                                        setQuantity(val);
+                                    }}
+                                    className="w-full bg-transparent text-2xl font-bold text-slate-800 focus:outline-none font-pixel tabular-nums"
+                                />
+                                <button
+                                    onClick={() => {
+                                        const max = tradeMode === "buy"
+                                            ? Math.floor(user.balance / currentPrice)
+                                            : currentHolding;
+                                        setQuantity(Math.max(1, max));
+                                    }}
+                                    className="text-[10px] font-bold bg-slate-100 px-2 py-1 rounded text-slate-500 hover:bg-slate-200 transition-colors"
+                                >
+                                    MAX
+                                </button>
                             </div>
                         </div>
 
-                        {/* Gaming Buttons (Isolated on Right) */}
-                        <div className="flex gap-4 pl-6 border-l-2 border-[#E2E8F0] shrink-0 items-center">
+                        {/* 2. Estimate Block */}
+                        <div className="flex-[2] flex flex-col justify-center px-4 border-r border-slate-100 h-full">
+                            <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Estimate</label>
+                            <div className="text-2xl font-bold text-slate-800 font-pixel tabular-nums">
+                                {formatKRW(currentPrice * quantity)}
+                            </div>
+                        </div>
+
+                        {/* 3. Info Block */}
+                        <div className="flex-[2] flex flex-col justify-center px-4 text-right h-full gap-0.5">
+                            <div className="flex justify-between items-baseline mb-0.5">
+                                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Holding</span>
+                                <span className={`font-pixel font-bold transition-all tabular-nums
+                                    ${tradeMode === 'sell'
+                                        ? 'text-xl text-red-600'
+                                        : 'text-sm text-slate-400'
+                                    }`}>
+                                    {currentHolding}
+                                </span>
+                            </div>
+                            <div className="flex justify-between items-baseline">
+                                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Balance</span>
+                                <span className={`font-pixel font-bold transition-all tabular-nums
+                                    ${tradeMode === 'buy'
+                                        ? 'text-xl text-blue-600'
+                                        : 'text-sm text-slate-400'
+                                    }`}>
+                                    {formatKRW(user.balance)}
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* 4. Execute Button */}
+                        <div className="w-32 h-full flex items-center pl-2">
                             <button
-                                onClick={handleBuy}
-                                className="group relative flex flex-col items-center justify-center transform active:scale-95 transition-transform duration-75"
+                                onClick={handleExecute}
+                                className={`w-full h-12 rounded-lg font-pixel text-lg font-bold text-white shadow-md transition-all active:scale-95 flex items-center justify-center tracking-wider
+                                    ${tradeMode === 'buy'
+                                        ? 'bg-blue-600 hover:bg-blue-500 shadow-blue-200'
+                                        : 'bg-red-600 hover:bg-red-500 shadow-red-200'
+                                    }
+                                `}
                             >
-                                <div className="w-20 h-10 bg-[#3B82F6] rounded-full border-b-4 border-[#1D4ED8] active:border-b-0 active:translate-y-1 transition-all shadow-[0_4px_0_rgb(0,0,0,0.1)] flex items-center justify-center z-10">
-                                    <span className="font-pixel text-white text-lg tracking-wider drop-shadow-sm">BUY</span>
-                                </div>
-                            </button>
-                            <button
-                                onClick={handleSell}
-                                className="group relative flex flex-col items-center justify-center transform active:scale-95 transition-transform duration-75"
-                            >
-                                <div className="w-20 h-10 bg-[#EF4444] rounded-full border-b-4 border-[#B91C1C] active:border-b-0 active:translate-y-1 transition-all shadow-[0_4px_0_rgb(0,0,0,0.1)] flex items-center justify-center z-10">
-                                    <span className="font-pixel text-white text-lg tracking-wider drop-shadow-sm">SELL</span>
-                                </div>
+                                EXECUTE
                             </button>
                         </div>
                     </div>
+
                 </div>
             </div>
         </div>
