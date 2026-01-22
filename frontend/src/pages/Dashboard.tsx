@@ -1,11 +1,13 @@
 import { NewsFeed } from "../components/NewsFeed";
 import { TradingFloor } from "../components/TradingFloor";
 import { Leaderboard } from "../components/Leaderboard";
-import { NEWS_FEED, STOCKS, LEADERBOARD, CURRENT_USER } from "../data/mockData";
+import { NEWS_FEED, STOCKS, LEADERBOARD } from "../data/mockData";
 import { useNavigate } from "react-router-dom";
+import { useUser } from "../context/UserContext";
 
 export function Dashboard() {
   const navigate = useNavigate();
+  const { user } = useUser();
 
   const handleStockClick = (stockId: string) => {
     navigate(`/stock/${stockId}`);
@@ -15,7 +17,7 @@ export function Dashboard() {
     // Check if the current user is the one clicking their own broadcast button
     // AND they are actually in the top 3
     const targetEntry = LEADERBOARD.find(e => e.nickname === nickname);
-    const isSelf = CURRENT_USER.nickname === nickname;
+    const isSelf = user.nickname === nickname;
     const isTopRanker = targetEntry && targetEntry.rank <= 3;
 
     // Only allow broadcaster mode if it's self AND they are top 3
@@ -43,7 +45,7 @@ export function Dashboard() {
         <Leaderboard
           entries={LEADERBOARD}
           onLiveClick={handleLiveClick}
-          currentUserNickname={CURRENT_USER.nickname}
+          currentUserNickname={user.nickname}
         />
       </div>
     </div>
