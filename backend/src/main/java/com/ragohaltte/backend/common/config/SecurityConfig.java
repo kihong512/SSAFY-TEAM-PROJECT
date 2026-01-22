@@ -28,14 +28,11 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(request -> {
                     var corsConfig = new org.springframework.web.cors.CorsConfiguration();
-                    corsConfig.setAllowedOrigins(java.util.List.of(
-                            "http://localhost:5173",
-                            "http://localhost:3000",
-                            "http://localhost:8080",
-                            "http://127.0.0.1:5173",
-                            "http://127.0.0.1:3000",
-                            "http://127.0.0.1:8080",
-                            "null")); // For local file testing
+                    // allowedOrigins 대신 allowedOriginPatterns 사용 (credentials와 함께 사용 가능)
+                    corsConfig.setAllowedOriginPatterns(java.util.List.of(
+                            "http://localhost:*",
+                            "http://127.0.0.1:*",
+                            "null")); // For local file testing (file:// protocol)
                     corsConfig.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
                     corsConfig.setAllowedHeaders(java.util.List.of("*"));
                     corsConfig.setExposedHeaders(java.util.List.of("Authorization")); // Expose headers

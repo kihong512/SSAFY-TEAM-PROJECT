@@ -102,8 +102,10 @@ public class BroadcastController {
     public ResponseEntity<BroadcastStatusResponse> getBroadcastStatus(
             @PathVariable String nickname) {
 
+        log.info("🎯 방송 상태 조회 요청: nickname={}", nickname);
         try {
             BroadcastStatusResponse response = broadcastService.getBroadcastStatus(nickname);
+            log.info("✅ 방송 상태 응답: isLive={}", response.isLive());
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {
