@@ -1,6 +1,6 @@
 
 import { useNavigate } from "react-router-dom";
-const logoImage = "https://placehold.co/200";
+import logoImage from "../assets/images/logo.png";
 
 interface EntryScreenProps {
   onLogin: (nickname: string) => void;

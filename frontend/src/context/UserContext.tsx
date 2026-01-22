@@ -8,7 +8,7 @@ interface UserContextType {
     login: (nickname: string) => void;
     trade: (stockId: string, quantity: number, isBuy: boolean, price: number) => void;
     bankruptcy: () => void;
-    claimPrize: () => void;
+    buyLottery: (count: number, price: number) => boolean;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -108,8 +108,20 @@ export function UserProvider({ children }: { children: ReactNode }) {
         });
     };
 
+    const buyLottery = (count: number, price: number): boolean => {
+        const totalCost = count * price;
+        if (user.balance >= totalCost) {
+            setUser(prev => ({
+                ...prev,
+                balance: prev.balance - totalCost
+            }));
+            return true;
+        }
+        return false;
+    };
+
     return (
-        <UserContext.Provider value={{ user, isLoggedIn, login, trade, bankruptcy, claimPrize }}>
+        <UserContext.Provider value={{ user, isLoggedIn, login, trade, bankruptcy, buyLottery }}>
             {children}
         </UserContext.Provider>
     );
