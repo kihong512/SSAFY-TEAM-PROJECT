@@ -109,10 +109,12 @@ public class BroadcastServiceImpl implements BroadcastService {
 
         String redisKey = REDIS_KEY_PREFIX + nickname;
         redisTemplate.opsForValue().set(redisKey, state);
+        log.info("📝 Redis 저장: key={}, nickname={}, status={}", redisKey, nickname, state.getStatus());
 
         log.info("✅ 방송 시작: {} (userId: {})", nickname, user.getId());
 
         return StartBroadcastResponse.builder()
+                .appId(appId)
                 .channelName(channelName)
                 .token(tokenResponse.getToken())
                 .uid(tokenResponse.getUid())
@@ -193,6 +195,7 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .isOwner(isOwner)
                 .isLive(isLive)
                 .canStream(user.getCanStream()) // User의 실제 canStream 값 사용
+                .appId(appId)
                 .channelName(channelName)
                 .token(token)
                 .uid(uid)
@@ -213,6 +216,7 @@ public class BroadcastServiceImpl implements BroadcastService {
 
         String redisKey = REDIS_KEY_PREFIX + nickname;
         BroadcastState state = redisTemplate.opsForValue().get(redisKey);
+        log.info("🔍 Redis 조회: key={}, state={}", redisKey, state != null ? state.getStatus() : "NULL");
 
         boolean isLive = state != null && "LIVE".equals(state.getStatus());
 
@@ -340,6 +344,7 @@ public class BroadcastServiceImpl implements BroadcastService {
     }
 
     @Override
+    @Transactional
     public void cleanupTimedOutBroadcasts() {
         long currentTime = System.currentTimeMillis();
         long timeoutThreshold = 90_000; // 90초 (30초 heartbeat * 3)
