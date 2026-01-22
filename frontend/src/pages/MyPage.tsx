@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useUser } from "../context/UserContext";
 import { STOCKS } from "../data/mockData";
 import type { User } from "../data/mockData";
 import { RetroCard } from "../components/ui/RetroCard";
@@ -39,22 +40,22 @@ const RANK_DATA = [
     { name: '24.06', value: 42 },
 ];
 
-export function MyPage({ user, onBankruptcy }: MyPageProps) {
+export function MyPage({ onBankruptcy }: MyPageProps) {
     const navigate = useNavigate();
+    const { user, claimPrize } = useUser();
+
     const [chartView, setChartView] = useState<"roi" | "rank">("roi");
     const [isBankruptcyOpen, setIsBankruptcyOpen] = useState(false);
     const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
-    const [localBalance, setLocalBalance] = useState(user.balance);
-    const [localWinnings, setLocalWinnings] = useState(user.lotteryWinnings);
 
     // Helper to get stock details
     const getStock = (id: string) => STOCKS.find(s => s.id === id);
 
     const handleClaim = () => {
-        if (localWinnings > 0) {
-            setLocalBalance(prev => prev + localWinnings);
-            setLocalWinnings(0);
-            alert(`CLAIMED ₩${localWinnings.toLocaleString()}!`);
+        if (user.lotteryWinnings > 0) {
+            const amount = user.lotteryWinnings;
+            claimPrize();
+            alert(`CLAIMED ₩${amount.toLocaleString()}!`);
         }
     };
 
@@ -82,7 +83,7 @@ export function MyPage({ user, onBankruptcy }: MyPageProps) {
                                 <span className="font-pixel text-[10px] bg-cyan-200 text-cyan-900 px-1.5 py-[1px] border border-black rounded-full leading-none font-bold uppercase">{user.class}</span>
                             </div>
                             <div className="font-pixel text-[10px] text-[#64748B] mt-0.5">
-                                RANK #{user.rank} • BALANCE: ₩{localBalance.toLocaleString()}
+                                RANK #{user.rank} • BALANCE: ₩{user.balance.toLocaleString()}
                             </div>
                         </div>
                     </div>
@@ -257,8 +258,8 @@ export function MyPage({ user, onBankruptcy }: MyPageProps) {
                                     </div>
                                     <div className="text-right">
                                         <div className="font-pixel text-[9px] text-gray-400">STATUS</div>
-                                        <div className={`font-pixel text-[10px] font-bold ${localWinnings > 0 ? "text-green-500 animate-pulse" : "text-gray-400"}`}>
-                                            {localWinnings > 0 ? "AVAILABLE" : "EMPTY"}
+                                        <div className={`font-pixel text-[10px] font-bold ${user.lotteryWinnings > 0 ? "text-green-500 animate-pulse" : "text-gray-400"}`}>
+                                            {user.lotteryWinnings > 0 ? "AVAILABLE" : "EMPTY"}
                                         </div>
                                     </div>
                                 </div>
@@ -266,9 +267,9 @@ export function MyPage({ user, onBankruptcy }: MyPageProps) {
                                 {/* 2. Content Zone (Flexible, Centered, No Scroll) */}
                                 <div className="flex-1 min-h-0 flex flex-col items-center justify-center py-1">
                                     <div className="font-mono font-black text-gray-800 tracking-tighter drop-shadow-sm w-full text-center leading-none text-[clamp(1.5rem,5cqw,2.5rem)]">
-                                        ₩{localWinnings.toLocaleString()}
+                                        ₩{user.lotteryWinnings.toLocaleString()}
                                     </div>
-                                    {localWinnings > 0 && (
+                                    {user.lotteryWinnings > 0 && (
                                         <div className="text-[10px] text-amber-500 font-pixel mt-1 animate-bounce shrink-0">
                                             ✨ LUCKY WINNER! ✨
                                         </div>
@@ -278,15 +279,15 @@ export function MyPage({ user, onBankruptcy }: MyPageProps) {
                                 {/* 3. Action Bar (Fixed Height) */}
                                 <Button
                                     className={`shrink-0 w-full font-pixel text-sm h-9 shadow-[2px_2px_0_rgba(0,0,0,0.1)] active:shadow-none active:translate-y-[1px] transition-all border-2
-                                    ${localWinnings > 0
+                                    ${user.lotteryWinnings > 0
                                             ? "bg-gradient-to-r from-amber-400 to-yellow-400 text-amber-950 border-amber-700 hover:from-amber-300 hover:to-yellow-300"
                                             : "bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed"
                                         }`}
                                     onClick={handleClaim}
-                                    disabled={localWinnings === 0}
+                                    disabled={user.lotteryWinnings === 0}
                                 >
                                     <Wallet className="mr-2 h-4 w-4" />
-                                    {localWinnings > 0 ? "CLAIM PRIZE" : "NO WINNINGS"}
+                                    {user.lotteryWinnings > 0 ? "CLAIM PRIZE" : "NO WINNINGS"}
                                 </Button>
                             </div>
                         </RetroCard>

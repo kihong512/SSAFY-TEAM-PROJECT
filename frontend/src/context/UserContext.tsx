@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import { CURRENT_USER, STOCKS } from '../data/mockData';
 import type { User } from '../data/mockData';
 
@@ -8,13 +8,31 @@ interface UserContextType {
     login: (nickname: string) => void;
     trade: (stockId: string, quantity: number, isBuy: boolean, price: number) => void;
     bankruptcy: () => void;
+    claimPrize: () => void;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export function UserProvider({ children }: { children: ReactNode }) {
-    const [user, setUser] = useState<User>(CURRENT_USER);
+    const [user, setUser] = useState<User>(() => {
+        const saved = localStorage.getItem('user');
+        // Ensure that if we load from local storage, we also respect any new fields added to mock data if they are missing
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            // Quick migration for totalWinningsReceived if it's missing in local storage data
+            if (parsed.totalWinningsReceived === undefined) {
+                parsed.totalWinningsReceived = 0;
+            }
+            return parsed;
+        }
+        return CURRENT_USER;
+    });
     const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+    // Persist user state
+    useEffect(() => {
+        localStorage.setItem('user', JSON.stringify(user));
+    }, [user]);
 
     const login = (nickname: string) => {
         setUser(prev => ({ ...prev, nickname }));
@@ -27,8 +45,23 @@ export function UserProvider({ children }: { children: ReactNode }) {
             balance: 10000000,
             portfolio: [],
             roi: 0,
-            bankruptcyCount: (prev.bankruptcyCount || 0) + 1
+            bankruptcyCount: (prev.bankruptcyCount || 0) + 1,
+            lotteryWinnings: 15400000, // Reset winnings for demo purposes so they can claim again
+            totalWinningsReceived: 0
         }));
+    };
+
+    const claimPrize = () => {
+        setUser(prev => {
+            if (prev.lotteryWinnings <= 0) return prev;
+
+            return {
+                ...prev,
+                balance: prev.balance + prev.lotteryWinnings,
+                totalWinningsReceived: (prev.totalWinningsReceived || 0) + prev.lotteryWinnings,
+                lotteryWinnings: 0
+            };
+        });
     };
 
     const trade = (stockId: string, quantity: number, isBuy: boolean, price: number) => {
@@ -76,7 +109,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <UserContext.Provider value={{ user, isLoggedIn, login, trade, bankruptcy }}>
+        <UserContext.Provider value={{ user, isLoggedIn, login, trade, bankruptcy, claimPrize }}>
             {children}
         </UserContext.Provider>
     );
