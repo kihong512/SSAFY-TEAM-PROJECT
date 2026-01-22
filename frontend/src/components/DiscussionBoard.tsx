@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
-import { MessageCircle, Hash, Trophy, Send } from "lucide-react";
+import { MessageCircle, Hash, Send } from "lucide-react";
 import { STOCK_CHATS, CURRENT_USER, type ChatMessage } from "../data/mockData";
 import { cn } from "./ui/utils";
 
