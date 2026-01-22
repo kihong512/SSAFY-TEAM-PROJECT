@@ -286,45 +286,30 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                 </div>
             </div>
 
-            {/* 4. Quick Trade Bar (Game Boy Style) */}
+            {/* 4. Quick Trade Bar (Nintendo Console Style) */}
             <div className="shrink-0 p-3 bg-white z-20">
-                <div className="relative bg-[#E5E7EB] rounded-2xl border-4 border-[#52525B] p-4 shadow-[inset_0_2px_8px_rgba(0,0,0,0.1)] overflow-hidden">
-
-                    {/* Texture/Dithering Overlay */}
-                    <div className="absolute inset-0 pointer-events-none opacity-10"
-                        style={{
-                            backgroundImage: 'radial-gradient(#52525B 1px, transparent 1px)',
-                            backgroundSize: '4px 4px'
-                        }}
-                    ></div>
+                <div className="relative bg-[#F1F5F9] rounded-2xl border-4 border-[#E2E8F0] p-4 shadow-sm overflow-hidden">
 
                     {/* Content Container */}
-                    <div className="relative flex items-center justify-between gap-4">
-
-                        {/* Speaker Grill Decoration */}
-                        <div className="absolute -bottom-1 -right-1 flex gap-1">
-                            <div className="w-1 h-8 bg-[#D4D4D8] rounded-full transform -rotate-12 shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]"></div>
-                            <div className="w-1 h-8 bg-[#D4D4D8] rounded-full transform -rotate-12 shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]"></div>
-                            <div className="w-1 h-8 bg-[#D4D4D8] rounded-full transform -rotate-12 shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]"></div>
-                        </div>
+                    <div className="relative flex items-center justify-between gap-6">
 
                         {/* Left Info Block: Inputs + Stats */}
                         <div className="flex-1 flex items-center gap-4">
-                            {/* Quantity Input (LCD) */}
-                            <div className="flex-1 bg-[#9CA3AF] p-[2px] rounded-lg shadow-[1px_1px_0_rgba(255,255,255,0.5),inset_2px_2px_4px_rgba(0,0,0,0.2)]">
-                                <div className="bg-[#C4D6C4] h-full rounded-md border-2 border-[#8B9B8B] p-2 flex flex-col relative shadow-[inset_0_0_10px_rgba(0,0,0,0.1)] group">
-                                    <label className="text-[10px] text-[#4A554A] font-pixel uppercase absolute top-1 left-2 opacity-70">Quantity</label>
+                            {/* Quantity Input (Console Panel) */}
+                            <div className="flex-1 bg-white p-1 rounded-xl border-2 border-[#E2E8F0] shadow-sm">
+                                <div className="h-full px-3 py-2 flex flex-col relative">
+                                    <label className="text-[10px] text-[#64748B] font-pixel uppercase font-bold tracking-wider mb-1">Quantity</label>
                                     <div className="flex items-center">
                                         <input
                                             type="number"
                                             min="1"
                                             value={quantity}
                                             onChange={(e) => setQuantity(Number(e.target.value))}
-                                            className="w-full bg-transparent text-[#2D332D] font-pixel text-xl p-0 pl-1 pt-3 focus:outline-none tabular-nums"
+                                            className="w-full bg-transparent text-[#334155] font-pixel text-xl p-0 focus:outline-none tabular-nums font-bold"
                                         />
                                         <button
                                             onClick={() => setQuantity(currentHolding > 0 ? currentHolding : 1)}
-                                            className="bg-[#2D332D] active:bg-[#000] text-[10px] text-[#C4D6C4] px-2 py-1 rounded-sm font-pixel uppercase shadow-sm"
+                                            className="bg-[#E2E8F0] hover:bg-[#CBD5E1] active:bg-[#94A3B8] text-[10px] text-[#475569] px-2 py-1.5 rounded-md font-pixel uppercase font-bold transition-colors"
                                         >
                                             MAX
                                         </button>
@@ -332,48 +317,46 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                                 </div>
                             </div>
 
-                            {/* Estimate Display (LCD) */}
-                            <div className="flex-1 bg-[#9CA3AF] p-[2px] rounded-lg shadow-[1px_1px_0_rgba(255,255,255,0.5),inset_2px_2px_4px_rgba(0,0,0,0.2)]">
-                                <div className="bg-[#C4D6C4] h-full rounded-md border-2 border-[#8B9B8B] p-2 flex flex-col relative shadow-[inset_0_0_10px_rgba(0,0,0,0.1)]">
-                                    <label className="text-[10px] text-[#4A554A] font-pixel uppercase absolute top-1 left-2 opacity-70">Estimate</label>
-                                    <div className="w-full bg-transparent text-[#2D332D] font-pixel text-xl p-0 pl-1 pt-3 tabular-nums font-bold">
+                            {/* Estimate Display (Console Panel) */}
+                            <div className="flex-1 bg-white p-1 rounded-xl border-2 border-[#E2E8F0] shadow-sm">
+                                <div className="h-full px-3 py-2 flex flex-col relative">
+                                    <label className="text-[10px] text-[#64748B] font-pixel uppercase font-bold tracking-wider mb-1">Estimate</label>
+                                    <div className="w-full bg-transparent text-[#334155] font-pixel text-xl p-0 tabular-nums font-bold">
                                         ₩{Math.floor(currentPrice * quantity).toLocaleString()}
                                     </div>
                                 </div>
                             </div>
 
                             {/* Prominent Info HUD (Stats) */}
-                            <div className="flex flex-col justify-center gap-1 min-w-[100px] px-2 border-l-2 border-[#D4D4D8]/50 pl-4">
+                            <div className="flex flex-col justify-center gap-1 min-w-[100px] px-2 border-l-2 border-[#E2E8F0] pl-6">
                                 <div className="flex flex-col">
-                                    <span className="text-xs font-pixel uppercase text-[#71717A] tracking-wider leading-none mb-0.5">HOLDING</span>
-                                    <span className="text-base font-pixel font-bold text-[#27272A] tabular-nums leading-none">{currentHolding}</span>
+                                    <span className="text-xs font-pixel uppercase text-[#94A3B8] tracking-wider leading-none mb-1">HOLDING</span>
+                                    <span className="text-lg font-pixel font-bold text-[#475569] tabular-nums leading-none">{currentHolding}</span>
                                 </div>
-                                <div className="flex flex-col">
-                                    <span className="text-xs font-pixel uppercase text-[#71717A] tracking-wider leading-none mb-0.5">BALANCE</span>
-                                    <span className="text-base font-pixel font-bold text-[#27272A] tabular-nums leading-none">₩{user.balance.toLocaleString()}</span>
+                                <div className="flex flex-col mt-1">
+                                    <span className="text-xs font-pixel uppercase text-[#94A3B8] tracking-wider leading-none mb-1">BALANCE</span>
+                                    <span className="text-lg font-pixel font-bold text-[#475569] tabular-nums leading-none">₩{user.balance.toLocaleString()}</span>
                                 </div>
                             </div>
                         </div>
 
                         {/* Gaming Buttons (Isolated on Right) */}
-                        <div className="flex gap-3 pl-4 border-l-2 border-[#D4D4D8]/30 shrink-0">
+                        <div className="flex gap-4 pl-6 border-l-2 border-[#E2E8F0] shrink-0 items-center">
                             <button
                                 onClick={handleBuy}
-                                className="group relative flex flex-col items-center justify-center"
+                                className="group relative flex flex-col items-center justify-center transform active:scale-95 transition-transform duration-75"
                             >
-                                <div className="w-20 h-10 bg-[#60A5FA] rounded-full border-b-4 border-[#2563EB] active:border-b-0 active:translate-y-1 transition-all shadow-md flex items-center justify-center z-10">
-                                    <span className="font-pixel text-white text-lg tracking-wider drop-shadow-md">BUY</span>
+                                <div className="w-20 h-10 bg-[#3B82F6] rounded-full border-b-4 border-[#1D4ED8] active:border-b-0 active:translate-y-1 transition-all shadow-[0_4px_0_rgb(0,0,0,0.1)] flex items-center justify-center z-10">
+                                    <span className="font-pixel text-white text-lg tracking-wider drop-shadow-sm">BUY</span>
                                 </div>
-                                <div className="text-[9px] font-pixel text-[#52525B] mt-1 font-bold tracking-widest uppercase">A Button</div>
                             </button>
                             <button
                                 onClick={handleSell}
-                                className="group relative flex flex-col items-center justify-center"
+                                className="group relative flex flex-col items-center justify-center transform active:scale-95 transition-transform duration-75"
                             >
-                                <div className="w-20 h-10 bg-[#F87171] rounded-full border-b-4 border-[#DC2626] active:border-b-0 active:translate-y-1 transition-all shadow-md flex items-center justify-center z-10">
-                                    <span className="font-pixel text-white text-lg tracking-wider drop-shadow-md">SELL</span>
+                                <div className="w-20 h-10 bg-[#EF4444] rounded-full border-b-4 border-[#B91C1C] active:border-b-0 active:translate-y-1 transition-all shadow-[0_4px_0_rgb(0,0,0,0.1)] flex items-center justify-center z-10">
+                                    <span className="font-pixel text-white text-lg tracking-wider drop-shadow-sm">SELL</span>
                                 </div>
-                                <div className="text-[9px] font-pixel text-[#52525B] mt-1 font-bold tracking-widest uppercase">B Button</div>
                             </button>
                         </div>
                     </div>

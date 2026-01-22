@@ -9,6 +9,7 @@ export interface User {
   maxXp: number;
   balance: number;
   lotteryWinnings: number;
+  totalWinningsReceived: number;
   roi: number;
   portfolio: PortfolioItem[];
   transactions: Transaction[];
@@ -64,6 +65,7 @@ export const CURRENT_USER: User = {
   maxXp: 1000,
   balance: 10000000,
   lotteryWinnings: 15400000,
+  totalWinningsReceived: 0,
   roi: 125.5,
   portfolio: [
     { stockId: "s1", quantity: 10, averagePrice: 80000 },
