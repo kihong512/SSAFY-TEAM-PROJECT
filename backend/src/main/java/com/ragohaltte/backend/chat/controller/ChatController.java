@@ -25,7 +25,7 @@ public class ChatController {
         ChatMessage.Response response = ChatMessage.Response.builder()
                 .assetId(message.getAssetId())
                 .content(message.getContent())
-                .sender(message.getSender())
+                .sender(message.getNickname()) // Use nickname from payload
                 .timestamp(java.time.LocalDateTime.now())
                 .build();
         

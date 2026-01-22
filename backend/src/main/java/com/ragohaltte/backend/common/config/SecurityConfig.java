@@ -34,16 +34,20 @@ public class SecurityConfig {
                             "http://localhost:8080",
                             "http://127.0.0.1:5173",
                             "http://127.0.0.1:3000",
-                            "http://127.0.0.1:8080"));
+                            "http://127.0.0.1:8080",
+                            "null")); // For local file testing
                     corsConfig.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
                     corsConfig.setAllowedHeaders(java.util.List.of("*"));
+                    corsConfig.setExposedHeaders(java.util.List.of("Authorization")); // Expose headers
                     corsConfig.setAllowCredentials(true);
                     return corsConfig;
                 }))
                 .sessionManagement(marketing -> marketing.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/users/guest", "/api/users/login", "/api/users/signup").permitAll()
-                        .requestMatchers("/api/rankings/**").permitAll() // 랭킹 API 허용
+                        .requestMatchers("/api/rankings/**").permitAll()
+                        .requestMatchers("/api/admin/**").permitAll() // Allow Admin API for testing
+                        .requestMatchers("/ws/ragohaltte/**").permitAll() // WebSocket
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider),
