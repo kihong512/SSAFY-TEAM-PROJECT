@@ -82,17 +82,6 @@ export function NewsFeed({ news: initialNews }: NewsFeedProps) {
                 </div>
             </div>
 
-            {/* Advertisement Block */}
-            <div className="shrink-0 p-3 bg-white border-t-2 border-sky-200">
-                <div className="w-full border-2 border-dashed border-sky-300 bg-sky-50 rounded-lg p-3 flex flex-col items-center justify-center gap-1 group cursor-pointer hover:bg-sky-100 transition-colors">
-                    <span className="text-xs font-bold text-sky-400 font-pixel group-hover:tracking-wider transition-all">
-                        $$$ ADVERTISEMENT $$$
-                    </span>
-                    <span className="text-[10px] text-sky-600 text-center leading-tight">
-                        Trading Pro 2.0 is now available! <br /> Click to upgrade.
-                    </span>
-                </div>
-            </div>
         </div>
     );
 }
