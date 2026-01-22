@@ -221,6 +221,7 @@ function MiniTradingConsole() {
     // Default quantity check, using empty string for convenient typing
     const [selectedStockId, setSelectedStockId] = useState<string>(stocks[0]?.id || "s1");
     const [quantity, setQuantity] = useState<number | ''>('');
+    const [mode, setMode] = useState<'BUY' | 'SELL'>('BUY');
 
     const selectedStock = stocks.find(s => s.id === selectedStockId) || stocks[0];
     const portfolioItem = user.portfolio?.find(p => p.stockId === selectedStockId);
@@ -229,120 +230,207 @@ function MiniTradingConsole() {
     const numericQty = quantity === '' ? 0 : quantity;
     const totalCost = selectedStock ? selectedStock.price * numericQty : 0;
 
-    const handleBuy = () => {
-        if (!numericQty || numericQty <= 0) return;
-        if (user.balance < totalCost) {
-            alert("INSUFFICIENT FUNDS");
-            return;
+    // Helper: Format KRW with "만" unit rule
+    const formatKRW = (amount: number) => {
+        if (amount >= 10_000) {
+            const man = Math.floor(amount / 10_000);
+            return `${man.toLocaleString()}만`;
         }
-        trade(selectedStockId, numericQty, true, selectedStock.price);
-        setQuantity('');
-        alert(`BOUGHT ${numericQty} ${selectedStock.name}`);
+        return `₩${amount.toLocaleString()}`;
     };
 
-    const handleSell = () => {
-        if (!numericQty || numericQty <= 0) return;
-        if (currentHolding < numericQty) {
-            alert("INSUFFICIENT SHARES");
+    // Helper: Get max purchasable quantity
+    const maxBuy = selectedStock ? Math.floor(user.balance / selectedStock.price) : 0;
+
+    // Auto-clamp input based on mode
+    const handleQuantityChange = (val: string) => {
+        if (val === '') {
+            setQuantity('');
             return;
         }
-        trade(selectedStockId, numericQty, false, selectedStock.price);
+        const parsed = parseInt(val);
+        if (isNaN(parsed) || parsed < 0) return;
+
+        let clamped = parsed;
+        if (mode === 'BUY') {
+            if (clamped > maxBuy) clamped = maxBuy;
+        } else {
+            if (clamped > currentHolding) clamped = currentHolding;
+        }
+        setQuantity(clamped);
+    };
+
+    // Mode Toggle Logic
+    const handleModeClick = (targetMode: 'BUY' | 'SELL') => {
+        if (mode !== targetMode) {
+            setMode(targetMode);
+            setQuantity('');
+        }
+    };
+
+    // Execute Trade Logic
+    const handleExecute = () => {
+        if (!numericQty || numericQty <= 0) return;
+
+        if (mode === 'BUY') {
+            if (user.balance < totalCost) {
+                alert("INSUFFICIENT FUNDS");
+                return;
+            }
+            trade(selectedStockId, numericQty, true, selectedStock.price);
+            alert(`BOUGHT ${numericQty} ${selectedStock.name}`);
+        } else {
+            if (currentHolding < numericQty) {
+                alert("INSUFFICIENT SHARES");
+                return;
+            }
+            trade(selectedStockId, numericQty, false, selectedStock.price);
+            alert(`SOLD ${numericQty} ${selectedStock.name}`);
+        }
         setQuantity('');
-        alert(`SOLD ${numericQty} ${selectedStock.name}`);
     };
 
     if (!selectedStock) return null;
 
+    // dynamic styles based on mode
+    const borderColor = mode === 'BUY' ? 'border-blue-500' : 'border-red-500';
+    const bgColor = mode === 'BUY' ? 'bg-blue-50' : 'bg-red-50';
+    const textColor = mode === 'BUY' ? 'text-blue-600' : 'text-red-600';
+
     return (
-        <div className="flex-1 bg-white border-2 border-[#D946EF] p-2 shadow-lg flex flex-col gap-2 rounded-t-xl rounded-b-none overflow-hidden">
+        <div className={`flex-1 bg-white ${borderColor} border-2 p-1 shadow-lg flex flex-col gap-1.5 rounded-t-lg rounded-b-none overflow-hidden transition-colors duration-300 relative`}>
+            {/* Terminal Inset Frame */}
+            <div className="absolute inset-0.5 border border-black/5 pointer-events-none rounded z-0"></div>
+
             {/* Header */}
-            <div className="bg-[#FAE8FF] border-2 border-[#D946EF] px-2 py-0.5 rounded-t-lg font-pixel font-bold text-[#86198F] flex items-center gap-2 -mt-2 -mx-2 mb-0 border-b-2 border-x-0 border-t-0 rounded-none shrink-0 text-sm">
-                <Zap size={14} className="text-[#D946EF]" /> QUICK_TRADE
+            <div className={`relative z-10 ${bgColor} ${borderColor} border-b px-2 py-0.5 flex items-center gap-2 font-pixel font-bold ${textColor} text-xs`}>
+                <Zap size={12} className={mode === 'BUY' ? "text-blue-500" : "text-red-500"} />
+                <span className="tracking-wider">QUICK_TRADE</span>
+                <div className="flex-1"></div>
+                <div className={`w-1.5 h-1.5 rounded-full ${mode === 'BUY' ? 'bg-blue-500 animate-pulse' : 'bg-red-500 animate-pulse'}`}></div>
             </div>
 
-            {/* Stock Selector - ONLY Name */}
-            <select
-                value={selectedStockId}
-                onChange={(e) => setSelectedStockId(e.target.value)}
-                className="w-full font-pixel text-sm p-0.5 pl-1 border-2 border-[#F0ABFC] focus:outline-none focus:border-[#D946EF] shrink-0 h-7"
-            >
-                {stocks.map(s => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
-                ))}
-            </select>
+            {/* Stock Selector */}
+            <div className="relative z-10 px-1 pt-0.5">
+                <select
+                    value={selectedStockId}
+                    onChange={(e) => {
+                        setSelectedStockId(e.target.value);
+                        setQuantity('');
+                    }}
+                    className="w-full font-pixel text-xs p-0 pl-1 border border-gray-300 focus:border-black focus:outline-none bg-white h-7 shadow-sm"
+                >
+                    {stocks.map(s => (
+                        <option key={s.id} value={s.id}>{s.name} ({s.id})</option>
+                    ))}
+                </select>
+            </div>
 
-            {/* Info Display (Compact Pills) */}
-            <div className="grid grid-cols-2 gap-2 text-xs font-pixel shrink-0">
-                <div className="bg-gray-100 px-2 py-1 rounded flex items-center">
-                    <span className="text-gray-500 text-sm">HOLDING:</span>
-                    <span className="font-bold text-[#D946EF] ml-1 text-base">{currentHolding}</span>
+            {/* Buttons (Mode Toggles Only) */}
+            <div className="relative z-10 grid grid-cols-2 gap-2 px-1">
+                {/* BUY BUTTON */}
+                <button
+                    onClick={() => handleModeClick('BUY')}
+                    className={`
+                        py-1 font-pixel text-base flex items-center justify-center transition-all relative group rounded-sm
+                        ${mode === 'BUY'
+                            ? 'bg-blue-500 text-white border-b-2 border-blue-700 active:border-b-0 active:translate-y-[2px] shadow-sm'
+                            : 'bg-gray-100 text-gray-400 border-b-2 border-gray-200 hover:bg-gray-200'
+                        }
+                    `}
+                >
+                    {mode === 'BUY' && <span className="absolute left-1.5 top-1/2 -translate-y-1/2 w-1 h-1 bg-white rounded-full"></span>}
+                    BUY
+                </button>
+
+                {/* SELL BUTTON */}
+                <button
+                    onClick={() => handleModeClick('SELL')}
+                    className={`
+                        py-1 font-pixel text-base flex items-center justify-center transition-all relative group rounded-sm
+                        ${mode === 'SELL'
+                            ? 'bg-red-500 text-white border-b-2 border-red-700 active:border-b-0 active:translate-y-[2px] shadow-sm'
+                            : 'bg-gray-100 text-gray-400 border-b-2 border-gray-200 hover:bg-gray-200'
+                        }
+                    `}
+                >
+                    {mode === 'SELL' && <span className="absolute left-1.5 top-1/2 -translate-y-1/2 w-1 h-1 bg-white rounded-full"></span>}
+                    SELL
+                </button>
+            </div>
+
+            {/* Info Display (Holding / Balance) */}
+            <div className="relative z-10 grid grid-cols-2 gap-2 px-1">
+                {/* HOLDING */}
+                <div className={`flex flex-col items-end p-1 rounded-sm border ${mode === 'SELL' ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-100'} transition-colors`}>
+                    <span className="font-pixel text-[9px] text-gray-500 uppercase leading-none mb-0.5">Holding</span>
+                    <span className={`font-pixel font-bold leading-none ${mode === 'SELL' ? 'text-lg text-red-600' : 'text-sm text-gray-800'}`}>
+                        {currentHolding.toLocaleString()}
+                    </span>
                 </div>
-                <div className="bg-gray-100 px-2 py-1 rounded flex items-center">
-                    <span className="text-gray-500 text-sm">BALANCE:</span>
-                    <span className="font-bold text-[#D946EF] ml-1 text-base">
-                        {(() => {
-                            const bal = user.balance;
 
-                            // 1) 1,000만원 이상 → "만 단위"로 표시 (반올림 ❌, 무조건 버림)
-                            if (bal >= 10_000_000) {
-                                const man = Math.floor(bal / 10_000); // ← 절사(내림)
-                                return `${man.toLocaleString()}만`;
-                            }
-
-                            // 2) 1,000만원 미만 → 원 단위 그대로 표시
-                            return `${bal.toLocaleString()}`;
-                        })()}
+                {/* BALANCE */}
+                <div className={`flex flex-col items-end p-1 rounded-sm border ${mode === 'BUY' ? 'bg-blue-50 border-blue-200' : 'bg-gray-50 border-gray-100'} transition-colors`}>
+                    <span className="font-pixel text-[9px] text-gray-500 uppercase leading-none mb-0.5">Balance</span>
+                    <span className={`font-pixel font-bold leading-none ${mode === 'BUY' ? 'text-lg text-blue-600' : 'text-sm text-gray-800'}`}>
+                        {formatKRW(user.balance)}
                     </span>
                 </div>
             </div>
 
-            {/* Quantity Input (Left aligned + RESTORED MAX button) */}
-            <div className="flex items-center gap-2 shrink-0">
-                <span className="font-pixel text-base font-bold w-6">QTY:</span>
-                <input
-                    type="number"
-                    min="1"
-                    value={quantity}
-                    onChange={(e) => {
-                        const val = e.target.value;
-                        if (val === '') setQuantity('');
-                        else {
-                            const parsed = parseInt(val);
-                            if (!isNaN(parsed) && parsed >= 0) setQuantity(parsed);
+            {/* Action Zone: QTY & TOTAL & EXECUTE */}
+            <div className="relative z-10 px-1 flex flex-col gap-1.5 mt-auto mb-1">
+
+                {/* Row 1: QTY Input */}
+                <div className={`flex items-center gap-0 border ${mode === 'BUY' ? 'border-blue-300' : 'border-red-300'} bg-white p-0.5 rounded-sm h-8`}>
+                    <div className="px-1.5 font-pixel text-[10px] font-bold text-gray-400 w-10">QTY</div>
+                    <div className="w-[1px] h-4 bg-gray-200 mr-1"></div>
+                    <input
+                        type="number"
+                        min="1"
+                        placeholder="0"
+                        value={quantity}
+                        onChange={(e) => handleQuantityChange(e.target.value)}
+                        className="flex-1 font-pixel text-base p-0.5 text-right focus:outline-none min-w-0"
+                    />
+                    <button
+                        onClick={() => {
+                            if (mode === 'BUY') setQuantity(maxBuy > 0 ? maxBuy : 1);
+                            else setQuantity(currentHolding > 0 ? currentHolding : 1);
+                        }}
+                        className={`
+                            ml-1 px-1.5 py-0.5 text-[10px] font-pixel font-bold hover:opacity-80 transition-opacity rounded bg-gray-100
+                            ${mode === 'BUY' ? 'text-blue-500' : 'text-red-500'}
+                        `}
+                    >
+                        MAX
+                    </button>
+                </div>
+
+                {/* Row 2: TOTAL Display (Visually matched to QTY) */}
+                <div className={`flex items-center gap-0 border ${mode === 'BUY' ? 'border-blue-300' : 'border-red-300'} bg-gray-50 p-0.5 rounded-sm h-8`}>
+                    <div className="px-1.5 font-pixel text-[10px] font-bold text-gray-400 w-10">TOT</div>
+                    <div className="w-[1px] h-4 bg-gray-200 mr-1"></div>
+                    <div className={`flex-1 font-pixel text-base font-bold text-right p-0.5 ${mode === 'BUY' ? 'text-blue-600' : 'text-red-600'}`}>
+                        {formatKRW(totalCost)}
+                    </div>
+                </div>
+
+                {/* Row 3: EXECUTE Button */}
+                <button
+                    onClick={handleExecute}
+                    disabled={!numericQty || numericQty <= 0}
+                    className={`
+                        w-full py-1.5 font-pixel text-base font-bold text-white rounded-sm shadow-sm
+                        transition-all flex items-center justify-center gap-2
+                        ${mode === 'BUY'
+                            ? 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 disabled:bg-blue-300'
+                            : 'bg-red-600 hover:bg-red-500 active:bg-red-700 disabled:bg-red-300'
                         }
-                    }}
-                    className="flex-1 font-pixel text-sm p-0.5 pl-1 border-2 border-[#F0ABFC] text-left no-spinner h-7"
-                    style={{ MozAppearance: 'textfield' }}
-                />
-                <button
-                    onClick={() => {
-                        const maxBuy = Math.floor(user.balance / selectedStock.price);
-                        setQuantity(maxBuy > 0 ? maxBuy : 1);
-                    }}
-                    className="bg-[#D946EF] hover:bg-[#C026D3] text-white font-pixel px-3 py-1 rounded text-base font-bold transition-colors shadow-sm"
+                        disabled:cursor-not-allowed disabled:shadow-none
+                    `}
                 >
-                    MAX
-                </button>
-            </div>
-
-            {/* Total (Compact) */}
-            <div className="text-right font-pixel text-base text-[#D946EF] font-bold shrink-0">
-                TOT: ₩{totalCost.toLocaleString()}
-            </div>
-
-            {/* Buttons (Preserved size, just ensuring fit) */}
-            <div className="grid grid-cols-2 gap-2 shrink-0">
-                <button
-                    onClick={handleBuy}
-                    className="bg-blue-500 text-white font-pixel py-1.0 rounded border-b-4 border-blue-700 active:border-b-0 active:translate-y-1 hover:bg-blue-600 transition-colors flex items-center justify-center text-lg shadow-sm"
-                >
-                    BUY
-                </button>
-                <button
-                    onClick={handleSell}
-                    className="bg-red-500 text-white font-pixel py-1.0 rounded border-b-4 border-red-700 active:border-b-0 active:translate-y-1 hover:bg-red-600 transition-colors flex items-center justify-center text-lg shadow-sm"
-                >
-                    SELL
+                    {mode === 'BUY' ? 'BUY NOW' : 'SELL NOW'}
                 </button>
             </div>
 
