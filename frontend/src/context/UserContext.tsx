@@ -9,6 +9,7 @@ interface UserContextType {
     trade: (stockId: string, quantity: number, isBuy: boolean, price: number) => void;
     bankruptcy: () => void;
     buyLottery: (count: number, price: number) => boolean;
+    claimPrize: () => void;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -121,7 +122,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <UserContext.Provider value={{ user, isLoggedIn, login, trade, bankruptcy, buyLottery }}>
+        <UserContext.Provider value={{ user, isLoggedIn, login, trade, bankruptcy, buyLottery, claimPrize }}>
             {children}
         </UserContext.Provider>
     );
