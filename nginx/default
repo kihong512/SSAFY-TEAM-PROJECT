@@ -1,22 +1,44 @@
 server {
     listen 80;
-    server_name rghtsalgeol.ddns.net;
+    server_name i14b203.p.ssafy.io;
 
+    # Certbot 인증 통로
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
     }
-    
+
+    # 모든 HTTP 요청을 HTTPS로 자동 리다이렉트
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name i14b203.p.ssafy.io;
+
+    ssl_certificate /etc/letsencrypt/live/p.ssafy.io/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/p.ssafy.io/privkey.pem;
+
+    # SSL 보안 설정
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers on;
+
+    # 1. Frontend 연결
     location / {
         proxy_pass http://frontend:80;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    # 2. Backend API 연결
     location /api/ {
         proxy_pass http://backend:8080/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 }
