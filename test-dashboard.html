@@ -276,6 +276,9 @@
                             <input type="text" id="chatInput" class="form-control" placeholder="메시지 입력...">
                             <button class="btn btn-primary" onclick="sendMessage()">전송</button>
                         </div>
+                        <div class="mt-2 text-end">
+                            <button class="btn btn-sm btn-outline-danger" onclick="triggerAiBot()">🔥 AI 분탕봇 소환</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -615,14 +618,25 @@
                 content: content
             };
 
-            stompClient.send(`/app/chat/${assetId}`, {}, JSON.stringify(msg));
+            stompClient.send(`/app/chat/send`, {}, JSON.stringify(msg));
             input.value = '';
+        }
+
+        async function triggerAiBot() {
+            const assetId = document.getElementById('chatAssetId').value;
+            try {
+                await axios.post(`${API_BASE}/chat/ai-bot/trigger`, { assetId: parseInt(assetId) });
+                log(`🔥 AI 분탕봇 소환 요청 보냄 (Asset ${assetId})`);
+            } catch (e) {
+                log(`❌ AI 봇 요청 실패: ${e.message}`);
+            }
         }
 
         function displayMessage(msg) {
             const div = document.createElement('div');
             div.className = 'mb-1';
-            div.innerHTML = `<strong>${msg.nickname}:</strong> ${msg.content}`;
+            const senderName = msg.sender || msg.nickname || '알 수 없음';
+            div.innerHTML = `<strong>${senderName}:</strong> ${msg.content}`;
             const container = document.getElementById('chat-messages');
             container.appendChild(div);
             container.scrollTop = container.scrollHeight;
