@@ -1,83 +1,25 @@
-import { useState, useEffect, useRef } from "react";
-import type { Stock } from "../data/mockData";
+import { useState } from "react";
 import { RetroCard } from "./ui/RetroCard";
 import { Grid, List, TrendingUp } from "lucide-react";
+import { useMarket } from "../context/MarketContext";
+import { useUser } from "../context/UserContext";
 
 interface TradingFloorProps {
-    stocks: Stock[];
     onStockClick?: (id: string) => void;
 }
 
-export function TradingFloor({ stocks, onStockClick }: TradingFloorProps) {
+export function TradingFloor({ onStockClick }: TradingFloorProps) {
     const [viewMode, setViewMode] = useState<"list" | "card">("list");
     const [activeTab, setActiveTab] = useState<"exchange" | "my">("exchange");
 
-    // Extended Stock type to track trend for animation
-    interface LiveStock extends Stock {
-        trend?: 'up' | 'down' | 'neutral';
-    }
+    // Consume shared market data
+    const { stocks: liveStocks } = useMarket();
+    const { user } = useUser();
 
-    // Initialize with Bitcoin + Props
-    // store initial base prices to calculate standard "change" % relative to day start
-    // Initialize stocks from props, filtering out unwanted items (Bitcoin, Anti Gravity)
-    const [liveStocks, setLiveStocks] = useState<LiveStock[]>(() => {
-        // Data-level handling: Remove "Anti Gravity" and "Bitcoin"
-        const cleanStocks = stocks.filter(s =>
-            s.id !== "anti-gravity" &&
-            s.name.toLowerCase() !== "anti gravity" &&
-            s.id !== "btc" &&
-            s.name.toLowerCase() !== "bitcoin"
-        );
-        return cleanStocks.map(s => ({ ...s, trend: 'neutral' }));
-    });
-
-    // Store base prices for reliable Change % calculation (Day Start Price)
-    // We infer base price from the passed `change` (assuming props are "current" state)
-    // base = price / (1 + change/100)
-    const basePrices = useRef<Record<string, number>>({});
-
-    // Init base prices once on mount
-    useEffect(() => {
-        if (Object.keys(basePrices.current).length === 0) {
-            liveStocks.forEach(s => {
-                basePrices.current[s.id] = s.price / (1 + s.change / 100);
-            });
-        }
-    }, []); // Run once
-
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setLiveStocks(prevStocks => {
-                return prevStocks.map(stock => {
-                    // Fluctuation: ±0.1% to ±0.5%
-                    // Random volatility between 0.001 (0.1%) and 0.005 (0.5%)
-                    const volatility = (Math.random() * (0.005 - 0.001) + 0.001);
-                    const direction = Math.random() > 0.5 ? 1 : -1;
-                    const percentChange = volatility * direction;
-
-                    const newPrice = Math.floor(stock.price * (1 + percentChange));
-                    const basePrice = basePrices.current[stock.id] || stock.price; // fallback
-
-                    // Calc new total change % based on original base price
-                    const totalChange = ((newPrice - basePrice) / basePrice) * 100;
-
-                    const isUp = newPrice > stock.price;
-                    const isDown = newPrice < stock.price;
-
-                    return {
-                        ...stock,
-                        price: newPrice,
-                        change: parseFloat(totalChange.toFixed(2)),
-                        trend: isUp ? 'up' : isDown ? 'down' : 'neutral'
-                    };
-                });
-            });
-        }, 1000); // 1.0s update
-
-        return () => clearInterval(interval);
-    }, []);
-
-    const displayedStocks = (activeTab === "my" ? liveStocks.slice(0, 3) : liveStocks)
+    const portfolioStockIds = new Set(user.portfolio?.map(p => p.stockId) || []);
+    const displayedStocks = (activeTab === "my"
+        ? liveStocks.filter(s => portfolioStockIds.has(s.id))
+        : liveStocks)
         .filter(s =>
             s.id !== "anti-gravity" &&
             s.name.toLowerCase() !== "anti gravity" &&
