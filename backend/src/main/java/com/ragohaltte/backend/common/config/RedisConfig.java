@@ -26,4 +26,21 @@ public class RedisConfig {
         template.afterPropertiesSet();
         return template;
     }
+
+    @Bean
+    public RedisTemplate<String, com.ragohaltte.backend.broadcast.entity.BroadcastState> broadcastStateRedisTemplate(RedisConnectionFactory connectionFactory) {
+        RedisTemplate<String, com.ragohaltte.backend.broadcast.entity.BroadcastState> template = new RedisTemplate<>();
+        template.setConnectionFactory(connectionFactory);
+        
+        // Key Serializer
+        template.setKeySerializer(new StringRedisSerializer());
+        template.setHashKeySerializer(new StringRedisSerializer());
+        
+        // Value Serializer
+        template.setValueSerializer(new GenericJackson2JsonRedisSerializer());
+        template.setHashValueSerializer(new GenericJackson2JsonRedisSerializer());
+        
+        template.afterPropertiesSet();
+        return template;
+    }
 }

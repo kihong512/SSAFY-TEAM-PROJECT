@@ -20,8 +20,10 @@ public class ChatMessage {
     @Builder
     public static class Request {
         private Long assetId;
+        private Long userId;
         private String content;
-        private String sender; // Can be upgraded to use Token
+        private String nickname; // Matched with client
+        private String sender; // Optional fallback
     }
 
     @Getter

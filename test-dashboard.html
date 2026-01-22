@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <title>S14P11B203 백엔드 테스트 대시보드</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        body {
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+
+        .card {
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-badge {
+            font-size: 0.9em;
+        }
+
+        #chat-messages {
+            height: 300px;
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid #dee2e6;
+            padding: 10px;
+        }
+
+        .log-box {
+            height: 150px;
+            overflow-y: auto;
+            background: #212529;
+            color: #0f0;
+            font-family: monospace;
+            font-size: 0.8em;
+            padding: 10px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container-fluid">
+        <h1 class="mb-4">🚀 백엔드 테스트 대시보드</h1>
+
+        <!-- 1. Authentication & Connection -->
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">👤 인증 (게스트 로그인)</div>
+                    <div class="card-body">
+                        <button class="btn btn-outline-primary w-100 mb-2" onclick="guestLogin()">게스트로 로그인</button>
+                        <div class="mb-2">
+                            <label>토큰:</label>
+                            <input type="text" id="authToken" class="form-control form-control-sm" readonly>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>User ID: <b id="userId">-</b></span>
+                            <span>닉네임: <b id="nickname">-</b></span>
+                        </div>
+                        <div class="mt-2 text-end">
+                            <small>잔고: <span id="userBalance" class="badge bg-success">0</span></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-dark text-white">⚙️ 웹소켓 연결 <span id="gameDateBadge"
+                            class="badge bg-warning text-dark ms-2">날짜: -</span></div>
+                    <div class="card-body text-center">
+                        <h5 id="wsStatus" class="text-secondary">연결 끊김</h5>
+                        <button class="btn btn-success btn-sm" onclick="connectWs()">연결 (Connect)</button>
+                        <button class="btn btn-danger btn-sm" onclick="disconnectWs()">해제 (Disconnect)</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-danger text-white">👮 관리자 게임 제어</div>
+                    <div class="card-body">
+                        <div class="btn-group w-100 mb-2">
+                            <button class="btn btn-success" onclick="adminAction('start')">시작 (Start)</button>
+                            <button class="btn btn-warning" onclick="adminAction('stop')">중지 (Stop)</button>
+                            <button class="btn btn-info" onclick="adminAction('resume')">재개 (Resume)</button>
+                        </div>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text">자동 중지</span>
+                            <input type="date" id="autoStopDate" class="form-control">
+                            <button class="btn btn-secondary" onclick="setAutoStop()">설정</button>
+                        </div>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text">현재 날짜</span>
+                            <input type="date" id="gameDateInput" class="form-control">
+                            <button class="btn btn-warning" onclick="setGameDate()">변경</button>
+                        </div>
+                        <div class="alert alert-secondary p-2 mb-0" id="gameStatusDisplay">상태: 알 수 없음</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- 2. Market Data (Real-time) -->
+            <div class="col-md-5">
+                <div class="card">
+                    <div class="card-header bg-info text-white">📈 실시간 시세 (Live Market)</div>
+                    <div class="card-body p-0">
+                        <table class="table table-striped table-hover mb-0" style="font-size: 0.9em;">
+                            <thead>
+                                <tr>
+                                    <th>코드</th>
+                                    <th>종목명</th>
+                                    <th>가격</th>
+                                    <th>변동률 (%)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="marketTableBody">
+                                <!-- Dynamic Content -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Trade & Wallet -->
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-header bg-success text-white">💰 거래 (Trade)</div>
+                    <div class="card-body">
+                        <div class="mb-2">
+                            <label>Asset ID:</label>
+                            <input type="number" id="tradeAssetId" class="form-control form-control-sm"
+                                placeholder="예: 1">
+                        </div>
+                        <div class="mb-2">
+                            <label>수량 (Quantity):</label>
+                            <input type="number" id="tradeQuantity" class="form-control form-control-sm"
+                                placeholder="수량 입력">
+                        </div>
+                        <div class="btn-group w-100">
+                            <button class="btn btn-primary" onclick="trade('buy')">매수 (Buy)</button>
+                            <button class="btn btn-danger" onclick="trade('sell')">매도 (Sell)</button>
+                        </div>
+                        <hr>
+                        <h6>나의 보유 주식</h6>
+                        <ul id="myHoldings" class="list-group list-group-flush small">
+                            <!-- Loaded via API -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Chat -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">💬 종목 채팅</div>
+                    <div class="card-body">
+                        <div class="input-group mb-2">
+                            <span class="input-group-text">Asset ID</span>
+                            <input type="number" id="chatAssetId" class="form-control" value="1" placeholder="Asset ID">
+                            <button class="btn btn-outline-secondary" onclick="subscribeChat()">입장 (Join)</button>
+                        </div>
+                        <div id="chat-messages" class="mb-2"></div>
+                        <div class="input-group">
+                            <input type="text" id="chatInput" class="form-control" placeholder="메시지 입력...">
+                            <button class="btn btn-primary" onclick="sendMessage()">전송</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Rankings & Logs -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>🏆 유저 랭킹</span>
+                        <button class="btn btn-sm btn-outline-primary" onclick="refreshRankings()">새로고침</button>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-sm text-center mb-0">
+                            <thead>
+                                <tr>
+                                    <th>순위</th>
+                                    <th>닉네임</th>
+                                    <th>수익률 (ROI)</th>
+                                    <th>총 자산</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rankingTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="log-box" id="appLogs">
+                    <div>시스템 로그 초기화됨...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api'; // 필요 시 수정
+        let stompClient = null;
+        let userToken = null;
+        let currentChatSubscription = null;
+        let currentUser = null;
+
+        // --- Utils ---
+        function log(msg) {
+            const box = document.getElementById('appLogs');
+            const line = document.createElement('div');
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            box.appendChild(line);
+            box.scrollTop = box.scrollHeight;
+            console.log(msg);
+        }
+
+        // --- Authentication ---
+        async function guestLogin() {
+            try {
+                const res = await axios.post(`${API_BASE}/users/guest`);
+                const data = res.data;
+                userToken = data.token;
+                currentUser = data; // Save full user info
+
+                document.getElementById('authToken').value = userToken;
+                document.getElementById('userId').innerText = data.id;
+                document.getElementById('nickname').innerText = data.nickname;
+                document.getElementById('userBalance').innerText = data.totalBalance.toLocaleString();
+
+                axios.defaults.headers.common['Authorization'] = `Bearer ${userToken}`;
+                log(`✅ 로그인 성공: ${data.nickname} (ID: ${data.id})`);
+
+                // Refresh initial data
+                fetchGameStatus();
+                refreshRankings();
+                fetchHoldings();
+
+            } catch (e) {
+                log(`❌ 로그인 실패: ${e.message}`);
+            }
+        }
+
+        // --- WebSocket ---
+        function connectWs() {
+            const socket = new SockJS('http://localhost:8080/ws/ragohaltte');
+            stompClient = Stomp.over(socket);
+            stompClient.debug = null; // 로그 최소화
+
+            stompClient.connect({}, function (frame) {
+                document.getElementById('wsStatus').innerText = '연결됨 🟢';
+                document.getElementById('wsStatus').classList.replace('text-secondary', 'text-success');
+                log(`✅ 웹소켓 연결 성공: ${frame}`);
+
+                // Subscribe to Game Date
+                stompClient.subscribe('/topic/game-date', function (message) {
+                    document.getElementById('gameDateBadge').innerText = '날짜: ' + message.body;
+                });
+
+                // Subscribe to Market Data
+                stompClient.subscribe('/topic/assets', function (message) {
+                    const assets = JSON.parse(message.body);
+                    updateMarketTable(assets);
+                });
+
+                // Subscribe to News (Optional)
+                stompClient.subscribe('/topic/news', function (message) {
+                    log(`📰 뉴스 수신: ${message.body}`);
+                });
+
+            }, function (error) {
+                log(`❌ 웹소켓 에러: ${error}`);
+                document.getElementById('wsStatus').innerText = '에러 🔴';
+            });
+        }
+
+        function disconnectWs() {
+            if (stompClient !== null) {
+                stompClient.disconnect();
+            }
+            document.getElementById('wsStatus').innerText = '연결 끊김 ⚫';
+            log("웹소켓 연결이 해제되었습니다.");
+        }
+
+        // --- Market ---
+        function updateMarketTable(assets) {
+            const tbody = document.getElementById('marketTableBody');
+            tbody.innerHTML = '';
+            assets.forEach(asset => {
+                const row = `
+                <tr>
+                    <td>${asset.code}</td>
+                    <td>${asset.name} (ID: ${asset.id})</td>
+                    <td>${Number(asset.currentPrice).toLocaleString()}</td>
+                    <td class="${asset.changeRate >= 0 ? 'text-danger' : 'text-primary'}">
+                        ${asset.changeRate > 0 ? '+' : ''}${asset.changeRate}%
+                    </td>
+                </tr>
+            `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        // --- Chat ---
+        function subscribeChat() {
+            const assetId = document.getElementById('chatAssetId').value;
+            if (!stompClient || !stompClient.connected) {
+                alert("먼저 웹소켓에 연결해주세요!");
+                return;
+            }
+
+            if (currentChatSubscription) {
+                currentChatSubscription.unsubscribe();
+            }
+
+            document.getElementById('chat-messages').innerHTML = '';
+            log(`채팅방 입장: Asset ${assetId}`);
+
+            // Load Previous Messages
+            axios.get(`${API_BASE}/chat/stocks/${assetId}/messages`)
+                .then(res => {
+                    res.data.forEach(displayMessage);
+                });
+
+            currentChatSubscription = stompClient.subscribe(`/topic/chat/${assetId}`, function (message) {
+                displayMessage(JSON.parse(message.body));
+            });
+        }
+
+        function sendMessage() {
+            const assetId = document.getElementById('chatAssetId').value;
+            const input = document.getElementById('chatInput');
+            const content = input.value;
+            if (!content || !userToken) return;
+
+            const msg = {
+                assetId: assetId,
+                userId: currentUser.id,
+                nickname: currentUser.nickname,
+                content: content
+            };
+
+            stompClient.send(`/app/chat/${assetId}`, {}, JSON.stringify(msg));
+            input.value = '';
+        }
+
+        function displayMessage(msg) {
+            const div = document.createElement('div');
+            div.className = 'mb-1';
+            div.innerHTML = `<strong>${msg.nickname}:</strong> ${msg.content}`;
+            const container = document.getElementById('chat-messages');
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // --- Trade ---
+        async function trade(type) {
+            const assetId = document.getElementById('tradeAssetId').value;
+            const quantity = document.getElementById('tradeQuantity').value;
+
+            if (!userToken) { alert("먼저 로그인해주세요."); return; }
+
+            try {
+                const endpoint = `${API_BASE}/trades/${type}`;
+                const res = await axios.post(endpoint, {
+                    assetId: parseInt(assetId),
+                    quantity: parseInt(quantity)
+                });
+                const typeKo = type === 'buy' ? '매수' : '매도';
+                log(`✅ ${typeKo} 성공: ${res.data.assetName} x${res.data.quantity}`);
+
+                // Update Balance
+                document.getElementById('userBalance').innerText = res.data.balanceAfter.toLocaleString();
+                
+                // Refresh Holdings
+                fetchHoldings();
+            } catch (e) {
+                log(`❌ 거래 실패: ${e.response ? e.response.data : e.message}`);
+            }
+        }
+
+        // --- Admin ---
+        async function adminAction(action) {
+            try {
+                await axios.post(`${API_BASE}/admin/game/${action}`);
+                log(`관리자 명령: ${action} 실행됨.`);
+                setTimeout(fetchGameStatus, 500);
+            } catch (e) {
+                log(`❌ 관리자 명령 실패: ${e.message}`);
+            }
+        }
+
+        async function setAutoStop() {
+            const date = document.getElementById('autoStopDate').value;
+            if (!date) return;
+            try {
+                await axios.put(`${API_BASE}/admin/game/auto-stop`, { date: date });
+                log(`관리자: 자동 중지 날짜 설정됨 (${date})`);
+                fetchGameStatus();
+            } catch (e) {
+                log(`❌ 자동 중지 설정 실패`);
+            }
+        }
+
+        async function setGameDate() {
+            const date = document.getElementById('gameDateInput').value;
+            if (!date) return;
+            try {
+                await axios.put(`${API_BASE}/admin/game/date`, { date: date });
+                log(`관리자: 게임 날짜 변경됨 (${date})`);
+                fetchGameStatus();
+            } catch (e) {
+                log(`❌ 날짜 변경 실패: ${e.message}`);
+            }
+        }
+
+        async function fetchGameStatus() {
+            try {
+                const res = await axios.get(`${API_BASE}/admin/game/status`);
+                // Adjust based on actual response format
+                document.getElementById('gameStatusDisplay').innerText = `상태: ${JSON.stringify(res.data)}`;
+            } catch (e) {
+                document.getElementById('gameStatusDisplay').innerText = "상태 조회 실패";
+            }
+        }
+
+        // --- Rankings ---
+        async function refreshRankings() {
+            try {
+                const res = await axios.get(`${API_BASE}/rankings`);
+                const tbody = document.getElementById('rankingTableBody');
+                tbody.innerHTML = '';
+                res.data.forEach(rank => {
+                    const row = `
+                    <tr>
+                        <td>${rank.rank}</td>
+                        <td>${rank.nickname}</td>
+                        <td>${rank.roi}%</td>
+                        <td>${rank.totalBalance.toLocaleString()}</td>
+                    </tr>
+                `;
+                    tbody.innerHTML += row;
+                });
+            } catch (e) {
+                log(`❌ 랭킹 로드 실패`);
+            }
+        }
+
+        // --- Holdings ---
+        async function fetchHoldings() {
+            if (!userToken) return;
+            try {
+                const res = await axios.get(`${API_BASE}/holdings/me`);
+                const list = document.getElementById('myHoldings');
+                list.innerHTML = '';
+                
+                if (res.data.length === 0) {
+                    list.innerHTML = '<li class="list-group-item text-muted">보유 주식 없음</li>';
+                    return;
+                }
+
+                res.data.forEach(h => {
+                    const profitClass = h.profitLossRate > 0 ? 'text-danger' : (h.profitLossRate < 0 ? 'text-primary' : 'text-dark');
+                    const li = `
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>${h.assetName}</strong> (${h.assetCode})<br>
+                            <small class="text-muted">평단: ${h.averagePrice.toLocaleString()}원</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-secondary rounded-pill">${h.quantity}주</span><br>
+                            <small class="${profitClass}">${h.profitLossRate.toFixed(2)}%</small>
+                        </div>
+                    </li>
+                    `;
+                    list.innerHTML += li;
+                });
+            } catch (e) {
+                log(`❌ 보유 주식 조회 실패`);
+            }
+        }
+
+        // Init
+        setInterval(fetchGameStatus, 5000); // 5초마다 상태 갱신
+    </script>
+
+</body>
+
+</html>
