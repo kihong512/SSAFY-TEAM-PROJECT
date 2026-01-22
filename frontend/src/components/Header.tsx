@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import type { User } from "../data/mockData";
 import { Heart, Battery, Ticket, Trophy, Info as InfoIcon, Plus, Minus } from "lucide-react";
 import { Footer } from "./Footer";
+import { GameClock } from "./GameClock";
+import { useUser } from "../context/UserContext";
 import logoImage from "../assets/images/logo.png";
 
 interface HeaderProps {
@@ -18,14 +20,27 @@ const getClassInfo = (rank: number) => {
 
 export function Header({ user }: HeaderProps) {
     const navigate = useNavigate();
+    const { buyLottery } = useUser();
     const [showTooltip, setShowTooltip] = useState(false);
     const [ticketQuantity, setTicketQuantity] = useState(1);
 
     const classInfo = getClassInfo(user.rank);
     const isPositiveRoi = user.roi >= 0;
+    const TICKET_PRICE = 100;
 
     const handleQuantityChange = (delta: number) => {
         setTicketQuantity(prev => Math.max(1, Math.min(100, prev + delta)));
+    };
+
+    const handleBuyTicket = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        const success = buyLottery(ticketQuantity, TICKET_PRICE);
+        if (success) {
+            alert(`${ticketQuantity} tickets purchased for ${ticketQuantity * TICKET_PRICE} G!`);
+            setTicketQuantity(1); // Reset
+        } else {
+            alert('Insufficient funds!');
+        }
     };
 
     return (
@@ -46,136 +61,162 @@ export function Header({ user }: HeaderProps) {
             `}</style>
 
             <header className="w-full mb-4 z-50">
-                {/* Grid Layout: 3 Columns */}
-                <div className="grid grid-cols-1 xl:grid-cols-[260px_1fr_260px] gap-4 px-2 md:px-4 py-3 items-center">
+                {/* Responsive Flex Container - Now attempts to stay in one line as much as possible */}
+                <div className="flex flex-nowrap gap-1 md:gap-4 px-1 md:px-4 pt-1 md:pt-1.5 pb-3 items-center justify-between w-full">
 
-                    {/* Left: Logo */}
-                    <div className="hidden xl:flex justify-center items-center h-full">
-                        <div className="cursor-pointer hover:scale-105 transition-transform" onClick={() => navigate("/")}>
+                    {/* Left: Logo - Fixed scale logic, shrinks slightly on small screens */}
+                    <div className="flex items-center shrink-0">
+                        <div className="cursor-pointer hover:scale-105 transition-transform origin-left" onClick={() => navigate("/")}>
                             <img
                                 src={logoImage}
                                 alt="Trade Quest Logo"
-                                className="h-14 w-auto object-contain drop-shadow-lg"
+                                className="h-6 md:h-12 xl:h-20 w-auto object-contain drop-shadow-lg"
                             />
                         </div>
                     </div>
 
-                    {/* Center: User Info + Lottery Button */}
-                    <div className="flex flex-col md:flex-row items-center justify-between gap-6 xl:gap-10 w-full max-w-[1000px] mx-auto xl:mx-0 xl:max-w-none">
+                    {/* Center & Right: Fluid Container for UserInfo + Lottery + Clock */}
+                    <div className="flex items-center justify-center gap-2 md:gap-6 flex-1 min-w-0">
 
-                        {/* User Info Capsule */}
+                        {/* User Info Capsule - Flexible, shrinks first */}
                         <div
-                            onClick={() => navigate("/mypage")}
-                            className="flex-1 w-full md:w-auto bg-white/90 backdrop-blur-xl border border-white/50 h-14 md:h-16 flex items-center justify-between px-2 md:px-6 shadow-[0_4px_20px_rgba(0,0,0,0.05)] rounded-2xl cursor-pointer hover:bg-white transition-all group shrink-0 min-w-0"
+                            className="flex-[2.5] min-w-0 basis-0 py-1 bg-white/90 backdrop-blur-xl border border-white/50 h-12 md:h-16 flex items-center px-1.5 md:px-4 shadow-[0_4px_20px_rgba(0,0,0,0.05)] rounded-2xl group shrink-1 overflow-hidden relative"
                         >
-                            <div className="flex items-center gap-3 md:gap-6 min-w-0 overflow-hidden">
+                            {/* Inner Content - Pushed up with pb-5 to leave room for button */}
+                            <div className="flex items-center gap-1 md:gap-2 w-full min-w-0 justify-between h-full pb-3 md:pb-0">
                                 {/* Rank */}
-                                <div className="flex flex-col items-center min-w-[40px]">
-                                    <span className="text-[10px] md:text-[10px] font-bold text-gray-400 tracking-wider">RANK</span>
-                                    <div className="flex items-center gap-1">
-                                        <Trophy size={16} className="text-[#FFD700] fill-[#FFD700] drop-shadow-[0_2px_2px_rgba(0,0,0,0.2)]" />
-                                        <span className="font-pixel text-xl md:text-2xl text-[#333]">#{user.rank}</span>
+                                <div className="flex flex-col items-center shrink-0 w-[10%] md:w-auto">
+                                    <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">RANK</span>
+                                    <div className="flex items-center gap-0.5 md:gap-1">
+                                        <Trophy className="w-2.5 h-2.5 md:w-4 md:h-4 text-[#FFD700] fill-[#FFD700] drop-shadow-[0_2px_2px_rgba(0,0,0,0.2)]" />
+                                        <span className="font-pixel text-xs md:text-2xl text-[#333]">#{user.rank}</span>
                                     </div>
                                 </div>
 
-                                <div className="h-8 w-[1px] bg-gray-200" />
+                                <div className="h-3 md:h-8 w-[1px] bg-gray-200 shrink-0" />
 
                                 {/* Class */}
-                                <div className="flex flex-col items-start min-w-[60px]">
-                                    <span className="text-[10px] md:text-[10px] font-bold text-gray-400 tracking-wider">CLASS</span>
-                                    <span className={`font-pixel text-lg md:text-xl font-bold ${classInfo.color}`}>{classInfo.label}</span>
+                                <div className="flex flex-col items-center shrink-0 w-[15%] md:w-auto">
+                                    <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">CLASS</span>
+                                    <span className={`font-pixel text-[9px] md:text-sm font-bold ${classInfo.color} leading-tight text-nowrap`}>
+                                        {classInfo.label}
+                                    </span>
                                 </div>
 
-                                <div className="h-8 w-[1px] bg-gray-200" />
+                                <div className="h-3 md:h-8 w-[1px] bg-gray-200 shrink-0" />
 
-                                {/* Nickname */}
-                                <div className="flex flex-col min-w-0">
-                                    <span className="text-[10px] md:text-[10px] font-bold text-gray-400 tracking-wider">PLAYER</span>
-                                    <span className="font-rounded font-bold text-gray-800 text-sm md:text-base truncate max-w-[80px] md:max-w-[120px]">{user.nickname}</span>
+                                {/* Player (Expands) */}
+                                <div className="flex flex-col items-center justify-center min-w-0 flex-1 px-1">
+                                    <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">PLAYER</span>
+                                    <span className="font-rounded font-bold text-gray-800 text-xs md:text-lg truncate leading-tight w-full text-center">
+                                        {user.nickname}
+                                    </span>
                                 </div>
 
-                                <div className="h-8 w-[1px] bg-gray-200 hidden sm:block" />
+                                <div className="h-3 md:h-8 w-[1px] bg-gray-200 shrink-0" />
 
-                                {/* Balance */}
-                                <div className="hidden sm:flex flex-col items-end min-w-[80px]">
-                                    <span className="text-[10px] md:text-[10px] font-bold text-gray-400 tracking-wider">BALANCE</span>
-                                    <span className="font-pixel text-lg md:text-xl text-[#333]">₩{user.balance.toLocaleString()}</span>
+                                {/* Balance (Expands) */}
+                                <div className="flex flex-col items-center justify-center shrink-0 flex-1 px-1">
+                                    <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">BALANCE</span>
+                                    <span className="font-pixel text-xs md:text-xl text-[#333] whitespace-nowrap">₩{user.balance.toLocaleString()}</span>
                                 </div>
-                            </div>
 
-                            {/* ROI */}
-                            <div className={`ml-3 px-3 py-1.5 rounded-xl flex items-center gap-2 border shadow-sm ${isPositiveRoi ? "bg-red-500 border-red-400" : "bg-blue-500 border-blue-400"} text-white transition-colors`}>
-                                {isPositiveRoi ? <Heart size={14} className="fill-white animate-pulse" /> : <Battery size={14} />}
-                                <span className="font-pixel text-lg leading-none">{user.roi}%</span>
+                                <div className="h-3 md:h-8 w-[1px] bg-gray-200 shrink-0" />
+
+                                {/* ROI */}
+                                <div className="flex flex-col items-center shrink-0 w-[15%] md:w-auto">
+                                    <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">ROI</span>
+                                    <div className={`flex px-1.5 md:px-2 py-0.5 md:py-1 rounded-lg items-center gap-1 border shadow-sm ${isPositiveRoi ? "bg-red-500 border-red-400" : "bg-blue-500 border-blue-400"} text-white transition-colors`}>
+                                        {isPositiveRoi ? <Heart size={10} className="fill-white animate-pulse md:w-3 md:h-3" /> : <Battery size={10} className="md:w-3 md:h-3" />}
+                                        <span className="font-pixel text-xs md:text-base leading-none">{user.roi}%</span>
+                                    </div>
+                                </div>
+
+                                <div className="h-3 md:h-8 w-[1px] bg-gray-200 shrink-0" />
+
+                                {/* My Page Button (Integrated) */}
+                                <div
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        navigate("/mypage");
+                                    }}
+                                    className="flex flex-col items-center justify-center shrink-0 cursor-pointer hover:bg-gray-100/50 rounded-lg px-2 transition-colors group/mypage"
+                                >
+                                    <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider group-hover/mypage:text-gray-600 transition-colors">MY PAGE</span>
+                                    <div className="flex items-center justify-center bg-gray-100 group-hover/mypage:bg-gray-200 text-gray-400 group-hover/mypage:text-gray-700 rounded-full w-4 h-4 md:w-6 md:h-6 transition-all mt-0.5">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-2.5 h-2.5 md:w-3.5 md:h-3.5"><path d="m9 18 6-6-6-6" /></svg>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        {/* Lottery Section - Refined Layout */}
-                        <div className="relative shrink-0 w-full md:w-auto ml-10">
+                        {/* Lottery Section - Flexible, shrinks second */}
+                        <div className="flex-[1.1] relative shrink-1 min-w-0 md:min-w-[100px] h-12 md:h-16 group/lottery">
                             <div
-                                className="ticket-shape w-full md:w-[320px] h-16 md:h-20 flex relative overflow-hidden bg-[#FFD60A] shadow-[0_5px_15px_rgba(255,214,10,0.3)] items-center cursor-default"
+                                className="ticket-shape w-full h-full flex relative overflow-hidden bg-[#FFD60A] shadow-[0_5px_15px_rgba(255,214,10,0.3)] items-center cursor-default"
                             >
                                 {/* Ticket Design Background Elements */}
                                 <div className="absolute inset-0 border-y-2 border-dashed border-[#B49500]/30 pointer-events-none"></div>
-                                <div className="absolute left-[12px] top-0 bottom-0 w-[2px] border-r-2 border-dashed border-[#B49500]/30"></div>
-                                <div className="absolute right-[50px] top-0 bottom-0 w-[2px] border-l-2 border-dashed border-[#B49500]/30 hidden md:block z-0"></div>
+                                <div className="absolute left-[8px] md:left-[12px] top-0 bottom-0 w-[2px] border-r-2 border-dashed border-[#B49500]/30"></div>
+                                <div className="absolute right-[30px] md:right-[50px] top-0 bottom-0 w-[2px] border-l-2 border-dashed border-[#B49500]/30 hidden sm:block z-0"></div>
 
                                 {/* Content Grid */}
-                                {/* px-5를 pl-5 pr-0으로 수정하여 오른쪽 패딩을 제거했습니다 */}
-                                <div className="grid grid-cols-[1fr_auto_40px] gap-2 w-full pl-5 pr-2 md:pl-6 z-10 h-full items-center">
+                                <div className="grid grid-cols-[1fr_auto_auto] gap-0.5 md:gap-2 w-full pl-3 md:pl-6 pr-1 md:pr-2 z-10 h-full items-center">
 
                                     {/* Left: Info */}
-                                    <div className="flex flex-col items-start gap-1">
-                                        <span className="font-pixel text-2xl md:text-3xl text-[#7A4F01] font-bold leading-none mt-1">ROUND 42</span>
-                                        <span className="font-pixel text-sm md:text-base text-[#7A4F01]/80 leading-none">PRICE: 100 G</span>
+                                    <div className="flex flex-col items-start gap-0.5 overflow-hidden">
+                                        <span className="font-pixel text-sm md:text-3xl text-[#7A4F01] font-bold leading-none mt-1 whitespace-nowrap">ROUND 42</span>
+                                        <span className="font-pixel text-[9px] md:text-base text-[#7A4F01]/80 leading-none whitespace-nowrap">100 G</span>
                                     </div>
 
                                     {/* Middle: Controls */}
-                                    <div className="flex flex-col items-end justify-center gap-1.5 mr-2">
-                                        <div className="flex items-center gap-2 bg-[#F1C40F] rounded px-1 py-0.5 shadow-inner">
-                                            <button onClick={() => handleQuantityChange(-1)} className="p-0.5 hover:bg-[#E67E22] rounded text-[#7A4F01] hover:text-white transition-colors cursor-pointer">
-                                                <Minus size={12} />
+                                    <div className="flex flex-col items-end justify-center gap-0.5 md:gap-1 mr-0.5 md:mr-2">
+                                        <div className="flex items-center gap-0.5 md:gap-2 bg-[#F1C40F] rounded px-1 py-0.5 shadow-inner">
+                                            <button onClick={() => handleQuantityChange(-1)} className="p-0 md:p-0.5 hover:bg-[#E67E22] rounded text-[#7A4F01] hover:text-white transition-colors cursor-pointer">
+                                                <Minus size={8} className="md:w-3 md:h-3" />
                                             </button>
-                                            <span className="font-pixel text-lg text-[#7A4F01] min-w-[20px] text-center leading-none">{ticketQuantity}</span>
-                                            <button onClick={() => handleQuantityChange(1)} className="p-0.5 hover:bg-[#E67E22] rounded text-[#7A4F01] hover:text-white transition-colors cursor-pointer">
-                                                <Plus size={12} />
+                                            <span className="font-pixel text-xs md:text-lg text-[#7A4F01] min-w-[10px] md:min-w-[20px] text-center leading-none">{ticketQuantity}</span>
+                                            <button onClick={() => handleQuantityChange(1)} className="p-0 md:p-0.5 hover:bg-[#E67E22] rounded text-[#7A4F01] hover:text-white transition-colors cursor-pointer">
+                                                <Plus size={8} className="md:w-3 md:h-3" />
                                             </button>
                                         </div>
-                                        <button onClick={(e) => { e.stopPropagation(); alert(`Purchasing ${ticketQuantity} tickets...`); }} className="bg-[#FF4D4D] hover:bg-[#FF3333] hover:scale-105 active:scale-95 text-white font-bold text-[10px] md:text-xs px-3 py-1 rounded shadow-md transition-all font-pixel whitespace-nowrap leading-none cursor-pointer">
+                                        <button onClick={handleBuyTicket} className="bg-[#FF4D4D] hover:bg-[#FF3333] hover:scale-105 active:scale-95 text-white font-bold text-[9px] md:text-xs px-2 md:px-3 py-0.5 md:py-1 rounded shadow-md transition-all font-pixel whitespace-nowrap leading-none cursor-pointer">
                                             BUY TICKET
                                         </button>
                                     </div>
 
-                                    {/* Right: Tooltip Trigger (40px 구역 내에서 중앙 정렬됨) */}
-                                    <div className="flex items-center justify-center h-full relative mr-1">
+                                    {/* Right: Tooltip Trigger */}
+                                    <div className="flex items-center justify-center h-full relative">
                                         <div onMouseEnter={() => setShowTooltip(true)} onMouseLeave={() => setShowTooltip(false)}>
-                                            <div className="p-2 cursor-help hover:scale-110 transition-transform">
-                                                <InfoIcon size={18} className="text-[#7A4F01]" />
+                                            <div className="p-1 md:p-2 cursor-help hover:scale-110 transition-transform">
+                                                <InfoIcon className="w-3.5 h-3.5 md:w-[18px] md:h-[18px] text-[#7A4F01]" />
                                             </div>
-                                            {showTooltip && (
-                                                <div className="absolute top-full right-0 mt-2 w-[280px] bg-[#1a1a2e]/95 backdrop-blur-md border border-[#FFD60A] rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.5)] p-4 z-[100] text-left pointer-events-none">
-                                                    <div className="flex items-center gap-2 mb-2 pb-2 border-b border-white/10">
-                                                        <Ticket className="text-[#FFD60A]" size={14} />
-                                                        <h3 className="font-bold text-[#FFD60A] text-xs tracking-wide">LOTTERY RULES</h3>
-                                                    </div>
-                                                    <p className="text-[10px] text-slate-300 leading-relaxed font-sans">
-                                                        1 winner per 100 tickets.
-                                                        Excessive purchases flag as <span className="text-[#FF4D4D] font-bold">'power user'</span> (commission applied).
-                                                    </p>
-                                                </div>
-                                            )}
                                         </div>
                                     </div>
                                 </div>
                             </div>
+
+                            {/* Tooltip - Rendered outside overflow-hidden container */}
+                            {showTooltip && (
+                                <div className="absolute top-full right-0 mt-2 w-[280px] bg-[#1a1a2e]/95 backdrop-blur-md border border-[#FFD60A] rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.5)] p-4 z-[100] text-left pointer-events-none origin-top-right animate-in fade-in slide-in-from-top-2 duration-200">
+                                    <div className="flex items-center gap-2 mb-2 pb-2 border-b border-white/10">
+                                        <Ticket className="text-[#FFD60A]" size={14} />
+                                        <h3 className="font-bold text-[#FFD60A] text-xs tracking-wide">LOTTERY RULES</h3>
+                                    </div>
+                                    <p className="text-[10px] text-slate-300 leading-relaxed font-sans">
+                                        1 winner per 100 tickets.
+                                        Excessive purchases flag as <span className="text-[#FF4D4D] font-bold">'power user'</span> (commission applied).
+                                    </p>
+                                </div>
+                            )}
                         </div>
 
-                    </div>
 
-                    <div className="hidden xl:flex justify-end">
-                        {/* Placeholder for grid alignment */}
+                        {/* Compact Clock for smaller screens? or just hide. User's 'Proportional' request suggests keeping it if possible */}
+                        <div className="hidden md:block shrink-0 origin-right">
+                            <GameClock startDate={new Date('1999-01-01')} dayCount={154} />
+                        </div>
                     </div>
-
                 </div>
             </header>
             <Footer />
