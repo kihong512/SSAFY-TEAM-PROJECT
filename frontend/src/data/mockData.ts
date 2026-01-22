@@ -66,7 +66,7 @@ export const CURRENT_USER: User = {
   balance: 10000000,
   lotteryWinnings: 15400000,
   totalWinningsReceived: 0,
-  roi: 125.5,
+  roi: -125.5,
   portfolio: [
     { stockId: "s1", quantity: 10, averagePrice: 80000 },
     { stockId: "s5", quantity: 5, averagePrice: 240000 }
