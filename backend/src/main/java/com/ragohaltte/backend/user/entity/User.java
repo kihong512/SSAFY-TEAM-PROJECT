@@ -82,4 +82,12 @@ public class User extends BaseTimeEntity {
         this.isStreaming = false;
         this.totalStreamTimeSeconds += duration;
     }
+
+    public void ban() {
+        this.isDeleted = true;
+    }
+
+    public void updateBalance(BigDecimal newBalance) {
+        this.totalBalance = newBalance;
+    }
 }
