@@ -76,7 +76,7 @@ export function StreamingPage() {
                 console.log("Joined Agora Channel as Viewer");
 
                 // 3. Register Join with Backend (Stats)
-                await broadcastApi.joinViewer(decodedUserId);
+                await broadcastApi.joinViewer(decodedUserId, user.nickname);
                 joined = true;
 
                 // 4. Listen for Remote Users
@@ -115,7 +115,7 @@ export function StreamingPage() {
 
         return () => {
             if (joined && decodedUserId) {
-                broadcastApi.leaveViewer(decodedUserId).catch(e => console.error("Leave failed", e));
+                broadcastApi.leaveViewer(decodedUserId, user.nickname).catch(e => console.error("Leave failed", e));
             }
             if (agoraClient) {
                 agoraClient.leave();

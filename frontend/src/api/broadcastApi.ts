@@ -89,15 +89,19 @@ export const broadcastApi = {
     /**
      * Viewer joins the broadcast (increments viewer count).
      */
-    joinViewer: async (nickname: string) => {
-        await axiosClient.post(`${BASE_PATH}/${nickname}/viewer/join`, {});
+    joinViewer: async (nickname: string, viewerNickname: string) => {
+        await axiosClient.post(`${BASE_PATH}/${nickname}/viewer/join`, {}, {
+            params: { viewerNickname }
+        });
     },
 
     /**
      * Viewer leaves the broadcast (decrements viewer count).
      */
-    leaveViewer: async (nickname: string) => {
-        await axiosClient.post(`${BASE_PATH}/${nickname}/viewer/leave`, {});
+    leaveViewer: async (nickname: string, viewerNickname: string) => {
+        await axiosClient.post(`${BASE_PATH}/${nickname}/viewer/leave`, {}, {
+            params: { viewerNickname }
+        });
     },
 
     /**
