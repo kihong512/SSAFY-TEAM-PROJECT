@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
-import { STOCKS } from '../data/mockData';
-import type { Stock } from '../data/mockData';
+import { fetchStocks } from '../api/assetApi';
+import type { Stock } from '../api/assetApi';
 
 // Extended Stock type to track trend for animation
 export interface LiveStock extends Stock {
@@ -14,31 +14,32 @@ interface MarketContextType {
 const MarketContext = createContext<MarketContextType | undefined>(undefined);
 
 export function MarketProvider({ children }: { children: React.ReactNode }) {
-  // Initialize with Bitcoin + Props logic (replicated from TradingFloor)
-  const [liveStocks, setLiveStocks] = useState<LiveStock[]>(() => {
-    // Data-level handling: Remove "Anti Gravity" and "Bitcoin"
-    const cleanStocks = STOCKS.filter(s =>
-      s.id !== "anti-gravity" &&
-      s.name.toLowerCase() !== "anti gravity" &&
-      s.id !== "btc" &&
-      s.name.toLowerCase() !== "bitcoin"
-    );
-    return cleanStocks.map(s => ({ ...s, trend: 'neutral' }));
-  });
+  // Initialize with empty array
+  const [liveStocks, setLiveStocks] = useState<LiveStock[]>([]);
 
   // Store base prices for reliable Change % calculation (Day Start Price)
   const basePrices = useRef<Record<string, number>>({});
 
-  // Init base prices once on mount
+  // Fetch initial stocks
   useEffect(() => {
-    if (Object.keys(basePrices.current).length === 0) {
-      liveStocks.forEach(s => {
+    const initStocks = async () => {
+      const stocks = await fetchStocks();
+      const initialLiveStocks = stocks.map(s => ({ ...s, trend: 'neutral' as const }));
+      setLiveStocks(initialLiveStocks);
+
+      // Set base prices
+      initialLiveStocks.forEach(s => {
         basePrices.current[s.id] = s.price / (1 + s.change / 100);
       });
-    }
-  }, []); // Run once
+    };
+    initStocks();
+  }, []);
 
+  // Polling for updates (Simulated fluctuation on top of base data for now, 
+  // or could be replaced by re-fetching if backend updates frequently)
   useEffect(() => {
+    if (liveStocks.length === 0) return;
+
     const interval = setInterval(() => {
       setLiveStocks(prevStocks => {
         return prevStocks.map(stock => {
@@ -68,7 +69,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
     }, 1000); // 1.0s update
 
     return () => clearInterval(interval);
-  }, []);
+  }, [liveStocks.length > 0]); // Dependency on existence of stocks
 
   return (
     <MarketContext.Provider value={{ stocks: liveStocks }}>

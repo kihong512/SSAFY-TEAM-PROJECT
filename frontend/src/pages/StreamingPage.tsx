@@ -1,12 +1,12 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { NEWS_FEED } from "../data/mockData";
+import AgoraRTC, { type IAgoraRTCClient, type ILocalVideoTrack, type ILocalAudioTrack } from "agora-rtc-sdk-ng";
 import { NewsFeed } from "../components/NewsFeed";
 import { RetroCard } from "../components/ui/RetroCard";
 import { ArrowLeft, Video, Zap } from "lucide-react";
 import { useMarket } from "../context/MarketContext";
 import { useUser } from "../context/UserContext";
-
+import { broadcastApi } from "../api/broadcastApi";
 
 export function StreamingPage() {
     const { userId } = useParams<{ userId: string }>();
@@ -14,32 +14,274 @@ export function StreamingPage() {
     const location = useLocation();
     const decodedUserId = userId ? decodeURIComponent(userId) : "User";
     const { stocks } = useMarket();
+    const { user } = useUser();
+
+    // Numeric ID for API calls
+    const currentNumericUserId = user.id;
 
     // Broadcaster State
     const isBroadcaster = location.state?.isBroadcaster || false;
     const [isBroadcasting, setIsBroadcasting] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
-    const videoRef = useRef<HTMLVideoElement>(null);
+    const [streamLogId, setStreamLogId] = useState<number | null>(null);
+
+    // Agora State
+    const [agoraClient, setAgoraClient] = useState<IAgoraRTCClient | null>(null);
+    const localVideoTrackRef = useRef<ILocalVideoTrack | null>(null);
+    const localAudioTrackRef = useRef<ILocalAudioTrack | null>(null);
+
+    // Refs for playback
+    const videoRef = useRef<HTMLDivElement>(null); // Local preview (broadcaster)
+    const remoteVideoRef = useRef<HTMLDivElement>(null); // Remote playback container (viewer)
+
+    const heartbeatInterval = useRef<ReturnType<typeof setInterval> | null>(null);
+
+    // Initialize Agora Client
+    useEffect(() => {
+        const client = AgoraRTC.createClient({ mode: "live", codec: "vp8" });
+        setAgoraClient(client);
+
+        return () => {
+            // Cleanup handled in specific effects or start/stop logic
+            // Ideally we leave/close client here if we want strict cleanup on unmount
+            if (client.connectionState === 'CONNECTED' || client.connectionState === 'CONNECTING') {
+                client.leave();
+            }
+        };
+    }, []);
+
+    // Viewer Logic: Join Stream
+    useEffect(() => {
+        if (isBroadcaster || !decodedUserId || !agoraClient) return;
+
+        let joined = false;
+
+        const joinStream = async () => {
+            try {
+                // Set Role: Audience
+                await agoraClient.setClientRole("audience");
+
+                // 1. Get Broadcast Info (Credentials)
+                const info = await broadcastApi.getBroadcastInfo(decodedUserId, currentNumericUserId);
+
+                if (!info.isLive || !info.token || !info.channelName) {
+                    console.log("Stream is not live or credentials missing");
+                    return;
+                }
+
+                // 2. Join Agora Channel
+                console.log(`Joining Agora Channel: AppID=${info.appId}, Channel=${info.channelName}, UID=${info.uid}`);
+                // BACKEND generates a random UID bound to the token. We MUST use it.
+                await agoraClient.join(info.appId!, info.channelName, info.token, info.uid);
+                console.log("Joined Agora Channel as Viewer");
+
+                // 3. Register Join with Backend (Stats)
+                await broadcastApi.joinViewer(decodedUserId, user.nickname);
+                joined = true;
+
+                // 4. Listen for Remote Users
+                agoraClient.on("user-published", async (user, mediaType) => {
+                    await agoraClient.subscribe(user, mediaType);
+                    console.log("Subscribed to remote user:", user.uid);
+
+                    if (mediaType === "video") {
+                        // Play video in container
+                        if (remoteVideoRef.current) {
+                            // Clear previous content if any (optional)
+                            remoteVideoRef.current.innerHTML = "";
+                            user.videoTrack?.play(remoteVideoRef.current);
+                        }
+                    }
+                    if (mediaType === "audio") {
+                        user.audioTrack?.play();
+                    }
+                });
+
+                agoraClient.on("user-unpublished", (user) => {
+                    console.log("Remote user unpublished:", user.uid);
+                    // Cleanup if needed
+                });
+
+            } catch (err: any) {
+                console.error("Failed to join stream as viewer:", err);
+                if (err.response) {
+                    console.error("Server Error Details:", err.response.data);
+                    console.error("Status:", err.response.status);
+                }
+            }
+        };
+
+        joinStream();
+
+        return () => {
+            if (joined && decodedUserId) {
+                broadcastApi.leaveViewer(decodedUserId, user.nickname).catch(e => console.error("Leave failed", e));
+            }
+            if (agoraClient) {
+                agoraClient.leave();
+                agoraClient.removeAllListeners();
+            }
+        };
+    }, [isBroadcaster, decodedUserId, agoraClient, currentNumericUserId]);
+
 
     const startBroadcast = async () => {
+        if (!agoraClient) return;
         try {
-            const stream = await navigator.mediaDevices.getDisplayMedia({
-                video: true,
-                audio: true
-            });
-            if (videoRef.current) {
-                videoRef.current.srcObject = stream;
-                setIsBroadcasting(true);
-                setShowConfirm(false);
+            // Set Role: Host
+            await agoraClient.setClientRole("host");
 
-                // Handle stream end via browser UI stop button
-                stream.getVideoTracks()[0].onended = () => {
-                    setIsBroadcasting(false);
-                };
+            // 1. Start API Call
+            const response = await broadcastApi.startBroadcast({
+                userId: currentNumericUserId,
+                title: `${user.nickname}'s Stream`
+            });
+            console.log("Broadcast credentials received:", response);
+            setStreamLogId(response.streamLogId);
+
+            // 2. Join Agora Channel
+            // Broadcaster MUST use the UID provided by backend to match the token? 
+            // 'response.uid' is typical.
+            // But 'startBroadcast' returns 'StartBroadcastResponse' which has 'uid'.
+            // However, 'appId' is not in 'StartBroadcastResponse'. It is in 'BroadcastInfoResponse'.
+            // Wait, does 'StartBroadcastResponse' have 'channelName' and 'token' but NOT 'appId'?
+            // Usually 'appId' is public/constant for the app, or provided elsewhere. 
+            // In 'broadcastApi.ts', 'BroadcastInfoResponse' has 'appId'. 
+            // I will Assume APP_ID is needed. If backend doesn't send it in 'start', I might need to fetch 'info' first or assume hardcoded.
+            // Let's assume user needs to fetch info? No, 'startBroadcast' should return everything.
+            // Let me check 'broadcastApi.ts' interface again.
+            // 'StartBroadcastResponse': streamLogId, channelName, token, uid. NO APP_ID.
+            // I'll fetch info first to get AppID? Or maybe I assume it's hardcoded or environment variable.
+            // But Viewer gets it from 'getBroadcastInfo'.
+            // I will try to fetch 'getBroadcastInfo' for myself (broadcaster) just to get appId? 
+            // Or assume empty appId works? No.
+            // I will add a check. `agoraClient` needs `appId`.
+
+            // Hack: Fetch my own info to get AppID?
+            const myInfo = await broadcastApi.getBroadcastInfo(user.nickname); // Or current user
+            const appId = myInfo.appId;
+            if (!appId) throw new Error("AppID not found");
+
+            console.log(`Broadcaster Joining: AppID=${appId}, Channel=${response.channelName}, UID=${response.uid}`);
+            await agoraClient.join(appId, response.channelName, response.token, response.uid);
+
+            // 3. Create Audio/Video Tracks (Screen Share)
+            // Note: 'createScreenVideoTrack' returns [videoTrack, audioTrack]
+            // Or configuration object.
+            // We want screen with audio if possible.
+            const screenTracks = await AgoraRTC.createScreenVideoTrack({
+                encoderConfig: "1080p_1",
+                optimizationMode: "detail",
+                screenSourceType: "screen", // or window
+            }, "auto"); // enableAudio: 'auto'
+
+            // screenTracks is either track or [track, track]. 
+            // It returns `ILocalVideoTrack | [ILocalVideoTrack, ILocalAudioTrack]`
+
+            let videoTrack: ILocalVideoTrack;
+            let audioTrack: ILocalAudioTrack | null = null;
+
+            if (Array.isArray(screenTracks)) {
+                videoTrack = screenTracks[0];
+                audioTrack = screenTracks[1];
+            } else {
+                videoTrack = screenTracks;
             }
+
+            localVideoTrackRef.current = videoTrack;
+            // localAudioTrackRef.current = audioTrack; // Need type cast if different audio type
+
+            // 4. Publish
+            if (audioTrack) {
+                await agoraClient.publish([videoTrack, audioTrack]);
+            } else {
+                await agoraClient.publish([videoTrack]);
+            }
+
+            // 5. Play Local Preview
+            // videoTrack.play(element); 
+            // If using videoRef (video tag), Agora works on DIV typically. 
+            // But we can play it.
+            // I'll use `videoTrack.play(videoRef.current)` if videoRef is a DIV? 
+            // Agora SDK `play` takes `HTMLElement` (div usually) and creates `<video>` inside it.
+            // My UI has `<video ref={videoRef} ... />`. This is for direct `srcObject`.
+            // Agora controls the video element.
+            // So if I use Agora, I should use a DIV container for local preview too.
+            // I will change `<video ref={videoRef}>` to `<div ref={videoRef}>`.
+
+            // But wait, the existing UI code uses `<video>`. 
+            // I will just use `videoTrack.play(videoRef.current)` if I change Ref type.
+            // Or better: `videoTrack.play(element)`.
+
+            // I will modify JSX to use <div> for Agora container.
+
+            // Handle track stop (browser "Stop Sharing" button)
+            videoTrack.on("track-ended", () => {
+                stopBroadcast(response.streamLogId);
+            });
+
+            if (videoRef.current) {
+                videoRef.current.innerHTML = ""; // Clear
+                videoTrack.play(videoRef.current);
+            }
+
+            setIsBroadcasting(true);
+            setShowConfirm(false);
+
+            // 6. Heartbeat
+            heartbeatInterval.current = setInterval(() => {
+                broadcastApi.sendHeartbeat(user.nickname).catch(e => console.error("Heartbeat failed", e));
+            }, 30000);
+
         } catch (err) {
             console.error("Error starting broadcast:", err);
-            alert("COULD NOT START SCREEN SHARE");
+            alert("BROADCAST ERROR (See Console)");
+        }
+    };
+
+    const stopBroadcast = async (logId: number | null) => {
+        try {
+            // Stop logic
+            setIsBroadcasting(false);
+
+            if (heartbeatInterval.current) {
+                clearInterval(heartbeatInterval.current);
+                heartbeatInterval.current = null;
+            }
+
+            // Unpublish and Close Tracks
+            if (agoraClient && localVideoTrackRef.current) {
+                await agoraClient.unpublish();
+
+                localVideoTrackRef.current.close();
+                localVideoTrackRef.current = null;
+
+                if (localAudioTrackRef.current) {
+                    localAudioTrackRef.current.close();
+                    localAudioTrackRef.current = null;
+                }
+
+                await agoraClient.leave();
+            }
+
+            // Clear Preview
+            if (videoRef.current) {
+                videoRef.current.innerHTML = "";
+            }
+
+            // API Call
+            if (logId) {
+                await broadcastApi.stopBroadcast({
+                    userId: currentNumericUserId,
+                    streamLogId: logId,
+                    totalViewers: 0,
+                    peakViewers: 0
+                });
+                console.log("Broadcast stopped via API");
+            }
+            setStreamLogId(null);
+        } catch (err) {
+            console.error("Error stopping broadcast:", err);
         }
     };
 
@@ -47,7 +289,7 @@ export function StreamingPage() {
         <div className="flex-1 grid grid-cols-1 md:grid-cols-[260px_1fr_320px] gap-4 min-h-0 pb-2">
             {/* Left Sidebar: News Feed (Persistent) */}
             <div className="h-full min-h-0 hidden md:block">
-                <NewsFeed news={NEWS_FEED} />
+                <NewsFeed />
             </div>
 
             {/* Center: Live Stream Player */}
@@ -111,19 +353,16 @@ export function StreamingPage() {
                                         </div>
                                     ) : (
                                         <>
-                                            <video ref={videoRef} autoPlay playsInline muted className="absolute inset-0 w-full h-full object-contain bg-black" />
+                                            {/* Local Preview Container (Changed to DIV for Agora) */}
+                                            <div ref={videoRef} className="absolute inset-0 w-full h-full bg-black" />
+
                                             <div className="absolute top-4 left-4 bg-red-600 text-white px-2 py-1 font-pixel text-sm rounded animate-pulse z-20 shadow-lg">
                                                 ● ON AIR
                                             </div>
                                             {/* Stop Button */}
                                             <button
                                                 onClick={() => {
-                                                    if (videoRef.current && videoRef.current.srcObject) {
-                                                        const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
-                                                        tracks.forEach(track => track.stop());
-                                                        videoRef.current.srcObject = null;
-                                                    }
-                                                    setIsBroadcasting(false);
+                                                    stopBroadcast(streamLogId);
                                                 }}
                                                 className="absolute bottom-6 right-6 bg-gray-900/80 hover:bg-red-600 text-white font-pixel px-4 py-2 border-2 border-white/20 hover:border-white transition-all z-20 backdrop-blur-sm"
                                             >
@@ -135,30 +374,33 @@ export function StreamingPage() {
                             ) : (
                                 /* VIEWER MODE */
                                 <>
-                                    <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1611974765270-ca1258634369?q=80&w=1000&auto=format&fit=crop')] bg-cover bg-center opacity-30"></div>
-                                    <div className="relative z-10 text-center">
-                                        <div className="text-6xl mb-4 animate-pulse">📡</div>
-                                        <h2 className="font-pixel text-2xl text-white mb-2">ESTABLISHING UPLINK...</h2>
-                                        <p className="font-mono text-green-500 text-sm">{`> CONNECTING TO ${decodedUserId.toUpperCase()}'S TERMINAL`}</p>
-                                        <p className="font-mono text-green-500 text-sm mt-1">{`> SIGNAL STRENGTH: 98%`}</p>
+                                    {/* Remote Video Container */}
+                                    <div ref={remoteVideoRef} className="absolute inset-0 w-full h-full bg-black z-0">
+                                        {/* Fallback waiting UI if empty? Agora handles it by inserting video. 
+                                            We can show loading state if not playing. */}
                                     </div>
 
+                                    {/* Only show "Establishing Uplink" if no video yet? 
+                                        Actually we can just overlay UI and let video play behind or on top. 
+                                        Agora creates a div inside remoteVideoRef. 
+                                    */}
+
                                     {/* Overlay UI */}
-                                    <div className="absolute top-4 left-4 bg-black/50 text-white px-2 py-1 font-pixel text-sm rounded border border-white/20">
+                                    <div className="absolute top-4 left-4 bg-black/50 text-white px-2 py-1 font-pixel text-sm rounded border border-white/20 z-10 pointer-events-none">
                                         🔴 REC
                                     </div>
-                                    <div className="absolute top-4 right-4 bg-red-600 text-white px-2 py-1 font-pixel text-sm rounded animate-pulse">
+                                    <div className="absolute top-4 right-4 bg-red-600 text-white px-2 py-1 font-pixel text-sm rounded animate-pulse z-10 pointer-events-none">
                                         LIVE
                                     </div>
 
-                                    {/* Hover Controls */}
-                                    <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent translate-y-full group-hover:translate-y-0 transition-transform">
+                                    {/* Controls */}
+                                    <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent translate-y-full group-hover:translate-y-0 transition-transform z-20">
                                         <div className="flex items-center gap-4">
                                             <button className="text-white hover:text-green-400"><Video size={24} /></button>
                                             <div className="flex-1 h-1 bg-gray-700 rounded-full overflow-hidden">
                                                 <div className="w-full h-full bg-red-500"></div>
                                             </div>
-                                            <span className="text-white font-pixel text-sm">00:00:00</span>
+                                            <span className="text-white font-pixel text-sm">LIVE</span>
                                         </div>
                                     </div>
                                 </>
@@ -277,14 +519,14 @@ function MiniTradingConsole() {
                 alert("INSUFFICIENT FUNDS");
                 return;
             }
-            trade(selectedStockId, numericQty, true, selectedStock.price);
+            trade(selectedStockId, selectedStock.name, numericQty, true, selectedStock.price);
             alert(`BOUGHT ${numericQty} ${selectedStock.name}`);
         } else {
             if (currentHolding < numericQty) {
                 alert("INSUFFICIENT SHARES");
                 return;
             }
-            trade(selectedStockId, numericQty, false, selectedStock.price);
+            trade(selectedStockId, selectedStock.name, numericQty, false, selectedStock.price);
             alert(`SOLD ${numericQty} ${selectedStock.name}`);
         }
         setQuantity('');
@@ -439,6 +681,9 @@ function MiniTradingConsole() {
                 .no-spinner::-webkit-outer-spin-button { 
                     -webkit-appearance: none; 
                     margin: 0; 
+                }
+                .agora-video-player {
+                    object-fit: contain !important;
                 }
             `}</style>
         </div>

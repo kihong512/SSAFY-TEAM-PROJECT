@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import type { User } from "../data/mockData";
+import type { User } from "../types";
 import { Heart, Battery, Ticket, Trophy, Info as InfoIcon, Plus, Minus } from "lucide-react";
 import { Footer } from "./Footer";
 import { GameClock } from "./GameClock";

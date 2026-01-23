@@ -3,23 +3,30 @@ import { useParams } from "react-router-dom";
 import { NewsFeed } from "../components/NewsFeed";
 import { StockDetailCenter } from "../components/StockDetailCenter";
 import { DiscussionBoard } from "../components/DiscussionBoard";
-import { NEWS_FEED, STOCKS } from "../data/mockData";
-import type { User } from "../data/mockData";
+import { useMarket } from "../context/MarketContext";
+
+import type { User } from "../types";
 
 interface StockDetailProps {
   user: User;
-  onTrade: (stockId: string, quantity: number, isBuy: boolean, price: number) => void;
+  onTrade: (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => void;
 }
 
 export function StockDetail({ user, onTrade }: StockDetailProps) {
   const { id } = useParams<{ id: string }>();
-  const stock = STOCKS.find(s => s.id === id) || STOCKS[0]; // Fallback to first stock if not found
+  const { stocks } = useMarket();
+  const stock = stocks.find(s => s.id === id);
+
+  if (!stock) {
+    if (stocks.length === 0) return <div>Loading...</div>; // Or better loading state
+    return <div>Stock not found</div>;
+  }
 
   return (
     <div className="flex-1 grid grid-cols-[260px_1fr_260px] gap-4 min-h-0 h-full overflow-hidden pb-2">
       {/* Left Sidebar: News Feed (Persistent) */}
       <div className="h-full min-h-0 hidden md:block overflow-hidden rounded-xl shadow-[0_0_15px_rgba(30,58,138,0.1)]">
-        <NewsFeed news={NEWS_FEED} />
+        <NewsFeed />
       </div>
 
       {/* Center: Stock Detail & Chart */}

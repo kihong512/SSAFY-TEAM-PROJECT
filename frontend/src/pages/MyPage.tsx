@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../context/UserContext";
-import { STOCKS } from "../data/mockData";
-import type { User } from "../data/mockData";
+import { useMarket } from "../context/MarketContext";
+import type { User } from "../types";
 import { RetroCard } from "../components/ui/RetroCard";
 import { Button } from "../components/ui/button";
 import { ArrowLeft, TrendingUp, Trophy, AlertTriangle, User as UserIcon, Settings, Coins, Wallet } from "lucide-react";
@@ -43,13 +43,14 @@ const RANK_DATA = [
 export function MyPage({ onBankruptcy }: MyPageProps) {
     const navigate = useNavigate();
     const { user, claimPrize } = useUser();
+    const { stocks } = useMarket();
 
     const [chartView, setChartView] = useState<"roi" | "rank">("roi");
     const [isBankruptcyOpen, setIsBankruptcyOpen] = useState(false);
     const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
 
     // Helper to get stock details
-    const getStock = (id: string) => STOCKS.find(s => s.id === id);
+    const getStock = (id: string) => stocks.find(s => s.id === id);
 
     const handleClaim = () => {
         if (user.lotteryWinnings > 0) {
@@ -253,7 +254,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                             <Coins size={12} /> UNCLAIMED
                                         </span>
                                         <span className="font-mono text-[10px] text-amber-400 leading-tight">
-                                            ID: {user.id.toUpperCase().slice(0, 8)}...
+                                            ID: {user.id}
                                         </span>
                                     </div>
                                     <div className="text-right">
