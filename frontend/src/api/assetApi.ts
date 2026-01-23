@@ -1,0 +1,45 @@
+import axiosClient from './axiosConfig';
+
+export interface Stock {
+    id: string;
+    name: string;
+    logo: string;
+    price: number;
+    change: number;
+    roi: number;
+}
+
+export interface AssetResponse {
+    assetId: number;
+    name: string;
+    code: string;
+    currentPrice: number;
+    changeRate: number;
+}
+
+/**
+ * Fetch all stocks
+ * GET /api/stocks
+ */
+export const fetchStocks = async (): Promise<Stock[]> => {
+    try {
+        const response = await axiosClient.get<{ success: boolean; data: { stocks: AssetResponse[] } }>('/stocks');
+
+        if (!response.data.success || !response.data.data.stocks) {
+            return [];
+        }
+
+        // Map backend response to frontend Stock interface
+        return response.data.data.stocks.map(asset => ({
+            id: asset.assetId.toString(),
+            name: asset.name,
+            logo: "📈", // Default logo since backend might not send it yet
+            price: asset.currentPrice,
+            change: asset.changeRate,
+            roi: 0 // Backend might not send ROI per stock in the list, defaulting to 0
+        }));
+    } catch (error) {
+        console.error('❌ Failed to fetch stocks:', error);
+        return [];
+    }
+};
