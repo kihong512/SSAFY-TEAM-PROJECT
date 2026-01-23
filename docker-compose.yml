@@ -71,6 +71,11 @@ services:
     container_name: prometheus
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.external-url=https://i14b203.p.ssafy.io/prometheus/'
+      - '--web.route-prefix=/'
     ports:
       - "9090:9090"
     networks:
@@ -80,6 +85,9 @@ services:
 
   grafana:
     image: grafana/grafana:latest
+    environment:
+      - GF_SERVER_ROOT_URL=https://i14b203.p.ssafy.io/grafana/
+      - GF_SERVER_SERVE_FROM_SUB_PATH=true
     container_name: grafana
     ports:
       - "3001:3000"
