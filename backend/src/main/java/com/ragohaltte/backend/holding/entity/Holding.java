@@ -48,4 +48,12 @@ public class Holding extends BaseTimeEntity {
         this.quantity = quantity;
         this.averagePrice = averagePrice;
     }
+
+    public void updateQuantity(BigDecimal quantity) {
+        this.quantity = quantity;
+    }
+
+    public void updateAveragePrice(BigDecimal averagePrice) {
+        this.averagePrice = averagePrice;
+    }
 }
