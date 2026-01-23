@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import AgoraRTC, { type IAgoraRTCClient, type ILocalVideoTrack, type ILocalAudioTrack } from "agora-rtc-sdk-ng";
-
 import { NewsFeed } from "../components/NewsFeed";
 import { RetroCard } from "../components/ui/RetroCard";
 import { ArrowLeft, Video, Zap } from "lucide-react";

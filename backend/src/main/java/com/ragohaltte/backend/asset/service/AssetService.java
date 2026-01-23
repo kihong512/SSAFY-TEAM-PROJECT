@@ -29,6 +29,7 @@ public class AssetService {
     private final RedisTemplate<String, Object> redisTemplate;
     
     private static final String PRICE_KEY_PREFIX = "asset:price:";
+    private static final String GAME_DATE_KEY = "GAME:CURRENT_DATE";
 
     public List<AssetResponse> getStocks(String assetType, String sector, String sort, String order) {
         // ... (省略: 기존 코드 유지)
@@ -52,8 +53,13 @@ public class AssetService {
         Asset asset = assetRepository.findById(assetId)
                 .orElseThrow(() -> new IllegalArgumentException("Asset not found"));
 
-        List<PriceHistory> history = priceHistoryRepository.findLatestByAssetId(assetId, PageRequest.of(0, chartLimit));
-        List<News> news = newsRepository.findLatestByAssetId(assetId, PageRequest.of(0, 5));
+        // Get Game Date from Redis to prevent spoilers
+        Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
+        // Default to a safe past date or handle null appropriately if game hasn't started
+        java.time.LocalDate gameDate = (dateObj != null) ? java.time.LocalDate.parse(dateObj.toString()) : java.time.LocalDate.now();
+
+        List<PriceHistory> history = priceHistoryRepository.findLatestByAssetIdAndDate(assetId, gameDate, PageRequest.of(0, chartLimit));
+        List<News> news = newsRepository.findLatestByAssetIdAndDate(assetId, gameDate, PageRequest.of(0, 5));
 
         return AssetDetailResponse.of(AssetResponse.from(asset), history, news);
     }

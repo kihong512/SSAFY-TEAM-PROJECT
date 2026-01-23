@@ -1,7 +1,6 @@
 import { NewsFeed } from "../components/NewsFeed";
 import { TradingFloor } from "../components/TradingFloor";
 import { Leaderboard } from "../components/Leaderboard";
-
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../context/UserContext";
 import { useEffect, useState } from "react";

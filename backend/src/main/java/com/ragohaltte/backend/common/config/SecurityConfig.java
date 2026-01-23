@@ -46,6 +46,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").permitAll() // Allow Admin API for testing
                         .requestMatchers("/ws/ragohaltte/**").permitAll() // WebSocket
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/**/*.html", "/**/*.js", "/**/*.css").permitAll() // Static files
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider),
                         UsernamePasswordAuthenticationFilter.class);
