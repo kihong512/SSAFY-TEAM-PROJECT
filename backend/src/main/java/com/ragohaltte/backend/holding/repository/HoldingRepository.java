@@ -16,4 +16,6 @@ public interface HoldingRepository extends JpaRepository<Holding, HoldingId> {
 
     // Find all holdings of a user
     List<Holding> findAllByUserId(Long userId);
+
+    Optional<Holding> findByUserAndAsset(com.ragohaltte.backend.user.entity.User user, com.ragohaltte.backend.asset.entity.Asset asset);
 }

@@ -1055,6 +1055,40 @@
 
         // Init
         setInterval(fetchGameStatus, 5000); // 5초마다 상태 갱신
+        function renderRankings(rankings) {
+            const tbody = document.getElementById('rankingTableBody');
+            tbody.innerHTML = '';
+
+            rankings.forEach(rank => {
+                let actionButton = '';
+
+                // 1~3위에게만 버튼 표시
+                if (rank.rank <= 3) {
+                    const isCurrentUser = currentUser && currentUser.nickname === rank.nickname;
+
+                    if (isCurrentUser) {
+                        if (rank.isLive) {
+                            actionButton = `<button class="btn btn-sm btn-secondary" onclick="stopBroadcast()">방송종료</button>`;
+                        } else {
+                            actionButton = `<button class="btn btn-sm btn-danger" onclick="startBroadcast('${rank.nickname}')">방송하기</button>`;
+                        }
+                    } else if (rank.isLive) {
+                        actionButton = `<button class="btn btn-sm btn-primary" onclick="watchBroadcast('${rank.nickname}')">시청하기</button>`;
+                    }
+                }
+
+                const row = `
+                <tr>
+                    <td>${rank.rank}</td>
+                    <td>${rank.nickname}</td>
+                    <td>${rank.roi}%</td>
+                    <td>${rank.totalBalance.toLocaleString()}</td>
+                    <td>${actionButton}</td>
+                </tr>
+            `;
+                tbody.innerHTML += row;
+            });
+        }
     </script>
 
 </body>
