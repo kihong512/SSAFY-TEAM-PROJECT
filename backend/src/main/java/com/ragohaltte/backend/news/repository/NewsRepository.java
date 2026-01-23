@@ -16,5 +16,8 @@ public interface NewsRepository extends JpaRepository<News, Long> {
     @Query("SELECT n FROM News n WHERE n.asset.id = :assetId ORDER BY n.marketDate DESC")
     List<News> findLatestByAssetId(Long assetId, Pageable pageable);
 
+    @Query("SELECT n FROM News n WHERE n.asset.id = :assetId AND n.marketDate <= :marketDate ORDER BY n.marketDate DESC")
+    List<News> findLatestByAssetIdAndDate(Long assetId, LocalDate marketDate, Pageable pageable);
+
     List<News> findAllByMarketDate(LocalDate marketDate);
 }
