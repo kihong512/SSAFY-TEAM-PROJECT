@@ -19,6 +19,7 @@ public class BroadcastInfoResponse {
     private boolean canStream; // 방송 권한 여부 (users.can_stream)
 
     // Agora 정보
+    private String appId; // Agora App ID
     private String channelName; // Agora 채널명
     private String token; // Agora 토큰 (입장 가능한 경우만)
     private Integer uid; // Agora UID

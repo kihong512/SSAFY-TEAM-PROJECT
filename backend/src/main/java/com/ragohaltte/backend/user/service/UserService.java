@@ -1,15 +1,19 @@
 package com.ragohaltte.backend.user.service;
 
+import com.ragohaltte.backend.common.security.CustomUserDetails;
 import com.ragohaltte.backend.common.security.JwtTokenProvider;
 import com.ragohaltte.backend.user.dto.UserResponse;
 import com.ragohaltte.backend.user.entity.User;
 import com.ragohaltte.backend.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -18,25 +22,51 @@ public class UserService {
     private final UserRepository userRepository;
     private final JwtTokenProvider jwtTokenProvider;
 
+    private static final BigDecimal INITIAL_BALANCE = new BigDecimal("10000000"); // 초기 자금 1천만원
+
     @Transactional
     public UserResponse guestLogin() {
         // 1. Generate new Guest ID
         String guestId = UUID.randomUUID().toString();
-        
+
         // 2. Create Guest User
         // Nickname format: Guest_ShortUuid
         String nickname = "Guest_" + guestId.substring(0, 8);
-        
+
         User guestUser = User.builder()
                 .guestIdentifier(guestId)
                 .nickname(nickname)
                 .build();
-        
+
         userRepository.save(guestUser);
 
         // 3. Generate Token
         String token = jwtTokenProvider.createGuestToken(guestId);
 
         return UserResponse.from(guestUser, token);
+    }
+
+    public UserResponse getMyInfo(CustomUserDetails userDetails) {
+        User user = userDetails.getUser();
+        return UserResponse.from(user);
+    }
+
+    // ⚠️ TODO: 배포 전 반드시 삭제 필요 - 테스트용 메서드
+    @Transactional
+    public UserResponse adjustROI(CustomUserDetails userDetails, int percentage) {
+        User user = userDetails.getUser();
+
+        // ROI 10% = 잔액 1,000,000원 (초기 자금의 10%)
+        BigDecimal adjustment = INITIAL_BALANCE.multiply(new BigDecimal(percentage)).divide(new BigDecimal("100"));
+        BigDecimal newBalance = user.getTotalBalance().add(adjustment);
+
+        // 잔액 업데이트
+        user.updateBalance(newBalance);
+        userRepository.save(user);
+
+        log.warn("⚠️ [테스트용 API 사용] 사용자 {}의 ROI를 {}% 조정: {} -> {}",
+                user.getNickname(), percentage, user.getTotalBalance(), newBalance);
+
+        return UserResponse.from(user);
     }
 }

@@ -11,6 +11,7 @@ import com.ragohaltte.backend.price.entity.PriceHistory;
 import com.ragohaltte.backend.price.repository.PriceHistoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,8 +26,12 @@ public class AssetService {
     private final AssetRepository assetRepository;
     private final PriceHistoryRepository priceHistoryRepository;
     private final NewsRepository newsRepository;
+    private final RedisTemplate<String, Object> redisTemplate;
+    
+    private static final String PRICE_KEY_PREFIX = "asset:price:";
 
     public List<AssetResponse> getStocks(String assetType, String sector, String sort, String order) {
+        // ... (省略: 기존 코드 유지)
         List<Asset> assets;
         
         if (assetType != null && !assetType.equals("ALL")) {
@@ -43,17 +48,18 @@ public class AssetService {
     }
 
     public AssetDetailResponse getStockDetail(Long assetId, String chartInterval, Integer chartLimit) {
+        // ... (省略: 기존 코드 유지)
         Asset asset = assetRepository.findById(assetId)
                 .orElseThrow(() -> new IllegalArgumentException("Asset not found"));
 
-        // Fetch limited history and news
         List<PriceHistory> history = priceHistoryRepository.findLatestByAssetId(assetId, PageRequest.of(0, chartLimit));
-        List<News> news = newsRepository.findLatestByAssetId(assetId, PageRequest.of(0, 5)); // Latest 5 news
+        List<News> news = newsRepository.findLatestByAssetId(assetId, PageRequest.of(0, 5));
 
         return AssetDetailResponse.of(AssetResponse.from(asset), history, news);
     }
 
     public List<AssetResponse> getNewListings(Integer days) {
+        // ... (省略: 기존 코드 유지)
         java.time.LocalDate date = java.time.LocalDate.now().minusDays(days);
         List<Asset> assets = assetRepository.findByListingDateAfter(date);
         
@@ -63,6 +69,15 @@ public class AssetService {
     }
 
     public Map<String, Object> getCurrentPrice(Long assetId) {
+        String key = PRICE_KEY_PREFIX + assetId;
+        
+        // 1. Check Redis Cache
+        Object cachedPrice = redisTemplate.opsForValue().get(key);
+        if (cachedPrice != null) {
+            return (Map<String, Object>) cachedPrice;
+        }
+
+        // 2. Fetch from DB
         List<PriceHistory> history = priceHistoryRepository.findLatestByAssetId(assetId, PageRequest.of(0, 1));
         java.math.BigDecimal price = java.math.BigDecimal.ZERO;
         java.time.LocalDateTime timestamp = java.time.LocalDateTime.now();
@@ -72,9 +87,7 @@ public class AssetService {
             PriceHistory latest = history.get(0);
             price = latest.getPrice();
             marketDate = latest.getMarketDate();
-            // Since we removed recordedAt, use current server time or default
         } else {
-            // Check Asset exist
             if (!assetRepository.existsById(assetId)) {
                 throw new IllegalArgumentException("Asset not found");
             }
@@ -83,8 +96,18 @@ public class AssetService {
         Map<String, Object> data = new java.util.HashMap<>();
         data.put("assetId", assetId);
         data.put("currentPrice", price);
-        data.put("timestamp", timestamp);
-        data.put("marketDate", marketDate);
-        return data; // Simple Map return or create a DTO if preferred
+        data.put("timestamp", timestamp.toString()); // JSON 
+        data.put("marketDate", marketDate.toString());
+        
+        // 3. Cache to Redis (TTL 5 seconds)
+        redisTemplate.opsForValue().set(key, data, 5, java.util.concurrent.TimeUnit.SECONDS);
+        
+        return data;
+    }
+    public java.math.BigDecimal getCurrentPriceValue(Long assetId) {
+        Map<String, Object> data = getCurrentPrice(assetId);
+        Object priceObj = data.get("currentPrice");
+        if (priceObj == null) return java.math.BigDecimal.ZERO;
+        return new java.math.BigDecimal(priceObj.toString());
     }
 }

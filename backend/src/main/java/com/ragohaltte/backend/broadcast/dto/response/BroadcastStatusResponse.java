@@ -1,14 +1,18 @@
 package com.ragohaltte.backend.broadcast.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 
 @Getter
 @Builder
+@NoArgsConstructor
 @AllArgsConstructor
 public class BroadcastStatusResponse {
+    @JsonProperty("isLive")
     private boolean isLive; // 방송 중 여부
     private String channelName; // 채널명
     private String title; // 방송 제목

@@ -25,4 +25,8 @@ public class UserResponse {
                 .token(token)
                 .build();
     }
+
+    public static UserResponse from(User user) {
+        return from(user, null);
+    }
 }
