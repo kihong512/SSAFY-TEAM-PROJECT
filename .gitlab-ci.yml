@@ -20,12 +20,13 @@ deploy-job:
     - ssh-keyscan $EC2_HOST >> ~/.ssh/known_hosts
   script:
     # 1. 파일을 서버로 전송 (이 줄 바로 아래의 '-' 시작 위치를 확인하세요)
-    - scp -r ./* ubuntu@$EC2_HOST:/home/ubuntu/app
-    
+    - scp -r ./backend/build/libs/*.jar ubuntu@$EC2_HOST:/home/ubuntu/app/backend/
+    - scp ./docker-compose.yml ubuntu@$EC2_HOST:/home/ubuntu/app/
+
     # 2. 서버에서 설정 파일 교체 및 Nginx 재시작
-    - ssh ubuntu@$EC2_HOST " cd /home/ubuntu/app && 
+    - ssh ubuntu@$EC2_HOST " cd /home/ubuntu/app &&
       sudo docker compose up -d --build "
-      
+
   rules:
     # 오직 현재 작업 중인 브랜치 이름이 'master'일 때만 실행
     - if: $CI_COMMIT_BRANCH == "master"
