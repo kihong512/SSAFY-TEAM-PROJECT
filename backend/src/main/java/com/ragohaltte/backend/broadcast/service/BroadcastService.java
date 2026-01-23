@@ -37,12 +37,12 @@ public interface BroadcastService {
     /**
      * 시청자 입장 (카운트 증가)
      */
-    void viewerJoin(String nickname);
+    void viewerJoin(String broadcasterNickname, String viewerNickname);
 
     /**
      * 시청자 퇴장 (카운트 감소)
      */
-    void viewerLeave(String nickname);
+    void viewerLeave(String broadcasterNickname, String viewerNickname);
 
     // === Agora 토큰 관리 ===
 

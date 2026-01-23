@@ -60,4 +60,35 @@ public interface LotteryService {
      * @return 수령 결과 (총 수령 금액)
      */
     LotteryClaimResponse claimPrizes(Long userId);
+
+    /**
+     * 현재 라운드 참가자 목록 조회
+     * 
+     * @return 참가자 목록
+     */
+    LotteryParticipantsResponse getParticipants();
+
+    /**
+     * 최근 당첨자 목록 조회
+     * 
+     * @param limit 조회할 최대 개수 (기본 10)
+     * @return 당첨자 목록
+     */
+    LotteryWinnersResponse getRecentWinners(Integer limit);
+
+    /**
+     * 내 당첨 내역 조회 (마이페이지용)
+     * 
+     * @param userId 사용자 ID
+     * @return 내 당첨 내역
+     */
+    LotteryMyWinsResponse getMyWins(Long userId);
+
+    /**
+     * 내 참가 내역 조회 (마이페이지용)
+     * 
+     * @param userId 사용자 ID
+     * @return 내 참가 내역
+     */
+    LotteryMyParticipationsResponse getMyParticipations(Long userId);
 }
