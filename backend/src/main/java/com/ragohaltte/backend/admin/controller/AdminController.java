@@ -1,0 +1,100 @@
+package com.ragohaltte.backend.admin.controller;
+
+import com.ragohaltte.backend.admin.service.AdminService;
+import com.ragohaltte.backend.user.dto.UserResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/admin")
+@RequiredArgsConstructor
+@Tag(name = "Admin API", description = "관리자 전용 기능 (게임 제어, 유저 관리)")
+public class AdminController {
+
+    private final AdminService adminService;
+
+    // --- Game Control ---
+    @PostMapping("/game/start")
+    @Operation(summary = "게임 시작", description = "주식 시장 시뮬레이션을 시작(재개)합니다.")
+    public ResponseEntity<?> startGame() {
+        adminService.startGame();
+        return ResponseEntity.ok("Game Started");
+    }
+
+    @PostMapping("/game/stop")
+    @Operation(summary = "게임 중지", description = "주식 시장 시뮬레이션을 일시 중지합니다.")
+    public ResponseEntity<?> stopGame() {
+        adminService.stopGame();
+        return ResponseEntity.ok("Game Stopped");
+    }
+
+    @PostMapping("/game/resume")
+    @Operation(summary = "게임 재개", description = "중지된 게임을 다시 시작합니다 (Start와 동일).")
+    public ResponseEntity<?> resumeGame() {
+        adminService.resumeGame();
+        return ResponseEntity.ok("Game Resumed");
+    }
+
+    @GetMapping("/game/status")
+    @Operation(summary = "게임 상태 조회", description = "현재 게임 진행 여부와 날짜 정보를 조회합니다.")
+    public ResponseEntity<Map<String, Object>> getGameStatus() {
+        return ResponseEntity.ok(adminService.getGameStatus());
+    }
+
+    @PutMapping("/game/auto-stop")
+    @Operation(summary = "자동 중지 날짜 변경", description = "게임이 자동으로 멈출 날짜를 설정합니다.")
+    public ResponseEntity<?> setAutoStopDate(@RequestBody Map<String, String> request) {
+        String dateStr = request.get("date"); // Expecting "YYYY-MM-DD"
+        if (dateStr == null) return ResponseEntity.badRequest().body("Date is required");
+        
+        try {
+            LocalDate date = LocalDate.parse(dateStr);
+            adminService.setAutoStopDate(date);
+            return ResponseEntity.ok("Auto Stop Date set to " + date);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Invalid Date Format");
+        }
+    }
+
+    @PutMapping("/game/date")
+    @Operation(summary = "게임 날짜 변경", description = "게임의 현재 날짜를 강제로 변경합니다.")
+    public ResponseEntity<?> setGameDate(@RequestBody Map<String, String> request) {
+        String dateStr = request.get("date"); // Expecting "YYYY-MM-DD"
+        if (dateStr == null) return ResponseEntity.badRequest().body("Date is required");
+        
+        try {
+            LocalDate date = LocalDate.parse(dateStr);
+            adminService.setGameDate(date);
+            return ResponseEntity.ok("Game Date set to " + date);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Invalid Date Format");
+        }
+    }
+
+    // --- User Management ---
+    @GetMapping("/users")
+    @Operation(summary = "사용자 목록 조회", description = "전체 사용자 목록을 조회합니다.")
+    public ResponseEntity<List<UserResponse>> getAllUsers() {
+        return ResponseEntity.ok(adminService.getAllUsers());
+    }
+
+    @GetMapping("/users/{userId}")
+    @Operation(summary = "사용자 상세 조회", description = "특정 사용자의 정보를 조회합니다.")
+    public ResponseEntity<UserResponse> getUser(@PathVariable Long userId) {
+        return ResponseEntity.ok(adminService.getUser(userId));
+    }
+
+    @PostMapping("/users/{userId}/ban")
+    @Operation(summary = "사용자 정지 (Ban)", description = "특정 사용자를 정지 처리합니다.")
+    public ResponseEntity<?> banUser(@PathVariable Long userId) {
+        adminService.banUser(userId);
+        return ResponseEntity.ok("User Banned");
+    }
+}

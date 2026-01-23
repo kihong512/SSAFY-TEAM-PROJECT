@@ -102,8 +102,10 @@ public class BroadcastController {
     public ResponseEntity<BroadcastStatusResponse> getBroadcastStatus(
             @PathVariable String nickname) {
 
+        log.info("🎯 방송 상태 조회 요청: nickname={}", nickname);
         try {
             BroadcastStatusResponse response = broadcastService.getBroadcastStatus(nickname);
+            log.info("✅ 방송 상태 응답: isLive={}", response.isLive());
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {
@@ -114,13 +116,15 @@ public class BroadcastController {
 
     /**
      * 시청자 입장
-     * POST /api/broadcast/{nickname}/viewer/join
+     * POST /api/broadcast/{nickname}/viewer/join?viewerNickname=aaa
      */
     @PostMapping("/{nickname}/viewer/join")
-    public ResponseEntity<Void> viewerJoin(@PathVariable String nickname) {
+    public ResponseEntity<Void> viewerJoin(
+            @PathVariable String nickname,
+            @RequestParam String viewerNickname) {
 
         try {
-            broadcastService.viewerJoin(nickname);
+            broadcastService.viewerJoin(nickname, viewerNickname);
             return ResponseEntity.ok().build();
 
         } catch (Exception e) {
@@ -131,13 +135,15 @@ public class BroadcastController {
 
     /**
      * 시청자 퇴장
-     * POST /api/broadcast/{nickname}/viewer/leave
+     * POST /api/broadcast/{nickname}/viewer/leave?viewerNickname=aaa
      */
     @PostMapping("/{nickname}/viewer/leave")
-    public ResponseEntity<Void> viewerLeave(@PathVariable String nickname) {
+    public ResponseEntity<Void> viewerLeave(
+            @PathVariable String nickname,
+            @RequestParam String viewerNickname) {
 
         try {
-            broadcastService.viewerLeave(nickname);
+            broadcastService.viewerLeave(nickname, viewerNickname);
             return ResponseEntity.ok().build();
 
         } catch (Exception e) {

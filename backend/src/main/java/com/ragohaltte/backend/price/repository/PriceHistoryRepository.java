@@ -15,4 +15,9 @@ public interface PriceHistoryRepository extends JpaRepository<PriceHistory, Long
     // Find history by assetId and date range (optional) or limit
     @Query("SELECT p FROM PriceHistory p WHERE p.asset.id = :assetId ORDER BY p.marketDate DESC")
     List<PriceHistory> findLatestByAssetId(Long assetId, Pageable pageable);
+
+    @Query("SELECT p FROM PriceHistory p WHERE p.asset.id = :assetId AND p.marketDate <= :marketDate ORDER BY p.marketDate DESC")
+    List<PriceHistory> findLatestByAssetIdAndDate(Long assetId, LocalDate marketDate, Pageable pageable);
+
+    List<PriceHistory> findAllByMarketDate(LocalDate marketDate);
 }

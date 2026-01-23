@@ -1,4 +1,4 @@
-import type { LeaderboardEntry } from "../data/mockData";
+import type { LeaderboardEntry } from "../api/rankingApi";
 import { RetroCard } from "./ui/RetroCard";
 import { Crown } from "lucide-react";
 

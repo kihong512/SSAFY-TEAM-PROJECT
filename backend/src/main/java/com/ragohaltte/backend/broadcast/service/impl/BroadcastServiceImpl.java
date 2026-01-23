@@ -11,19 +11,20 @@ import com.ragohaltte.backend.broadcast.entity.BroadcastState;
 import com.ragohaltte.backend.broadcast.entity.StreamLog;
 import com.ragohaltte.backend.broadcast.repository.StreamLogRepository;
 import com.ragohaltte.backend.broadcast.service.BroadcastService;
+import com.ragohaltte.backend.user.entity.User;
+import com.ragohaltte.backend.user.repository.UserRepository;
 import io.agora.media.RtcTokenBuilder;
 import io.agora.media.RtcTokenBuilder.Role;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Service
@@ -31,11 +32,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public class BroadcastServiceImpl implements BroadcastService {
 
     private final StreamLogRepository streamLogRepository;
-    // Redis 제거!
-    // private final RedisTemplate<String, BroadcastState> redisTemplate;
-
-    // 임시: 메모리 Map 사용 (서버 재시작 시 데이터 사라짐)
-    private final Map<String, BroadcastState> broadcastStateMap = new ConcurrentHashMap<>();
+    private final UserRepository userRepository;
+    private final RedisTemplate<String, BroadcastState> redisTemplate;
+    private final org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
 
     @Value("${agora.app-id}")
     private String appId;
@@ -44,6 +43,7 @@ public class BroadcastServiceImpl implements BroadcastService {
     private String appCertificate;
 
     private static final String REDIS_KEY_PREFIX = "broadcast:";
+    private static final String VIEWERS_KEY_PREFIX = "broadcast:viewers:";
     private static final int TOKEN_EXPIRATION_TIME = 3600; // 1시간
 
     // ========== 방송 관리 ==========
@@ -52,11 +52,46 @@ public class BroadcastServiceImpl implements BroadcastService {
     @Transactional
     public StartBroadcastResponse startBroadcast(StartBroadcastRequest request) {
 
-        String nickname = "user-" + request.getUserId();
+        // 1. User 조회
+        User user = userRepository.findById(Long.valueOf(request.getUserId()))
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + request.getUserId()));
 
-        if (isUserBroadcasting(request.getUserId())) {
-            throw new IllegalStateException("이미 방송 중입니다.");
+        // 2. 방송 권한 체크
+        if (!user.getCanStream()) {
+            throw new IllegalStateException("방송 권한이 없습니다. 관리자에게 문의하세요.");
         }
+
+        // 3. 기존 Redis 상태 강제 정리 (안전장치)
+        // DB와 Redis 상태가 불일치할 수 있으므로, 방송 시작 전에 무조건 정리
+        String nickname = user.getNickname();
+        String redisKey = REDIS_KEY_PREFIX + nickname;
+
+        try {
+            BroadcastState existingState = redisTemplate.opsForValue().get(redisKey);
+            if (existingState != null) {
+                log.warn("⚠️ 기존 방송 상태 발견 - 강제 정리: {}", nickname);
+                redisTemplate.delete(redisKey);
+                stringRedisTemplate.delete(VIEWERS_KEY_PREFIX + nickname);
+            }
+        } catch (Exception e) {
+            // Redis 타입 에러 등 - 무조건 삭제
+            log.warn("⚠️ Redis 상태 조회 실패 - 강제 삭제: {} (에러: {})", nickname, e.getMessage());
+            try {
+                redisTemplate.delete(redisKey);
+                stringRedisTemplate.delete(VIEWERS_KEY_PREFIX + nickname);
+            } catch (Exception deleteEx) {
+                log.error("❌ Redis 키 삭제 실패: {}", redisKey, deleteEx);
+            }
+        }
+
+        // 4. User의 isStreaming 플래그도 강제 초기화 (안전장치)
+        if (user.getIsStreaming()) {
+            log.warn("⚠️ User isStreaming 플래그가 true - 강제 초기화: {}", nickname);
+            user.endStream(0L); // 방송 시간 0초로 종료 처리
+            userRepository.save(user);
+        }
+
+        // 5. 채널 정보 생성
 
         String channelName = generateChannelName(nickname);
         int uid = generateUid();
@@ -64,7 +99,9 @@ public class BroadcastServiceImpl implements BroadcastService {
         AgoraTokenRequest tokenRequest = new AgoraTokenRequest(channelName, uid, true);
         AgoraTokenResponse tokenResponse = generateToken(tokenRequest);
 
+        // 5. StreamLog 생성 (User 참조 설정)
         StreamLog streamLog = StreamLog.builder()
+                .user(user) // User 객체 설정
                 .title(request.getTitle())
                 .streamKey(UUID.randomUUID().toString())
                 .boostRate(BigDecimal.valueOf(1.0))
@@ -76,6 +113,10 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .build();
 
         streamLog = streamLogRepository.save(streamLog);
+
+        // 6. User 방송 상태 업데이트
+        user.startStream();
+        userRepository.save(user);
 
         BroadcastState state = BroadcastState.builder()
                 .userId(request.getUserId())
@@ -92,11 +133,14 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .lastHeartbeatTime(System.currentTimeMillis()) // 초기 heartbeat 시간 설정
                 .build();
 
-        String redisKey = REDIS_KEY_PREFIX + nickname;
-        // Redis → Map
-        broadcastStateMap.put(redisKey, state);
+        // redisKey는 이미 위에서 선언됨
+        redisTemplate.opsForValue().set(redisKey, state);
+        log.info("📝 Redis 저장: key={}, nickname={}, status={}", redisKey, nickname, state.getStatus());
+
+        log.info("✅ 방송 시작: {} (userId: {})", nickname, user.getId());
 
         return StartBroadcastResponse.builder()
+                .appId(appId)
                 .channelName(channelName)
                 .token(tokenResponse.getToken())
                 .uid(tokenResponse.getUid())
@@ -109,14 +153,20 @@ public class BroadcastServiceImpl implements BroadcastService {
     @Override
     @Transactional
     public void stopBroadcast(StopBroadcastRequest request) {
-        String nickname = "user-" + request.getUserId();
-
+        // 1. StreamLog 조회
         StreamLog streamLog = streamLogRepository.findById(request.getStreamLogId())
                 .orElseThrow(() -> new IllegalArgumentException("방송 로그를 찾을 수 없습니다."));
+
+        // 2. User 조회
+        User user = streamLog.getUser();
+        if (user == null) {
+            throw new IllegalStateException("방송과 연결된 사용자를 찾을 수 없습니다.");
+        }
 
         LocalDateTime endTime = LocalDateTime.now();
         long durationSeconds = Duration.between(streamLog.getStartTime(), endTime).getSeconds();
 
+        // 3. StreamLog 업데이트
         streamLog.updateEndInfo(
                 endTime,
                 durationSeconds,
@@ -126,27 +176,31 @@ public class BroadcastServiceImpl implements BroadcastService {
 
         streamLogRepository.save(streamLog);
 
+        // 4. User 방송 종료 처리
+        user.endStream(durationSeconds);
+        userRepository.save(user);
+
+        // 5. BroadcastState 제거
+        String nickname = user.getNickname();
         String redisKey = REDIS_KEY_PREFIX + nickname;
-        // Redis → Map
-        broadcastStateMap.remove(redisKey);
+        redisTemplate.delete(redisKey);
+        stringRedisTemplate.delete(VIEWERS_KEY_PREFIX + nickname);
+
+        log.info("✅ 방송 종료: {} (userId: {}, 방송시간: {}초)", nickname, user.getId(), durationSeconds);
     }
 
     @Override
     @Transactional(readOnly = true)
     public BroadcastInfoResponse getBroadcastInfo(String nickname, Integer currentUserId) {
 
-        Integer broadcasterId = null;
-        try {
-            broadcasterId = Integer.parseInt(nickname.replace("user-", ""));
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("잘못된 닉네임 형식입니다.");
-        }
+        // 닉네임으로 User 조회
+        User user = userRepository.findByNickname(nickname)
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + nickname));
 
-        boolean isOwner = currentUserId != null && currentUserId.equals(broadcasterId);
+        boolean isOwner = currentUserId != null && currentUserId.equals(user.getId().intValue());
 
         String redisKey = REDIS_KEY_PREFIX + nickname;
-        // Redis → Map
-        BroadcastState state = broadcastStateMap.get(redisKey);
+        BroadcastState state = redisTemplate.opsForValue().get(redisKey);
 
         boolean isLive = state != null && "LIVE".equals(state.getStatus());
 
@@ -167,7 +221,8 @@ public class BroadcastServiceImpl implements BroadcastService {
         return BroadcastInfoResponse.builder()
                 .isOwner(isOwner)
                 .isLive(isLive)
-                .canStream(true)
+                .canStream(user.getCanStream()) // User의 실제 canStream 값 사용
+                .appId(appId)
                 .channelName(channelName)
                 .token(token)
                 .uid(uid)
@@ -178,7 +233,7 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .viewerCount(isLive ? state.getViewerCount() : 0)
                 .peakViewers(isLive ? state.getPeakViewers() : 0)
                 .boostRate(isLive ? state.getBoostRate() : null)
-                .totalStreamTime(0L)
+                .totalStreamTime(user.getTotalStreamTimeSeconds())
                 .build();
     }
 
@@ -187,8 +242,8 @@ public class BroadcastServiceImpl implements BroadcastService {
     public BroadcastStatusResponse getBroadcastStatus(String nickname) {
 
         String redisKey = REDIS_KEY_PREFIX + nickname;
-        // Redis → Map
-        BroadcastState state = broadcastStateMap.get(redisKey);
+        BroadcastState state = redisTemplate.opsForValue().get(redisKey);
+        log.info("🔍 Redis 조회: key={}, state={}", redisKey, state != null ? state.getStatus() : "NULL");
 
         boolean isLive = state != null && "LIVE".equals(state.getStatus());
 
@@ -213,8 +268,7 @@ public class BroadcastServiceImpl implements BroadcastService {
     public boolean isUserBroadcasting(Integer userId) {
         String nickname = "user-" + userId;
         String redisKey = REDIS_KEY_PREFIX + nickname;
-        // Redis → Map
-        BroadcastState state = broadcastStateMap.get(redisKey);
+        BroadcastState state = redisTemplate.opsForValue().get(redisKey);
 
         return state != null && "LIVE".equals(state.getStatus());
     }
@@ -222,43 +276,53 @@ public class BroadcastServiceImpl implements BroadcastService {
     // ========== 시청자 관리 ==========
 
     @Override
-    public void viewerJoin(String nickname) {
+    public void viewerJoin(String broadcasterNickname, String viewerNickname) {
 
-        String redisKey = REDIS_KEY_PREFIX + nickname;
-        // Redis → Map
-        BroadcastState state = broadcastStateMap.get(redisKey);
+        String redisKey = REDIS_KEY_PREFIX + broadcasterNickname;
+        BroadcastState state = redisTemplate.opsForValue().get(redisKey);
 
         if (state == null) {
-            log.warn("⚠️ 방송 상태를 찾을 수 없습니다 - nickname: {}", nickname);
+            log.warn("⚠️ 방송 상태를 찾을 수 없습니다 - nickname: {}", broadcasterNickname);
             return;
         }
 
+        // Add viewer to Set for accurate counting
+        String viewersKey = VIEWERS_KEY_PREFIX + broadcasterNickname;
+        stringRedisTemplate.opsForSet().add(viewersKey, viewerNickname);
+
+        Long count = stringRedisTemplate.opsForSet().size(viewersKey);
+        int viewerCount = count != null ? count.intValue() : 0;
+
         state = state.toBuilder()
-                .viewerCount(state.getViewerCount() + 1)
-                .peakViewers(Math.max(state.getPeakViewers(), state.getViewerCount() + 1))
+                .viewerCount(viewerCount)
+                .peakViewers(Math.max(state.getPeakViewers(), viewerCount))
                 .build();
 
-        // Redis → Map
-        broadcastStateMap.put(redisKey, state);
+        redisTemplate.opsForValue().set(redisKey, state);
     }
 
     @Override
-    public void viewerLeave(String nickname) {
+    public void viewerLeave(String broadcasterNickname, String viewerNickname) {
 
-        String redisKey = REDIS_KEY_PREFIX + nickname;
-        // Redis → Map
-        BroadcastState state = broadcastStateMap.get(redisKey);
+        String redisKey = REDIS_KEY_PREFIX + broadcasterNickname;
+        BroadcastState state = redisTemplate.opsForValue().get(redisKey);
 
         if (state == null) {
             return;
         }
 
+        // Remove viewer from Set
+        String viewersKey = VIEWERS_KEY_PREFIX + broadcasterNickname;
+        stringRedisTemplate.opsForSet().remove(viewersKey, viewerNickname);
+
+        Long count = stringRedisTemplate.opsForSet().size(viewersKey);
+        int viewerCount = count != null ? count.intValue() : 0;
+
         state = state.toBuilder()
-                .viewerCount(Math.max(0, state.getViewerCount() - 1))
+                .viewerCount(viewerCount)
                 .build();
 
-        // Redis → Map
-        broadcastStateMap.put(redisKey, state);
+        redisTemplate.opsForValue().set(redisKey, state);
     }
 
     // ========== Agora 토큰 관리 ==========
@@ -305,7 +369,7 @@ public class BroadcastServiceImpl implements BroadcastService {
     @Override
     public void updateHeartbeat(String nickname) {
         String redisKey = REDIS_KEY_PREFIX + nickname;
-        BroadcastState state = broadcastStateMap.get(redisKey);
+        BroadcastState state = redisTemplate.opsForValue().get(redisKey);
 
         if (state == null || !"LIVE".equals(state.getStatus())) {
             log.warn("⚠️ Heartbeat 갱신 실패 - 방송 중이 아님: {}", nickname);
@@ -317,16 +381,37 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .lastHeartbeatTime(System.currentTimeMillis())
                 .build();
 
-        broadcastStateMap.put(redisKey, state);
+        redisTemplate.opsForValue().set(redisKey, state);
     }
 
     @Override
+    @Transactional
     public void cleanupTimedOutBroadcasts() {
         long currentTime = System.currentTimeMillis();
         long timeoutThreshold = 90_000; // 90초 (30초 heartbeat * 3)
 
-        broadcastStateMap.forEach((key, state) -> {
-            if (!"LIVE".equals(state.getStatus())) {
+        // Redis에서 모든 broadcast 키 조회
+        var keys = redisTemplate.keys(REDIS_KEY_PREFIX + "*");
+        if (keys == null) {
+            return;
+        }
+
+        keys.forEach(key -> {
+            BroadcastState state = null;
+            try {
+                state = redisTemplate.opsForValue().get(key);
+            } catch (Exception e) {
+                // Redis 타입 불일치 에러 처리 (WRONGTYPE)
+                log.warn("⚠️ Redis 키 타입 불일치 - 삭제: {} (에러: {})", key, e.getMessage());
+                try {
+                    redisTemplate.delete(key);
+                } catch (Exception deleteEx) {
+                    log.error("❌ 잘못된 Redis 키 삭제 실패: {}", key, deleteEx);
+                }
+                return;
+            }
+
+            if (state == null || !"LIVE".equals(state.getStatus())) {
                 return;
             }
 
@@ -345,6 +430,7 @@ public class BroadcastServiceImpl implements BroadcastService {
                         LocalDateTime endTime = LocalDateTime.now();
                         long durationSeconds = Duration.between(streamLog.getStartTime(), endTime).getSeconds();
 
+                        // StreamLog 업데이트
                         streamLog.updateEndInfo(
                                 endTime,
                                 durationSeconds,
@@ -353,10 +439,19 @@ public class BroadcastServiceImpl implements BroadcastService {
                                 BigDecimal.ZERO);
 
                         streamLogRepository.save(streamLog);
+
+                        // User 방송 종료 처리
+                        User user = streamLog.getUser();
+                        if (user != null) {
+                            user.endStream(durationSeconds);
+                            userRepository.save(user);
+                            log.info("✅ User 방송 시간 업데이트: {} ({}초 추가)", user.getNickname(), durationSeconds);
+                        }
                     }
 
-                    // 메모리에서 제거
-                    broadcastStateMap.remove(key);
+                    // Redis에서 제거
+                    redisTemplate.delete(key);
+                    stringRedisTemplate.delete(VIEWERS_KEY_PREFIX + state.getNickname());
                     log.info("✅ 타임아웃 방송 자동 종료 완료: {}", state.getNickname());
 
                 } catch (Exception e) {
