@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <title>S14P11B203 Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        body {
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+
+        .card {
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .log-box {
+            height: 200px;
+            overflow-y: auto;
+            background: #212529;
+            color: #0f0;
+            font-family: monospace;
+            font-size: 0.8em;
+            padding: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container-fluid">
+        <h1 class="mb-4">🛡️ 관리자 대시보드 (Admin)</h1>
+
+        <!-- 1. Authentication (Admin Login context) -->
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card border-primary">
+                    <div class="card-header bg-primary text-white">👤 관리자 인증</div>
+                    <div class="card-body">
+                        <div class="input-group mb-2">
+                            <input type="text" id="adminToken" class="form-control" placeholder="관리자 토큰 입력...">
+                            <button class="btn btn-primary" onclick="adminLogin()">로그인</button>
+                        </div>
+                        <div class="small text-muted">현재 로그인: <span id="adminNickname" class="fw-bold">-</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Game Control -->
+            <div class="col-md-8">
+                <div class="card border-danger">
+                    <div class="card-header bg-danger text-white">⚙️ 게임 제어</div>
+                    <div class="card-body">
+                        <div class="d-flex gap-2 mb-2">
+                            <button class="btn btn-success" onclick="gameAction('start')">▶ 시작</button>
+                            <button class="btn btn-warning" onclick="gameAction('stop')">⏸ 중지</button>
+                            <button class="btn btn-info" onclick="gameAction('resume')">⏯ 재개</button>
+                        </div>
+                        <div class="input-group" style="max-width: 400px;">
+                            <span class="input-group-text">게임 날짜</span>
+                            <input type="date" id="gameDateInput" class="form-control">
+                            <button class="btn btn-secondary" onclick="setGameDate()">변경</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. User Management (NEW) -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card border-info">
+                    <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">👥 유저 관리 (User Management)</h5>
+                        <button class="btn btn-light btn-sm text-info fw-bold" onclick="loadAllUsers()">🔄 새로고침</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive" style="max-height: 400px;">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-dark sticky-top">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>UUID (Guest)</th>
+                                        <th>닉네임</th>
+                                        <th>총 자산 (Balance)</th>
+                                        <th>초기 자금 대비 (ROI)</th>
+                                        <th>관리</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="userTableBody">
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted">유저 목록을 불러오세요.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. System Logs -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card bg-dark text-white">
+                    <div class="card-header border-secondary">📝 시스템 로그</div>
+                    <div class="log-box" id="adminLogs">
+                        <div>관리자 대시보드 초기화됨...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Balance Edit Modal -->
+    <div class="modal fade" id="balanceModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">잔액 조정</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="targetUserId">
+                    <p>대상 유저: <span id="targetUserNickname" class="fw-bold"></span></p>
+                    <div class="mb-3">
+                        <label>조정 금액 ( +/- 가능)</label>
+                        <input type="number" id="adjustAmount" class="form-control" placeholder="예: 1000000 or -500000">
+                        <small class="text-muted">양수: 지급 / 음수: 차감</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+                    <button type="button" class="btn btn-primary" onclick="submitBalanceUpdate()">적용</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api';
+        let adminToken = null;
+
+        function log(msg) {
+            const box = document.getElementById('adminLogs');
+            const line = document.createElement('div');
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            box.appendChild(line);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        // --- Auth ---
+        async function adminLogin() {
+            const token = document.getElementById('adminToken').value.trim();
+            if (!token) { alert('토큰을 입력하세요'); return; }
+
+            try {
+                // Verify token by fetching me
+                axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+                const res = await axios.get(`${API_BASE}/users/me`);
+
+                adminToken = token;
+                document.getElementById('adminNickname').innerText = res.data.nickname;
+                log(`✅ 관리자 로그인 성공: ${res.data.nickname}`);
+
+                // Auto load initial data
+                loadAllUsers();
+            } catch (e) {
+                log(`❌ 로그인 실패: ${e.message}`);
+                alert('유효하지 않은 토큰입니다.');
+            }
+        }
+
+        // --- Game Control ---
+        async function gameAction(action) {
+            try {
+                await axios.post(`${API_BASE}/game/control/${action}`);
+                log(`✅ 게임 제어 명령 전송: ${action}`);
+            } catch (e) {
+                log(`❌ 게임 제어 실패: ${e.message}`);
+            }
+        }
+
+        async function setGameDate() {
+            const date = document.getElementById('gameDateInput').value;
+            if (!date) return;
+            try {
+                await axios.post(`${API_BASE}/game/control/date?date=${date}`);
+                log(`✅ 게임 날짜 변경: ${date}`);
+            } catch (e) {
+                log(`❌ 날짜 변경 실패: ${e.message}`);
+            }
+        }
+
+        // --- User Management ---
+        async function loadAllUsers() {
+            if (!adminToken) { alert('먼저 로그인하세요'); return; }
+
+            try {
+                const res = await axios.get(`${API_BASE}/users`);
+                const users = res.data;
+                const tbody = document.getElementById('userTableBody');
+                tbody.innerHTML = '';
+
+                users.forEach(u => {
+                    const roiClass = u.roi >= 0 ? 'text-danger' : 'text-primary';
+                    const initial = 10000000;
+                    // Calculate simple ROI if not provided
+                    const roi = u.roi !== undefined ? u.roi : ((u.totalBalance - initial) / initial * 100);
+
+                    const row = `
+                        <tr>
+                            <td>${u.id}</td>
+                            <td><small class="text-muted">${u.guestIdentifier || '-'}</small></td>
+                            <td class="fw-bold">${u.nickname}</td>
+                            <td>${Number(u.totalBalance).toLocaleString()}원</td>
+                            <td class="${roiClass}">${roi.toFixed(2)}%</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" onclick="openBalanceModal(${u.id}, '${u.nickname}')">💰 잔액 조정</button>
+                                <button class="btn btn-sm btn-outline-danger ms-1" onclick="deleteUser(${u.id}, '${u.nickname}')">🗑️ 삭제</button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+                log(`✅ 유저 목록 갱신: ${users.length}명`);
+            } catch (e) {
+                log(`❌ 유저 목록 조회 실패: ${e.response ? e.response.status : e.message}`);
+            }
+        }
+
+        async function deleteUser(id, nickname) {
+            if (!confirm(`정말 유저 '${nickname}' (ID: ${id}) 을 삭제하시겠습니까?\n삭제된 유저는 복구할 수 없습니다.`)) {
+                return;
+            }
+
+            try {
+                await axios.delete(`${API_BASE}/users/${id}`);
+                log(`🗑️ 유저 삭제 완료: ${nickname} (ID:${id})`);
+                loadAllUsers(); // Refresh
+            } catch (e) {
+                log(`❌ 유저 삭제 실패: ${e.message}`);
+                alert('유저 삭제 실패');
+            }
+        }
+
+        function openBalanceModal(id, nickname) {
+            document.getElementById('targetUserId').value = id;
+            document.getElementById('targetUserNickname').innerText = nickname;
+            document.getElementById('adjustAmount').value = '';
+            new bootstrap.Modal(document.getElementById('balanceModal')).show();
+        }
+
+        async function submitBalanceUpdate() {
+            const id = document.getElementById('targetUserId').value;
+            const amount = document.getElementById('adjustAmount').value;
+
+            if (!amount) return;
+
+            try {
+                await axios.post(`${API_BASE}/users/${id}/balance`, null, {
+                    params: { amount: amount }
+                });
+
+                log(`✅ 유저(ID:${id}) 잔액 조정 완료: ${amount}원`);
+                bootstrap.Modal.getInstance(document.getElementById('balanceModal')).hide();
+                loadAllUsers(); // Refresh list
+            } catch (e) {
+                log(`❌ 잔액 조정 실패: ${e.message}`);
+                alert('잔액 조정 실패');
+            }
+        }
+    </script>
+</body>
+
+</html>

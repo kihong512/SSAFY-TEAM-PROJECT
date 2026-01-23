@@ -38,4 +38,24 @@ public class UserController {
             @RequestParam int percentage) {
         return ResponseEntity.ok(userService.adjustROI(userDetails, percentage));
     }
+    @GetMapping
+    @Operation(summary = "[관리자] 전체 유저 조회", description = "모든 유저 목록을 조회합니다.")
+    public ResponseEntity<java.util.List<UserResponse>> getAllUsers() {
+        return ResponseEntity.ok(userService.getAllUsers());
+    }
+
+    @PostMapping("/{userId}/balance")
+    @Operation(summary = "[관리자] 유저 잔액 조정", description = "특정 유저의 잔액을 강제로 변경합니다.")
+    public ResponseEntity<UserResponse> adminUpdateBalance(
+            @PathVariable Long userId,
+            @RequestParam java.math.BigDecimal amount) {
+        return ResponseEntity.ok(userService.adminUpdateBalance(userId, amount));
+    }
+
+    @DeleteMapping("/{userId}")
+    @Operation(summary = "[관리자] 유저 삭제 (추방)", description = "특정 유저를 삭제 처리(Soft Delete)합니다.")
+    public ResponseEntity<Void> deleteUser(@PathVariable Long userId) {
+        userService.deleteUser(userId);
+        return ResponseEntity.noContent().build();
+    }
 }

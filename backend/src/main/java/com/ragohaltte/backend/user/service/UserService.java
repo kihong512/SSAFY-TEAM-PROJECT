@@ -24,6 +24,28 @@ public class UserService {
 
     private static final BigDecimal INITIAL_BALANCE = new BigDecimal("10000000"); // 초기 자금 1천만원
 
+    public java.util.List<UserResponse> getAllUsers() {
+        return userRepository.findAll().stream()
+                .filter(user -> !Boolean.TRUE.equals(user.getIsDeleted())) // Filter out deleted users
+                .map(UserResponse::from)
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Transactional
+    public UserResponse adminUpdateBalance(Long userId, BigDecimal amount) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        user.updateBalance(amount);
+        return UserResponse.from(user);
+    }
+
+    @Transactional
+    public void deleteUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        user.ban(); // Soft delete
+    }
+
     @Transactional
     public UserResponse guestLogin() {
         // 1. Generate new Guest ID
