@@ -30,3 +30,13 @@ cors:
   allowed-origins:
     - http://localhost:8080
     - http://127.0.0.1:8080
+
+# Actuator for Prometheus
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus
+  endpoint:
+    prometheus:
+      enabled: true
