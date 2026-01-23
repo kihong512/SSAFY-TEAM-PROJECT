@@ -61,13 +61,37 @@ public class BroadcastServiceImpl implements BroadcastService {
             throw new IllegalStateException("방송 권한이 없습니다. 관리자에게 문의하세요.");
         }
 
-        // 3. 중복 방송 체크
-        if (user.getIsStreaming()) {
-            throw new IllegalStateException("이미 방송 중입니다. 기존 방송을 종료해주세요.");
+        // 3. 기존 Redis 상태 강제 정리 (안전장치)
+        // DB와 Redis 상태가 불일치할 수 있으므로, 방송 시작 전에 무조건 정리
+        String nickname = user.getNickname();
+        String redisKey = REDIS_KEY_PREFIX + nickname;
+
+        try {
+            BroadcastState existingState = redisTemplate.opsForValue().get(redisKey);
+            if (existingState != null) {
+                log.warn("⚠️ 기존 방송 상태 발견 - 강제 정리: {}", nickname);
+                redisTemplate.delete(redisKey);
+                stringRedisTemplate.delete(VIEWERS_KEY_PREFIX + nickname);
+            }
+        } catch (Exception e) {
+            // Redis 타입 에러 등 - 무조건 삭제
+            log.warn("⚠️ Redis 상태 조회 실패 - 강제 삭제: {} (에러: {})", nickname, e.getMessage());
+            try {
+                redisTemplate.delete(redisKey);
+                stringRedisTemplate.delete(VIEWERS_KEY_PREFIX + nickname);
+            } catch (Exception deleteEx) {
+                log.error("❌ Redis 키 삭제 실패: {}", redisKey, deleteEx);
+            }
         }
 
-        // 4. User 닉네임 사용
-        String nickname = user.getNickname();
+        // 4. User의 isStreaming 플래그도 강제 초기화 (안전장치)
+        if (user.getIsStreaming()) {
+            log.warn("⚠️ User isStreaming 플래그가 true - 강제 초기화: {}", nickname);
+            user.endStream(0L); // 방송 시간 0초로 종료 처리
+            userRepository.save(user);
+        }
+
+        // 5. 채널 정보 생성
 
         String channelName = generateChannelName(nickname);
         int uid = generateUid();
@@ -109,7 +133,7 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .lastHeartbeatTime(System.currentTimeMillis()) // 초기 heartbeat 시간 설정
                 .build();
 
-        String redisKey = REDIS_KEY_PREFIX + nickname;
+        // redisKey는 이미 위에서 선언됨
         redisTemplate.opsForValue().set(redisKey, state);
         log.info("📝 Redis 저장: key={}, nickname={}, status={}", redisKey, nickname, state.getStatus());
 
@@ -373,7 +397,20 @@ public class BroadcastServiceImpl implements BroadcastService {
         }
 
         keys.forEach(key -> {
-            BroadcastState state = redisTemplate.opsForValue().get(key);
+            BroadcastState state = null;
+            try {
+                state = redisTemplate.opsForValue().get(key);
+            } catch (Exception e) {
+                // Redis 타입 불일치 에러 처리 (WRONGTYPE)
+                log.warn("⚠️ Redis 키 타입 불일치 - 삭제: {} (에러: {})", key, e.getMessage());
+                try {
+                    redisTemplate.delete(key);
+                } catch (Exception deleteEx) {
+                    log.error("❌ 잘못된 Redis 키 삭제 실패: {}", key, deleteEx);
+                }
+                return;
+            }
+
             if (state == null || !"LIVE".equals(state.getStatus())) {
                 return;
             }

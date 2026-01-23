@@ -79,8 +79,9 @@ export function StreamingPage() {
                 await broadcastApi.joinViewer(decodedUserId, user.nickname);
                 joined = true;
 
-                // 4. Listen for Remote Users
+                // 4. Listen for Remote Users (for users who join AFTER us)
                 agoraClient.on("user-published", async (user, mediaType) => {
+                    console.log(`user-published event: uid=${user.uid}, mediaType=${mediaType}`);
                     await agoraClient.subscribe(user, mediaType);
                     console.log("Subscribed to remote user:", user.uid);
 
@@ -90,6 +91,7 @@ export function StreamingPage() {
                             // Clear previous content if any (optional)
                             remoteVideoRef.current.innerHTML = "";
                             user.videoTrack?.play(remoteVideoRef.current);
+                            console.log("Playing video from user:", user.uid);
                         }
                     }
                     if (mediaType === "audio") {
@@ -101,6 +103,34 @@ export function StreamingPage() {
                     console.log("Remote user unpublished:", user.uid);
                     // Cleanup if needed
                 });
+
+                // 5. IMPORTANT: Subscribe to users who are ALREADY in the channel
+                // This handles the case where broadcaster joined before viewer
+                const remoteUsers = agoraClient.remoteUsers;
+                console.log(`Found ${remoteUsers.length} remote users already in channel`);
+
+                for (const remoteUser of remoteUsers) {
+                    console.log(`Checking remote user ${remoteUser.uid}:`, {
+                        hasVideo: remoteUser.hasVideo,
+                        hasAudio: remoteUser.hasAudio
+                    });
+
+                    if (remoteUser.hasVideo) {
+                        await agoraClient.subscribe(remoteUser, "video");
+                        console.log("Subscribed to existing user's video:", remoteUser.uid);
+                        if (remoteVideoRef.current) {
+                            remoteVideoRef.current.innerHTML = "";
+                            remoteUser.videoTrack?.play(remoteVideoRef.current);
+                            console.log("Playing video from existing user:", remoteUser.uid);
+                        }
+                    }
+
+                    if (remoteUser.hasAudio) {
+                        await agoraClient.subscribe(remoteUser, "audio");
+                        console.log("Subscribed to existing user's audio:", remoteUser.uid);
+                        remoteUser.audioTrack?.play();
+                    }
+                }
 
             } catch (err: any) {
                 console.error("Failed to join stream as viewer:", err);
@@ -131,49 +161,43 @@ export function StreamingPage() {
             // Set Role: Host
             await agoraClient.setClientRole("host");
 
-            // 1. Start API Call
-            const response = await broadcastApi.startBroadcast({
-                userId: currentNumericUserId,
-                title: `${user.nickname}'s Stream`
-            });
-            console.log("Broadcast credentials received:", response);
-            setStreamLogId(response.streamLogId);
-
-            // 2. Join Agora Channel
-            // Broadcaster MUST use the UID provided by backend to match the token? 
-            // 'response.uid' is typical.
-            // But 'startBroadcast' returns 'StartBroadcastResponse' which has 'uid'.
-            // However, 'appId' is not in 'StartBroadcastResponse'. It is in 'BroadcastInfoResponse'.
-            // Wait, does 'StartBroadcastResponse' have 'channelName' and 'token' but NOT 'appId'?
-            // Usually 'appId' is public/constant for the app, or provided elsewhere. 
-            // In 'broadcastApi.ts', 'BroadcastInfoResponse' has 'appId'. 
-            // I will Assume APP_ID is needed. If backend doesn't send it in 'start', I might need to fetch 'info' first or assume hardcoded.
-            // Let's assume user needs to fetch info? No, 'startBroadcast' should return everything.
-            // Let me check 'broadcastApi.ts' interface again.
-            // 'StartBroadcastResponse': streamLogId, channelName, token, uid. NO APP_ID.
-            // I'll fetch info first to get AppID? Or maybe I assume it's hardcoded or environment variable.
-            // But Viewer gets it from 'getBroadcastInfo'.
-            // I will try to fetch 'getBroadcastInfo' for myself (broadcaster) just to get appId? 
-            // Or assume empty appId works? No.
-            // I will add a check. `agoraClient` needs `appId`.
-
-            // Hack: Fetch my own info to get AppID?
-            const myInfo = await broadcastApi.getBroadcastInfo(user.nickname); // Or current user
-            const appId = myInfo.appId;
-            if (!appId) throw new Error("AppID not found");
-
-            console.log(`Broadcaster Joining: AppID=${appId}, Channel=${response.channelName}, UID=${response.uid}`);
-            await agoraClient.join(appId, response.channelName, response.token, response.uid);
-
-            // 3. Create Audio/Video Tracks (Screen Share)
-            // Note: 'createScreenVideoTrack' returns [videoTrack, audioTrack]
-            // Or configuration object.
-            // We want screen with audio if possible.
+            // 1. Create Audio/Video Tracks (Screen Share) FIRST
+            // This shows the screen share dialog. If user cancels, we throw error BEFORE calling backend.
             const screenTracks = await AgoraRTC.createScreenVideoTrack({
                 encoderConfig: "1080p_1",
                 optimizationMode: "detail",
-                screenSourceType: "screen", // or window
-            }, "auto"); // enableAudio: 'auto'
+                screenSourceType: "screen",
+            }, "auto");
+
+            // User confirmed screen share! Now we can proceed with backend API.
+            let response;
+            let appId;
+            try {
+                // 2. Start API Call (only after screen share is confirmed)
+                response = await broadcastApi.startBroadcast({
+                    userId: currentNumericUserId,
+                    title: `${user.nickname}'s Stream`
+                });
+                console.log("Broadcast credentials received:", response);
+                setStreamLogId(response.streamLogId);
+
+                // 3. Get AppID
+                const myInfo = await broadcastApi.getBroadcastInfo(user.nickname);
+                appId = myInfo.appId;
+                if (!appId) throw new Error("AppID not found");
+
+                // 4. Join Agora Channel
+                console.log(`Broadcaster Joining: AppID=${appId}, Channel=${response.channelName}, UID=${response.uid}`);
+                await agoraClient.join(appId, response.channelName, response.token, response.uid);
+            } catch (apiError) {
+                // If backend/agora fails, close the screen tracks we just created
+                if (Array.isArray(screenTracks)) {
+                    screenTracks.forEach(track => track.close());
+                } else {
+                    screenTracks.close();
+                }
+                throw apiError; // Re-throw to outer catch
+            }
 
             // screenTracks is either track or [track, track]. 
             // It returns `ILocalVideoTrack | [ILocalVideoTrack, ILocalAudioTrack]`
@@ -233,9 +257,22 @@ export function StreamingPage() {
                 broadcastApi.sendHeartbeat(user.nickname).catch(e => console.error("Heartbeat failed", e));
             }, 30000);
 
-        } catch (err) {
+        } catch (err: any) {
             console.error("Error starting broadcast:", err);
-            alert("BROADCAST ERROR (See Console)");
+
+            // If user canceled screen share, don't show error (it's expected)
+            if (err.name === 'NotAllowedError' || err.message?.includes('Permission denied')) {
+                console.log("User canceled screen share");
+                return; // Silent return, no alert
+            }
+
+            // For other errors, show alert and cleanup
+            alert("BROADCAST ERROR: " + (err.message || "See Console"));
+
+            // Cleanup: If we started broadcast on backend but failed later, stop it
+            if (streamLogId) {
+                stopBroadcast(streamLogId);
+            }
         }
     };
 
