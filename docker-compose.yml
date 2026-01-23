@@ -48,7 +48,7 @@ services:
     container_name: mysql-db
     restart: always
     ports:
-      - "127.0.0.1:3306:3306"  # 외부 노출 없이 로컬에서만 접근 가능
+      - "3306:3306"  # 외부 노출 없이 로컬에서만 접근 가능
     environment:
       MYSQL_ROOT_PASSWORD: "stock_B203admin"
       MYSQL_DATABASE: "stock_game_db"
