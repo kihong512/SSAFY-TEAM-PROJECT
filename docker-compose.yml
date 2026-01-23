@@ -7,17 +7,17 @@ services:
     container_name: spring-backend
     ports:
       - "8080:8080"
+    volumes:
+      # 호스트의 시크릿 파일을 컨테이너 내부로 마운트
+      - ./application-secret.yml:/app/application-secret.yml
     environment:
-      # MySQL 설정
-      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/stock_game_db?serverTimezone=Asia/Seoul
-      - SPRING_DATASOURCE_USERNAME=root
-      - SPRING_DATASOURCE_PASSWORD=stock_B203admin
-      # Redis 설정 (호스트와 포트 명시)
-      - SPRING_DATA_REDIS_HOST=redis
-      - SPRING_DATA_REDIS_PORT=6379
+      # 시크릿 파일을 스프링 설정으로 가져오기 (민감 정보 분리)
+      - SPRING_CONFIG_IMPORT=file:/app/application-secret.yml
     depends_on:
       - db
       - redis
+    networks:
+      - app-network
 
   # 2. 프론트엔드 서비스
   frontend:
@@ -25,6 +25,8 @@ services:
     container_name: react-frontend
     ports:
       - "3000:80"
+    networks:
+      - app-network
 
   # 3. 데이터베이스 (MySQL)
   db:
@@ -38,6 +40,8 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+    networks:
+      - app-network
 
   # 4. 캐시 서비스 (Redis)
   redis:
@@ -46,28 +50,40 @@ services:
     restart: always
     ports:
       - "6379:6379"
+    networks:
+      - app-network
 
-  # # 5. 모니터링 시스템 (현재 미구현이므로 주석처리)
-  # prometheus:
-  #   image: prom/prometheus:latest
-  #   container_name: prometheus
-  #   volumes:
-  #     - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
-  #   ports:
-  #     - "9090:9090"
-  #   depends_on:
-  #     - backend
+  # 5. 모니터링 시스템
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - app-network
+    depends_on:
+      - backend
 
-  # grafana:
-  #   image: grafana/grafana:latest
-  #   container_name: grafana
-  #   ports:
-  #     - "3001:3000"
-  #   environment:
-  #     - GF_SECURITY_ADMIN_PASSWORD=admin
-  #   depends_on:
-  #     - prometheus
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    networks:
+      - app-network
+    volumes:
+      - ./monitoring/grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
 
-# 데이터 보존을 위한 볼륨 정의
+# 데이터 보존 및 네트워크 정의
 volumes:
   mysql_data:
+
+networks:
+  app-network:
+    driver: bridge

@@ -30,5 +30,9 @@ deploy-job:
         sudo nginx -t &&
         sudo systemctl restart nginx
       "
-  only:
-    - master
+  rules:
+    # 오직 현재 작업 중인 브랜치 이름이 'master'일 때만 실행
+    - if: $CI_COMMIT_BRANCH == "master"
+      when: always
+    # 그 외 모든 경우(MR, develop 브랜치 등)는 무시
+    - when: never
