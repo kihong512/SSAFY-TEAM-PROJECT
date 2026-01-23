@@ -118,4 +118,12 @@ public class LotteryRound extends BaseTimeEntity {
     public boolean isFinished() {
         return this.winnerTicketId != null;
     }
+
+    /**
+     * [Self-Repair] 시퀀스 강제 동기화
+     */
+    public void updateSequence(int actualCount) {
+        this.currentSequence = actualCount;
+        this.prizeAmount = this.totalPool.multiply(PRIZE_RATE); // 상금 재계산
+    }
 }

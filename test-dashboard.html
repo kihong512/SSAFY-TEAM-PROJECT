@@ -389,6 +389,130 @@
                 </div>
             </div>
         </div>
+
+        <!-- 7. Lottery Zone -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0">🎰 추첨 (Lottery) - 100장 판매 시 자동 추첨</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <!-- Ticket Purchase -->
+                            <div class="col-md-6">
+                                <div class="card border-primary">
+                                    <div class="card-header bg-primary text-white">
+                                        <strong>🎫 티켓 구매</strong>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="alert alert-info">
+                                            <h6 class="alert-heading">현재 추첨 현황</h6>
+                                            <div class="row text-center mt-3">
+                                                <div class="col-4">
+                                                    <small class="text-muted">총 티켓</small><br>
+                                                    <strong id="totalTickets" class="text-primary fs-4">100</strong>
+                                                </div>
+                                                <div class="col-4">
+                                                    <small class="text-muted">판매됨</small><br>
+                                                    <strong id="soldTickets" class="text-warning fs-4">0</strong>
+                                                </div>
+                                                <div class="col-4">
+                                                    <small class="text-muted">남은 티켓</small><br>
+                                                    <strong id="availableTickets" class="text-success fs-4">100</strong>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label">구매 수량</label>
+                                            <div class="input-group input-group-lg">
+                                                <input type="number" id="ticketQuantity" class="form-control"
+                                                    placeholder="구매할 티켓 수" min="1" max="100" value="1">
+                                                <span class="input-group-text">장</span>
+                                            </div>
+                                            <small class="text-muted">최대 <span id="maxTicketsToBuy">100</span>장까지 구매
+                                                가능</small>
+                                        </div>
+
+                                        <div class="d-grid gap-2">
+                                            <button class="btn btn-success btn-lg" onclick="buyTickets()">
+                                                <strong>💳 티켓 구매하기</strong>
+                                            </button>
+                                            <button class="btn btn-outline-primary" onclick="checkMyTickets()">
+                                                내 티켓 확인
+                                            </button>
+                                        </div>
+
+                                        <div class="mt-3 p-2 bg-light rounded">
+                                            <small class="text-muted">
+                                                <strong>💡 안내:</strong><br>
+                                                • 100장 판매 완료 시 자동 추첨<br>
+                                                • 티켓을 많이 살수록 당첨 확률 UP<br>
+                                                • 로그인 필수
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Winners & Results -->
+                            <div class="col-md-6">
+                                <div class="card border-success">
+                                    <div class="card-header bg-success text-white">
+                                        <strong>🏆 당첨자 & 결과</strong>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="winnersDisplay">
+                                            <h6 class="border-bottom pb-2">최근 당첨자</h6>
+                                            <div id="winnersList" class="list-group"
+                                                style="max-height: 400px; overflow-y: auto;">
+                                                <div class="text-center text-muted py-3">
+                                                    <small>당첨자 정보가 없습니다</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Participants List -->
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="card">
+                                    <div class="card-header bg-info text-white">
+                                        <strong>👥 티켓 구매 현황</strong>
+                                    </div>
+                                    <div class="card-body p-0">
+                                        <div style="max-height: 300px; overflow-y: auto;">
+                                            <table class="table table-striped table-hover mb-0">
+                                                <thead class="table-dark sticky-top">
+                                                    <tr>
+                                                        <th>#</th>
+                                                        <th>닉네임</th>
+                                                        <th>User ID</th>
+                                                        <th>티켓 수</th>
+                                                        <th>ROI (%)</th>
+                                                        <th>구매 시간</th>
+                                                        <th>당첨 여부</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="participantsTableBody">
+                                                    <tr>
+                                                        <td colspan="7" class="text-center text-muted">참가자가 없습니다</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -424,6 +548,39 @@
             console.log(msg);
         }
 
+        // WebSocket 추첨 업데이트 핸들러
+        function handleLotteryUpdate(data) {
+            switch (data.type) {
+                case 'TICKET_PURCHASED':
+                    // 티켓 정보 실시간 업데이트
+                    document.getElementById('soldTickets').textContent = data.soldTickets;
+                    document.getElementById('availableTickets').textContent = data.availableTickets;
+                    document.getElementById('maxTicketsToBuy').textContent = data.availableTickets;
+
+                    // 참가자 목록 새로고침
+                    loadParticipants();
+
+                    log(`🎫 실시간 업데이트: ${data.soldTickets}/${data.totalTickets}장 판매`);
+                    break;
+
+                case 'DRAWING_COMPLETED':
+                    // 추첨 완료 알림
+                    alert(`🎉 ${data.roundNumber}회차 추첨 완료!\n\n당첨자: ${data.winnerNickname}\n당첨 번호: ${data.winningTicketNumber}\n상금: ${data.prizeAmount.toLocaleString()}원`);
+
+                    // UI 업데이트
+                    loadWinners();
+                    loadParticipants();
+
+                    // 티켓 정보 초기화 (새 라운드)
+                    document.getElementById('soldTickets').textContent = '0';
+                    document.getElementById('availableTickets').textContent = '100';
+                    document.getElementById('maxTicketsToBuy').textContent = '100';
+
+                    log(`🎯 추첨 완료: ${data.winnerNickname} 당첨!`);
+                    break;
+            }
+        }
+
         // --- Authentication ---
         async function guestLogin() {
             try {
@@ -444,6 +601,7 @@
                 fetchGameStatus();
                 refreshRankings();
                 fetchHoldings();
+                refreshActiveLottery(); // 복권 정보 갱신 추가
 
                 // 방송 상태 확인
                 await checkBroadcastStatus(data.nickname);
@@ -512,6 +670,7 @@
                 fetchGameStatus();
                 refreshRankings();
                 fetchHoldings();
+                refreshActiveLottery(); // 복권 정보 갱신 추가
 
                 // 방송 상태 확인
                 await checkBroadcastStatus(data.nickname);
@@ -560,7 +719,11 @@
         }
 
         // --- WebSocket ---
+        let reconnectTimeout = null;
         function connectWs() {
+            // 연결 상태 체크 (중복 연결 방지)
+            if (stompClient && stompClient.connected) return;
+
             const socket = new SockJS('http://localhost:8080/ws/ragohaltte');
             stompClient = Stomp.over(socket);
             stompClient.debug = null; // 로그 최소화
@@ -586,6 +749,14 @@
                     log(`📰 뉴스 수신: ${message.body}`);
                 });
 
+                // Subscribe to Lottery Updates (실시간 추첨 업데이트)
+                stompClient.subscribe('/topic/lottery/updates', function (message) {
+                    const data = JSON.parse(message.body);
+                    handleLotteryUpdate(data);
+                });
+
+                log('✅ 추첨 실시간 업데이트 구독 시작');
+
                 // Subscribe to Rankings
                 stompClient.subscribe('/topic/rankings', function (message) {
                     const rankings = JSON.parse(message.body);
@@ -593,8 +764,16 @@
                 });
 
             }, function (error) {
-                log(`❌ 웹소켓 에러: ${error}`);
-                document.getElementById('wsStatus').innerText = '에러 🔴';
+                log(`❌ 웹소켓 에러(연결 끊김): ${error}`);
+                document.getElementById('wsStatus').innerText = '재연결 대기 🔴';
+                document.getElementById('wsStatus').classList.remove('text-success');
+                document.getElementById('wsStatus').classList.add('text-danger');
+
+                // 3초 후 재연결
+                setTimeout(() => {
+                    log('🔄 웹소켓 재연결 시도...');
+                    connectWs();
+                }, 3000);
             });
         }
 
@@ -1079,7 +1258,9 @@
                 log(`✅ Agora 채널 입장 성공 (시청자)`);
 
                 // 6. 시청자 입장 API 호출
-                await axios.post(`${API_BASE}/broadcast/${nickname}/viewer/join`);
+                await axios.post(`${API_BASE}/broadcast/${nickname}/viewer/join`, {}, {
+                    params: { viewerNickname: currentUser.nickname }
+                });
 
                 // 7. UI 업데이트
                 isWatching = true;
@@ -1181,7 +1362,9 @@
                     log(`🛑 시청 종료 요청`);
 
                     // 시청자 퇴장 API 호출
-                    await axios.post(`${API_BASE}/broadcast/${currentBroadcaster}/viewer/leave`);
+                    await axios.post(`${API_BASE}/broadcast/${currentBroadcaster}/viewer/leave`, {}, {
+                        params: { viewerNickname: currentUser.nickname }
+                    });
 
                     isWatching = false;
                     log(`✅ 시청 종료 완료`);
@@ -1233,6 +1416,599 @@
             } catch (e) {
                 log(`❌ 보유 주식 조회 실패`);
             }
+        }
+
+        // --- Lottery Functions ---
+
+        // Lottery ticket refresh interval
+        let lotteryTicketInterval = null;
+
+        // Admin: Create Lottery
+        async function createLottery() {
+            const title = document.getElementById('lotteryTitle').value.trim();
+            const winnerCount = parseInt(document.getElementById('lotteryWinnerCount').value);
+            const prize = document.getElementById('lotteryPrize').value.trim();
+            const minRoi = parseFloat(document.getElementById('lotteryMinRoi').value);
+
+            if (!title || !winnerCount || !prize) {
+                alert('모든 필드를 입력해주세요.');
+                return;
+            }
+
+            try {
+                const res = await axios.post(`${API_BASE}/lottery/create`, {
+                    title: title,
+                    winnerCount: winnerCount,
+                    prize: prize,
+                    minRoi: minRoi || 0,
+                    totalTickets: 100  // 기본값 100장, 필요시 UI에서 입력받을 수 있음
+                });
+
+                log(`✅ 추첨 생성 성공: ID=${res.data.id}, 제목=${res.data.title}`);
+                document.getElementById('currentLotteryId').value = res.data.id;
+                document.getElementById('buyLotteryId').value = res.data.id;
+                document.getElementById('viewLotteryId').value = res.data.id;
+
+                // Clear form
+                document.getElementById('lotteryTitle').value = '';
+                document.getElementById('lotteryWinnerCount').value = '';
+                document.getElementById('lotteryPrize').value = '';
+                document.getElementById('lotteryMinRoi').value = '';
+
+                refreshActiveLottery();
+                alert(`추첨이 생성되었습니다! ID: ${res.data.id}`);
+            } catch (e) {
+                log(`❌ 추첨 생성 실패: ${e.response ? e.response.data : e.message}`);
+                alert('추첨 생성에 실패했습니다.');
+            }
+        }
+
+        // Admin: Start Lottery
+        async function startLottery() {
+            const lotteryId = document.getElementById('currentLotteryId').value;
+            if (!lotteryId) {
+                alert('추첨 ID를 입력해주세요.');
+                return;
+            }
+
+            try {
+                await axios.post(`${API_BASE}/lottery/${lotteryId}/start`);
+                log(`✅ 추첨 시작: ID=${lotteryId}`);
+                document.getElementById('lotteryStatus').textContent = '진행 중';
+                document.getElementById('lotteryStatus').className = 'badge bg-success';
+                refreshActiveLottery();
+                startTicketRefresh(lotteryId);  // 실시간 티켓 정보 갱신 시작
+                alert('추첨이 시작되었습니다!');
+            } catch (e) {
+                log(`❌ 추첨 시작 실패: ${e.response ? e.response.data : e.message}`);
+                alert('추첨 시작에 실패했습니다.');
+            }
+        }
+
+        // Admin: Draw Winners
+        async function drawLottery() {
+            const lotteryId = document.getElementById('currentLotteryId').value;
+            if (!lotteryId) {
+                alert('추첨 ID를 입력해주세요.');
+                return;
+            }
+
+            if (!confirm('당첨자를 추첨하시겠습니까?')) {
+                return;
+            }
+
+            try {
+                const res = await axios.post(`${API_BASE}/lottery/${lotteryId}/draw`);
+                log(`✅ 당첨자 추첨 완료: ${res.data.winners.length}명`);
+
+                document.getElementById('lotteryStatus').textContent = '추첨 완료';
+                document.getElementById('lotteryStatus').className = 'badge bg-warning';
+
+                // Display winners
+                displayWinners(res.data.winners);
+                loadParticipants(lotteryId);
+                stopTicketRefresh();  // 티켓 정보 갱신 중지
+
+                alert(`당첨자 ${res.data.winners.length}명이 선정되었습니다!`);
+            } catch (e) {
+                log(`❌ 당첨자 추첨 실패: ${e.response ? e.response.data : e.message}`);
+                alert('당첨자 추첨에 실패했습니다.');
+            }
+        }
+
+        // Admin: End Lottery
+        async function endLottery() {
+            const lotteryId = document.getElementById('currentLotteryId').value;
+            if (!lotteryId) {
+                alert('추첨 ID를 입력해주세요.');
+                return;
+            }
+
+            if (!confirm('추첨을 종료하시겠습니까?')) {
+                return;
+            }
+
+            try {
+                await axios.post(`${API_BASE}/lottery/${lotteryId}/end`);
+                log(`✅ 추첨 종료: ID=${lotteryId}`);
+                document.getElementById('lotteryStatus').textContent = '종료됨';
+                document.getElementById('lotteryStatus').className = 'badge bg-danger';
+                stopTicketRefresh();  // 티켓 정보 갱신 중지
+                alert('추첨이 종료되었습니다.');
+            } catch (e) {
+                log(`❌ 추첨 종료 실패: ${e.response ? e.response.data : e.message}`);
+                alert('추첨 종료에 실패했습니다.');
+            }
+        }
+
+        // Admin: Get Lottery Status
+        async function getLotteryStatus() {
+            const lotteryId = document.getElementById('currentLotteryId').value;
+            if (!lotteryId) {
+                alert('추첨 ID를 입력해주세요.');
+                return;
+            }
+
+            try {
+                const res = await axios.get(`${API_BASE}/lottery/${lotteryId}/status`);
+                const status = res.data;
+
+                log(`📊 추첨 상태: ${JSON.stringify(status)}`);
+
+                // Update status badge
+                const statusMap = {
+                    'CREATED': { text: '생성됨', class: 'bg-secondary' },
+                    'ACTIVE': { text: '진행 중', class: 'bg-success' },
+                    'DRAWN': { text: '추첨 완료', class: 'bg-warning' },
+                    'ENDED': { text: '종료됨', class: 'bg-danger' }
+                };
+
+                const statusInfo = statusMap[status.status] || { text: status.status, class: 'bg-secondary' };
+                document.getElementById('lotteryStatus').textContent = statusInfo.text;
+                document.getElementById('lotteryStatus').className = `badge ${statusInfo.class}`;
+
+                // Update active lottery info
+                updateActiveLotteryInfo(status);
+
+                // Load participants
+                loadParticipants(lotteryId);
+
+                alert(`상태: ${statusInfo.text}\n총 티켓: ${status.totalTickets}장\n판매: ${status.soldTickets}장\n남은 티켓: ${status.availableTickets}장`);
+            } catch (e) {
+                log(`❌ 추첨 상태 조회 실패: ${e.response ? e.response.data : e.message}`);
+                alert('추첨 상태 조회에 실패했습니다.');
+            }
+        }
+
+        // User: Buy Tickets (티켓 구매)
+        async function buyTickets() {
+            if (!currentUser) {
+                alert('먼저 로그인해주세요.');
+                return;
+            }
+
+            const quantity = parseInt(document.getElementById('ticketQuantity').value);
+
+            if (!quantity || quantity < 1) {
+                alert('구매 수량을 입력해주세요.');
+                return;
+            }
+
+            try {
+                log(`🎫 티켓 구매 요청: ${quantity}장`);
+
+                const res = await axios.post(`${API_BASE}/lottery/buy-tickets`, {
+                    ticketCount: quantity
+                }, {
+                    headers: { 'Authorization': `Bearer ${userToken}` }
+                });
+
+                log(`✅ 티켓 구매 성공: ${res.data.ticketCount}장`);
+
+                // Refresh ticket info and participants
+                await refreshActiveLottery();
+                loadParticipants();
+
+                alert(`${res.data.ticketCount}장 구매 완료!`);
+
+                // Reset quantity input
+                document.getElementById('ticketQuantity').value = '1';
+
+            } catch (e) {
+                const errorData = e.response?.data;
+                const errorCode = errorData?.error;
+
+                if (errorCode === 'SOLD_OUT') {
+                    log(`❌ 티켓 매진`);
+                    alert('죄송합니다. 티켓이 모두 매진되었습니다.');
+                } else if (errorCode === 'INSUFFICIENT_TICKETS') {
+                    const available = errorData.availableTickets || 0;
+                    log(`❌ 티켓 부족: 남은 티켓 ${available}장`);
+                    alert(`남은 티켓보다 많이 구매할 수 없습니다.\n현재 남은 티켓: ${available}장`);
+
+                    // Update max tickets
+                    document.getElementById('maxTicketsToBuy').textContent = available;
+                    document.getElementById('ticketQuantity').max = available;
+
+                    // Refresh ticket info
+                    await refreshActiveLottery();
+                } else if (errorCode === 'ROI_NOT_MET') {
+                    log(`❌ ROI 조건 미달`);
+                    alert(`ROI 조건을 충족하지 못했습니다.\n필요 ROI: ${errorData.requiredRoi}%\n현재 ROI: ${errorData.currentRoi}%`);
+                } else {
+                    const errorMsg = errorData?.message || e.message;
+                    log(`❌ 티켓 구매 실패: ${errorMsg}`);
+                    alert(`티켓 구매 실패: ${errorMsg}`);
+                }
+            }
+        }
+
+        // User: Check My Tickets (내 티켓 확인)
+        async function checkMyTickets() {
+            if (!currentUser) {
+                alert('먼저 로그인해주세요.');
+                return;
+            }
+
+            try {
+                const res = await axios.get(`${API_BASE}/lottery/my-tickets`, {
+                    headers: { 'Authorization': `Bearer ${userToken}` }
+                });
+                const data = res.data;
+
+                if (data.myTicketCount > 0) {
+                    alert(`현재 라운드 보유 티켓: ${data.myTicketCount}장\n라운드: ${data.currentRoundNumber}회차`);
+                    log(`✅ 티켓 확인: ${data.myTicketCount}장 보유`);
+                } else {
+                    alert('현재 라운드에서 구매한 티켓이 없습니다.');
+                    log(`ℹ️ 티켓 미보유`);
+                }
+            } catch (e) {
+                log(`❌ 티켓 확인 실패: ${e.response ? e.response.data : e.message}`);
+                alert('티켓 확인에 실패했습니다.');
+            }
+        }
+
+        // User: Get My Lottery Wins (마이페이지용 - 내 당첨 내역)
+        async function getMyLotteryWins() {
+            if (!currentUser) {
+                alert('먼저 로그인해주세요.');
+                return;
+            }
+
+            try {
+                const res = await axios.get(`${API_BASE}/lottery/my-wins`);
+                const wins = res.data;
+
+                if (wins.length === 0) {
+                    alert('당첨 내역이 없습니다.');
+                    log(`ℹ️ 당첨 내역 없음`);
+                    return;
+                }
+
+                let message = `🏆 당첨 내역 (총 ${wins.length}회)\n\n`;
+                wins.forEach((win, index) => {
+                    message += `${index + 1}. ${win.title}\n`;
+                    message += `   상품: ${win.prize}\n`;
+                    message += `   당첨일: ${new Date(win.wonAt).toLocaleDateString()}\n`;
+                    message += `   순위: ${win.rank}등\n\n`;
+                });
+
+                alert(message);
+                log(`✅ 당첨 내역 조회: ${wins.length}회`);
+            } catch (e) {
+                log(`❌ 당첨 내역 조회 실패: ${e.response ? e.response.data : e.message}`);
+                alert('당첨 내역 조회에 실패했습니다.');
+            }
+        }
+
+        // User: Get My Lottery Participations (마이페이지용 - 내 참가 내역)
+        async function getMyLotteryParticipations() {
+            if (!currentUser) {
+                alert('먼저 로그인해주세요.');
+                return;
+            }
+
+            try {
+                const res = await axios.get(`${API_BASE}/lottery/my-participations`);
+                const participations = res.data;
+
+                if (participations.length === 0) {
+                    alert('참가 내역이 없습니다.');
+                    log(`ℹ️ 참가 내역 없음`);
+                    return;
+                }
+
+                let message = `🎫 참가 내역 (총 ${participations.length}회)\n\n`;
+                participations.forEach((p, index) => {
+                    message += `${index + 1}. ${p.title}\n`;
+                    message += `   티켓 수: ${p.ticketCount}장\n`;
+                    message += `   참가일: ${new Date(p.participatedAt).toLocaleDateString()}\n`;
+                    message += `   결과: ${p.isWinner ? '🎉 당첨' : p.status === 'ENDED' ? '미당첨' : '진행 중'}\n\n`;
+                });
+
+                alert(message);
+                log(`✅ 참가 내역 조회: ${participations.length}회`);
+            } catch (e) {
+                log(`❌ 참가 내역 조회 실패: ${e.response ? e.response.data : e.message}`);
+                alert('참가 내역 조회에 실패했습니다.');
+            }
+        }
+
+        // Refresh Active Lottery Info
+        async function refreshActiveLottery() {
+            try {
+                log('🔄 [Frontend Debug] Fetching lottery info...');
+                const res = await axios.get(`${API_BASE}/lottery/current`);
+                log(`📥 [Frontend Debug] Raw Response: ${JSON.stringify(res.data)}`);
+
+                if (res.data && res.data.roundNumber) {
+                    updateActiveLotteryInfo(res.data);
+
+                    // ID 값 설정 (roundNumber 사용)
+                    // Note: buyLotteryId 같은 요소가 있다면 여기서 설정
+
+                    // Load participants (explicit call)
+                    log(`🔄 [Frontend] Calling loadParticipants for round ${res.data.roundNumber}`);
+                    loadParticipants(res.data.roundNumber);
+
+                    log(`✅ 활성 추첨 정보 갱신: ${res.data.roundNumber}회차`);
+                } else {
+                    // No active lottery
+                    const safeUpdate = (id, value) => {
+                        const el = document.getElementById(id);
+                        if (el) el.textContent = value;
+                    };
+
+                    safeUpdate('activeLotteryTitle', '활성 추첨 없음');
+                    safeUpdate('activeLotteryPrize', '-');
+                    safeUpdate('activeLotteryWinners', '-');
+                    safeUpdate('activeLotteryMinRoi', '-');
+                    safeUpdate('totalTickets', '-');
+                    safeUpdate('soldTickets', '-');
+                    safeUpdate('availableTickets', '-');
+                    safeUpdate('maxTicketsToBuy', '-');
+                    log(`ℹ️ 현재 활성 추첨이 없습니다.`);
+                }
+            } catch (e) {
+                log(`❌ 활성 추첨 조회 실패: ${e.response ? e.response.data : e.message}`);
+            }
+        }
+
+        // Update Active Lottery Info Display
+        function updateActiveLotteryInfo(lottery) {
+            // [Safe Update] 요소가 존재할 때만 업데이트하도록 변경 (오류 방지)
+            const safeUpdate = (id, value) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = value;
+            };
+
+            safeUpdate('activeLotteryTitle', `${lottery.roundNumber}회차 복권` || '-');
+            safeUpdate('activeLotteryPrize', lottery.prizeAmount ? lottery.prizeAmount.toLocaleString() + '원' : '0원');
+            safeUpdate('activeLotteryWinners', '추첨 전');
+            safeUpdate('activeLotteryMinRoi', '50%');
+
+            // Update ticket info
+            const totalTickets = lottery.totalTickets || 0;
+            const soldTickets = lottery.soldTickets || 0;
+            const availableTickets = lottery.ticketsRemaining || (totalTickets - soldTickets);
+
+            // 중요: 티켓 정보는 반드시 업데이트되어야 함 (사용자가 주로 보는 정보)
+            safeUpdate('totalTickets', totalTickets);
+            safeUpdate('soldTickets', soldTickets);
+            safeUpdate('availableTickets', availableTickets);
+            safeUpdate('maxTicketsToBuy', availableTickets);
+
+            const qtyInput = document.getElementById('ticketQuantity');
+            if (qtyInput) qtyInput.max = availableTickets;
+        }
+
+        // Refresh Ticket Info (실시간 티켓 정보 갱신)
+        async function refreshTicketInfo() {
+            try {
+                // Use current active lottery endpoint
+                const res = await axios.get(`${API_BASE}/lottery/current`);
+                const data = res.data;
+
+                if (data && data.roundNumber) {
+                    const totalTickets = data.totalTickets || 0;
+                    const soldTickets = data.soldTickets || 0;
+                    const availableTickets = data.ticketsRemaining || (totalTickets - soldTickets);
+
+                    document.getElementById('totalTickets').textContent = totalTickets;
+                    document.getElementById('soldTickets').textContent = soldTickets;
+                    document.getElementById('availableTickets').textContent = availableTickets;
+                    document.getElementById('maxTicketsToBuy').textContent = availableTickets;
+                    document.getElementById('ticketQuantity').max = availableTickets;
+                }
+            } catch (e) {
+                // Silent fail for refresh
+                console.error('티켓 정보 갱신 실패:', e);
+            }
+        }
+
+        // Start Ticket Refresh Interval (1초마다 갱신)
+        function startTicketRefresh(lotteryId) {
+            stopTicketRefresh();  // 기존 interval 정리
+
+            lotteryTicketInterval = setInterval(() => {
+                refreshTicketInfo(lotteryId);
+            }, 1000);  // 1초마다 갱신
+
+            log(`🔄 실시간 티켓 정보 갱신 시작 (1초 간격)`);
+        }
+
+        // Stop Ticket Refresh Interval
+        function stopTicketRefresh() {
+            if (lotteryTicketInterval) {
+                clearInterval(lotteryTicketInterval);
+                lotteryTicketInterval = null;
+                log(`⏹️ 실시간 티켓 정보 갱신 중지`);
+            }
+        }
+
+        // View Lottery Winners
+        async function viewLotteryWinners() {
+            const lotteryId = document.getElementById('viewLotteryId').value;
+            if (!lotteryId) {
+                alert('추첨 ID를 입력해주세요.');
+                return;
+            }
+
+            try {
+                const res = await axios.get(`${API_BASE}/lottery/${lotteryId}/winners`);
+                displayWinners(res.data);
+                log(`✅ 당첨자 조회 성공: ${res.data.length}명`);
+            } catch (e) {
+                log(`❌ 당첨자 조회 실패: ${e.response ? e.response.data : e.message}`);
+                alert('당첨자 조회에 실패했습니다.');
+            }
+        }
+
+        // Load Winners (for WebSocket handler)
+        async function loadWinners() {
+            try {
+                const res = await axios.get(`${API_BASE}/lottery/winners?limit=10`);
+                const winners = res.data.winners;
+                displayWinners(winners);
+                log(`✅ 당첨자 목록 로드: ${winners.length}명`);
+            } catch (e) {
+                log(`❌ 당첨자 목록 로드 실패: ${e.response ? e.response.data : e.message}`);
+            }
+        }
+
+        // Display Winners
+        function displayWinners(winners) {
+            const container = document.getElementById('winnersList');
+
+            if (!winners || winners.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted py-3"><small>당첨자가 없습니다</small></div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            winners.forEach((winner, index) => {
+                const item = document.createElement('div');
+                item.className = 'list-group-item list-group-item-action';
+                item.innerHTML = `
+                    <div class="d-flex w-100 justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">🏆 ${index + 1}등: ${winner.nickname || winner.userName}</h6>
+                            <small class="text-muted">User ID: ${winner.userId}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-success">당첨</span><br>
+                            <small class="text-muted">ROI: ${winner.roi || '-'}%</small>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // Load Participants
+        async function loadParticipants(lotteryId) {
+            console.log("🔥 [Frontend] loadParticipants function started!"); // FORCE LOG
+
+            // Note: 현재 백엔드는 활성 라운드 참가자만 조회 가능하므로 ID 파라미터는 URL에 사용하지 않음
+            try {
+                log('🔄 [Frontend Debug] Fetching participants...');
+                const res = await axios.get(`${API_BASE}/lottery/participants`);
+                log(`📥 [Frontend Debug] Participants Response: ${JSON.stringify(res.data)}`);
+
+                // Response DTO 구조: { currentRoundNumber, totalParticipants, participants: [...] }
+                const list = res.data.participants;
+                const totalCount = res.data.totalParticipants;
+
+                const tbody = document.getElementById('participantsTableBody');
+
+                if (!list || list.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">참가자가 없습니다</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = '';
+                list.forEach((p, index) => {
+                    const row = document.createElement('tr');
+                    const winnerBadge = p.isWinner ? '<span class="badge bg-warning">🎉 당첨</span>' : '<span class="badge bg-secondary">-</span>';
+                    const ticketCount = p.ticketCount || 1;  // 티켓 수
+
+                    row.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td><strong>${p.nickname || p.userName}</strong></td>
+                        <td>${p.userId}</td>
+                        <td><span class="badge bg-info">${ticketCount}장</span></td>
+                        <td>${p.roi ? p.roi.toFixed(2) : '-'}%</td>
+                        <td><small>${p.participatedAt ? new Date(p.participatedAt).toLocaleString() : '-'}</small></td>
+                        <td>${winnerBadge}</td>
+                    `;
+
+                    tbody.appendChild(row);
+                });
+
+                log(`✅ 참가자 목록 로드: ${participants.length}명`);
+            } catch (e) {
+                log(`❌ 참가자 목록 로드 실패: ${e.response ? e.response.data : e.message}`);
+            }
+        }
+
+        // Load Lottery History
+        async function loadLotteryHistory() {
+            try {
+                const res = await axios.get(`${API_BASE}/lottery/history`);
+                const history = res.data;
+
+                const container = document.getElementById('lotteryHistory');
+
+                if (!history || history.length === 0) {
+                    container.innerHTML = '<div class="text-center text-muted py-2"><small>추첨 내역이 없습니다</small></div>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                history.forEach(lottery => {
+                    const item = document.createElement('div');
+                    item.className = 'card mb-2';
+
+                    const statusBadge = lottery.status === 'ENDED' ? 'bg-danger' :
+                        lottery.status === 'DRAWN' ? 'bg-warning' :
+                            lottery.status === 'ACTIVE' ? 'bg-success' : 'bg-secondary';
+
+                    item.innerHTML = `
+                        <div class="card-body p-2">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">${lottery.title}</h6>
+                                    <small class="text-muted">ID: ${lottery.id} | 참가자: ${lottery.participantCount || 0}명</small>
+                                </div>
+                                <span class="badge ${statusBadge}">${lottery.status}</span>
+                            </div>
+                            <div class="mt-1">
+                                <small>상품: ${lottery.prize}</small><br>
+                                <small>당첨자 수: ${lottery.winnerCount}명</small>
+                            </div>
+                            <div class="mt-2">
+                                <button class="btn btn-sm btn-outline-primary" onclick="viewLotteryDetails(${lottery.id})">상세보기</button>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(item);
+                });
+
+                log(`✅ 추첨 히스토리 로드: ${history.length}개`);
+            } catch (e) {
+                log(`❌ 추첨 히스토리 로드 실패: ${e.response ? e.response.data : e.message}`);
+            }
+        }
+
+        // View Lottery Details
+        async function viewLotteryDetails(lotteryId) {
+            document.getElementById('viewLotteryId').value = lotteryId;
+            document.getElementById('currentLotteryId').value = lotteryId;
+            document.getElementById('participateLotteryId').value = lotteryId;
+
+            await getLotteryStatus();
+            await viewLotteryWinners();
         }
 
         // Init
