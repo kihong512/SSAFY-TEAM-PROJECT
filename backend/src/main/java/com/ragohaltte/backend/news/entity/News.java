@@ -33,7 +33,7 @@ public class News {
     @Column(nullable = false, length = 5000)
     private String title;
 
-    @Column(precision = 5, scale = 4)
+    @Column(precision = 7, scale = 4)
     private BigDecimal fluctuationRate;
 
     private LocalDate marketDate;

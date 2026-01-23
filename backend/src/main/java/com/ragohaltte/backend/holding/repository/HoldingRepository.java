@@ -1,0 +1,21 @@
+package com.ragohaltte.backend.holding.repository;
+
+import com.ragohaltte.backend.holding.entity.Holding;
+import com.ragohaltte.backend.holding.entity.HoldingId;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface HoldingRepository extends JpaRepository<Holding, HoldingId> {
+    
+    // Find specific holding
+    Optional<Holding> findByUserIdAndAssetId(Long userId, Long assetId);
+
+    // Find all holdings of a user
+    List<Holding> findAllByUserId(Long userId);
+
+    Optional<Holding> findByUserAndAsset(com.ragohaltte.backend.user.entity.User user, com.ragohaltte.backend.asset.entity.Asset asset);
+}
