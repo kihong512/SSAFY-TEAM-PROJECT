@@ -546,6 +546,12 @@
                     log(`📰 뉴스 수신: ${message.body}`);
                 });
 
+                // Subscribe to Rankings
+                stompClient.subscribe('/topic/rankings', function (message) {
+                    const rankings = JSON.parse(message.body);
+                    renderRankings(rankings);
+                });
+
             }, function (error) {
                 log(`❌ 웹소켓 에러: ${error}`);
                 document.getElementById('wsStatus').innerText = '에러 🔴';
