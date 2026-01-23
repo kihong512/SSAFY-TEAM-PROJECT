@@ -1,42 +1,8 @@
-import { useEffect, useState } from "react";
-import type { NewsItem } from "../data/mockData";
+import { useUser } from "../context/UserContext";
 import { Newspaper, RefreshCw } from "lucide-react";
 
-interface NewsFeedProps {
-    news: NewsItem[];
-}
-
-export function NewsFeed({ news: initialNews }: NewsFeedProps) {
-    const [news, setNews] = useState<NewsItem[]>(initialNews);
-
-    // Mock real-time updates
-    useEffect(() => {
-        const headlines = [
-            "BTC breaks critical resistance at $69k",
-            "Federal Reserve hints at rate cuts",
-            "New AI regulation framework proposed",
-            "Tech sector rally continues overnight",
-            "Oil prices dip amid global concerns",
-            "Flash crash detected in Altcoin sector",
-            "Institutional inflows reach record high",
-            "Samsung Electronics unveils new chip",
-            "KOSPI 200 rebalancing announced",
-            "Global supply chain issues ease"
-        ];
-
-        const interval = setInterval(() => {
-            const randomHeadline = headlines[Math.floor(Math.random() * headlines.length)];
-            const newItem: NewsItem = {
-                id: Date.now().toString(),
-                headline: randomHeadline,
-                timestamp: "Just now",
-                isNew: true
-            };
-            setNews(prev => [newItem, ...prev].slice(0, 50));
-        }, 5000);
-        return () => clearInterval(interval);
-    }, []);
-
+export function NewsFeed() {
+    const { news } = useUser();
     return (
         <div className="h-full flex flex-col bg-sky-50 rounded-xl border-4 border-sky-300 shadow-[0_8px_0_rgba(14,165,233,0.3)] overflow-hidden relative">
             {/* Browser Header */}

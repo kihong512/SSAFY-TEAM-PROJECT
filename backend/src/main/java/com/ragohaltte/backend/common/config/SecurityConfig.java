@@ -44,8 +44,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/users/guest", "/api/users/login", "/api/users/signup").permitAll()
                         .requestMatchers("/api/rankings/**").permitAll()
                         .requestMatchers("/api/admin/**").permitAll() // Allow Admin API for testing
+                        .requestMatchers("/actuator/**", "/api/actuator/**").permitAll() // Monitoring (Grafana/Prometheus)
                         .requestMatchers("/ws/ragohaltte/**").permitAll() // WebSocket
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/**/*.html", "/**/*.js", "/**/*.css").permitAll() // Static files
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider),
                         UsernamePasswordAuthenticationFilter.class);

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import type { Stock, User } from "../data/mockData";
+import type { User } from "../types";
+import type { Stock } from "../api/assetApi";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -16,7 +17,7 @@ import {
 interface StockDetailCenterProps {
     stock: Stock;
     user: User;
-    onTrade: (stockId: string, quantity: number, isBuy: boolean, price: number) => void;
+    onTrade: (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => void;
 }
 
 // Generate monthly chart data
@@ -118,7 +119,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                 });
                 return;
             }
-            onTrade(stock.id, quantity, true, currentPrice);
+            onTrade(stock.id, stock.name, quantity, true, currentPrice);
             toast.success(`매수 성공! ${stock.name} ${quantity}주`, {
                 description: `Total: ₩${(currentPrice * quantity).toLocaleString()}`,
                 style: {
@@ -142,7 +143,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                 });
                 return;
             }
-            onTrade(stock.id, quantity, false, currentPrice);
+            onTrade(stock.id, stock.name, quantity, false, currentPrice);
             toast.success(`매도 성공! ${stock.name} ${quantity}주`, {
                 description: `Total: ₩${(currentPrice * quantity).toLocaleString()}`,
                 style: {

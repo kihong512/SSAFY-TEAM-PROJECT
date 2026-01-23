@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>방송 시스템 테스트</title>
+    <script src="https://download.agora.io/sdk/release/AgoraRTC_N.js"></script>
+</head>
+
+<body>
+    <h1>🎬 방송 시스템 테스트</h1>
+
+    <div id="status">준비 중...</div>
+
+    <hr>
+
+    <h2>0️⃣ 인증 (JWT)</h2>
+    <button onclick="guestLogin()">게스트 로그인</button>
+    <div style="margin-top: 10px; color: #666;">
+        토큰 상태: <span id="tokenStatus">미로그인</span>
+    </div>
+
+    <hr>
+
+    <h2>1️⃣ 사용자 설정</h2>
+    <label>User ID: <input type="number" id="userId" value="1"></label>
+    <button onclick="loadUserInfo()">사용자 정보 조회</button>
+    <div style="margin-top: 10px; color: #666;">
+        내 닉네임: <span id="myNickname">-</span>
+    </div>
+
+    <hr>
+
+    <h2>2️⃣ 방송 정보</h2>
+    <div id="broadcastInfo">정보를 조회하면 여기에 표시됩니다</div>
+
+    <hr>
+
+    <h2>3️⃣ 방송 제어 (방송자)</h2>
+    <div id="ownerControls">
+        <label>방송 제목: <input type="text" id="broadcastTitle" value="테스트 방송"></label><br><br>
+        <button onclick="startBroadcast()">방송 시작</button>
+        <button onclick="stopBroadcast()" id="stopBtn" disabled>방송 종료</button>
+    </div>
+
+    <hr>
+
+    <h2>4️⃣ 시청 제어 (다른 사람 방송 보기)</h2>
+    <div id="viewerControls">
+        <label>방송자 User ID: <input type="number" id="broadcasterUserId" value="1"></label><br><br>
+        <button onclick="joinAsViewer()">시청 시작</button>
+        <button onclick="leaveAsViewer()" id="leaveBtn" disabled>시청 종료</button>
+    </div>
+
+    <hr>
+
+    <h2>5️⃣ Agora 스트림</h2>
+    <h3>로컬 스트림 (방송자)</h3>
+    <div id="local-player" style="width: 640px; height: 480px; background: #000;"></div>
+
+    <h3>원격 스트림 (시청자)</h3>
+    <div id="remote-playerlist" style="display: flex; flex-wrap: wrap; gap: 10px;"></div>
+
+    <hr>
+
+    <h2>6️⃣ 디버깅</h2>
+    <button onclick="debugCheckState()">메모리 상태 확인</button>
+    <div id="debugInfo"></div>
+
+    <hr>
+
+    <h2>7️⃣ 로그</h2>
+    <div id="logs" style="background: #f0f0f0; padding: 10px; height: 200px; overflow-y: scroll;"></div>
+
+    <script>
+        let rtc = {
+            client: null,
+            localVideoTrack: null
+        };
+
+        let currentStreamLogId = null;
+        let currentChannelName = null;
+        let currentToken = null;
+        let currentUid = null;
+        let heartbeatInterval = null; // Heartbeat 타이머
+
+        const API_BASE = 'http://localhost:8080/api/broadcast';
+        const USER_API_BASE = 'http://localhost:8080/api/users';
+
+        function log(msg) {
+            const now = new Date().toLocaleTimeString();
+            const logsDiv = document.getElementById('logs');
+            logsDiv.innerHTML += `[${now}] ${msg}<br>`;
+            logsDiv.scrollTop = logsDiv.scrollHeight;
+            console.log(msg);
+        }
+
+        let currentNickname = null; // 실제 User 닉네임 저장
+
+        function setStatus(msg) {
+            document.getElementById('status').textContent = msg;
+            log(msg);
+        }
+
+        // 게스트 로그인 (JWT 토큰 발급)
+        async function guestLogin() {
+            setStatus('게스트 로그인 중...');
+
+            try {
+                const response = await fetch(`${USER_API_BASE}/guest`, {
+                    method: 'POST'
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+                jwtToken = data.token;
+
+                // 토큰으로부터 사용자 정보 추출
+                document.getElementById('userId').value = data.id;
+                currentNickname = data.nickname;
+                document.getElementById('myNickname').textContent = currentNickname;
+                document.getElementById('tokenStatus').textContent = '✅ 로그인 완료';
+
+                log(`✅ 게스트 로그인 성공: ${currentNickname} (ID: ${data.id})`);
+                setStatus('✅ 게스트 로그인 성공');
+
+            } catch (error) {
+                log(`❌ 게스트 로그인 실패: ${error}`);
+                setStatus('❌ 로그인 실패');
+            }
+        }
+
+        // API 호출 시 JWT 토큰 포함 헬퍼 함수
+        async function fetchWithAuth(url, options = {}) {
+            if (!jwtToken) {
+                throw new Error('로그인이 필요합니다. 게스트 로그인을 먼저 해주세요.');
+            }
+
+            options.headers = {
+                ...options.headers,
+                'Authorization': `Bearer ${jwtToken}`
+            };
+
+            return fetch(url, options);
+        }
+
+        // User 정보 조회 (닉네임 가져오기)
+        async function loadUserInfo() {
+            const userId = document.getElementById('userId').value;
+            setStatus('사용자 정보 조회 중...');
+
+            try {
+                // 방송 정보 API로 User 정보 확인
+                const response = await fetch(`${API_BASE}/user-${userId}/info?currentUserId=${userId}`);
+                const data = await response.json();
+
+                // 실제 닉네임 저장 (서버에서 User.nickname 사용)
+                currentNickname = data.nickname || `user-${userId}`;
+                document.getElementById('myNickname').textContent = currentNickname;
+
+                log(`✅ 사용자 정보: ${currentNickname}`);
+                setStatus('✅ 사용자 정보 조회 완료');
+
+            } catch (error) {
+                log(`❌ 사용자 정보 조회 실패: ${error}`);
+                currentNickname = `user-${userId}`; // fallback
+                document.getElementById('myNickname').textContent = currentNickname;
+                setStatus('❌ 조회 실패 (임시 닉네임 사용)');
+            }
+        }
+
+        async function loadBroadcastInfo() {
+            const userId = document.getElementById('userId').value;
+
+            // 먼저 User 정보 조회
+            await loadUserInfo();
+
+            if (!currentNickname) {
+                alert('사용자 정보를 먼저 조회해주세요');
+                return;
+            }
+
+            setStatus('방송 정보 조회 중...');
+
+            try {
+                const response = await fetch(`${API_BASE}/${currentNickname}/info?currentUserId=${userId}`);
+                const data = await response.json();
+
+                log(`방송 정보: ${JSON.stringify(data, null, 2)}`);
+
+                document.getElementById('broadcastInfo').innerHTML = `
+                    <strong>닉네임:</strong> ${currentNickname}<br>
+                    <strong>본인 여부:</strong> ${data.owner ? '✅ 본인' : '❌ 타인'}<br>
+                    <strong>방송 중:</strong> ${data.live ? '🔴 LIVE' : '⚫ OFFLINE'}<br>
+                    <strong>방송 권한:</strong> ${data.canStream ? '✅ 있음' : '❌ 없음'}<br>
+                    <strong>방송 제목:</strong> ${data.broadcastTitle || '-'}<br>
+                    <strong>시청자 수:</strong> ${data.viewerCount || 0}명<br>
+                `;
+
+                setStatus('✅ 방송 정보 조회 완료');
+
+            } catch (error) {
+                log(`❌ 방송 정보 조회 실패: ${error}`);
+                setStatus('❌ 조회 실패');
+            }
+        }
+
+        async function startBroadcast() {
+            const userId = parseInt(document.getElementById('userId').value);
+            const title = document.getElementById('broadcastTitle').value;
+
+            setStatus('방송 시작 요청 중...');
+
+            try {
+                const response = await fetch(`${API_BASE}/start`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId, title })
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`HTTP ${response.status}: ${errorText}`);
+                }
+
+                const data = await response.json();
+                log(`방송 시작 응답: ${JSON.stringify(data, null, 2)}`);
+
+                currentStreamLogId = data.streamLogId;
+                currentChannelName = data.channelName;
+                currentToken = data.token;
+                currentUid = data.uid;
+
+                await joinAgoraAsHost();
+
+                // Heartbeat 시작 (30초마다)
+                startHeartbeat();
+
+                document.getElementById('stopBtn').disabled = false;
+                setStatus('🔴 방송 중!');
+
+            } catch (error) {
+                log(`❌ 방송 시작 실패: ${error}`);
+                setStatus('❌ 방송 시작 실패');
+                alert('방송 시작 실패: ' + error.message);
+            }
+        }
+
+        async function joinAgoraAsHost() {
+            try {
+                rtc.client = AgoraRTC.createClient({ mode: "live", codec: "h264" });
+                await rtc.client.setClientRole("host");
+
+                rtc.client.on("user-published", async (user, mediaType) => {
+                    if (mediaType === 'video') {
+                        await rtc.client.subscribe(user, mediaType);
+                        log(`구독 완료: ${user.uid} - ${mediaType}`);
+
+                        const playerContainer = document.createElement('div');
+                        playerContainer.id = `player-${user.uid}`;
+                        playerContainer.style.cssText = 'width: 320px; height: 240px; background: #000;';
+                        document.getElementById('remote-playerlist').appendChild(playerContainer);
+                        user.videoTrack.play(playerContainer);
+                    }
+                });
+
+                rtc.client.on("user-unpublished", (user, mediaType) => {
+                    if (mediaType === 'video') {
+                        const playerContainer = document.getElementById(`player-${user.uid}`);
+                        if (playerContainer) playerContainer.remove();
+                    }
+                });
+
+                const APP_ID = '293981480a334f079dbae1d33a2cadbb';
+
+                await rtc.client.join(APP_ID, currentChannelName, currentToken, currentUid);
+                log('✅ Agora 채널 입장 완료');
+
+                // 고화질 설정 적용 
+                rtc.localVideoTrack = await AgoraRTC.createScreenVideoTrack({
+                    encoderConfig: "480p" // TODO(현빈) : 화질 개선을 위해선 이걸 올려야하는데, 올리면 서버비용이 많이 든다.
+                }, "disable");
+
+
+                rtc.localVideoTrack.play('local-player');
+                await rtc.client.publish([rtc.localVideoTrack]);
+            } catch (error) {
+                log(`❌ Agora 연결 실패: ${error}`);
+                throw error;
+            }
+        }
+
+        async function stopBroadcast() {
+            const userId = parseInt(document.getElementById('userId').value);
+
+            setStatus('방송 종료 중...');
+
+            try {
+                if (rtc.localVideoTrack) {
+                    rtc.localVideoTrack.stop();
+                    rtc.localVideoTrack.close();
+                }
+                if (rtc.client) {
+                    await rtc.client.leave();
+                }
+
+                const response = await fetch(`${API_BASE}/stop`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        userId,
+                        streamLogId: currentStreamLogId,
+                        totalViewers: 10,
+                        peakViewers: 5,
+                        totalBoostEarned: 0
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                // Heartbeat 중지
+                stopHeartbeat();
+
+                document.getElementById('local-player').innerHTML = '';
+                document.getElementById('stopBtn').disabled = true;
+                currentStreamLogId = null;
+                setStatus('⚫ 방송 종료됨');
+
+            } catch (error) {
+                log(`❌ 방송 종료 실패: ${error}`);
+                setStatus('❌ 종료 실패');
+            }
+        }
+
+        async function joinAsViewer() {
+            const broadcasterUserId = document.getElementById('broadcasterUserId').value;
+
+            setStatus('시청 시작...');
+
+            try {
+                // 방송자 닉네임 조회
+                const userInfoResponse = await fetch(`${API_BASE}/user-${broadcasterUserId}/info?currentUserId=${broadcasterUserId}`);
+                const userInfo = await userInfoResponse.json();
+                const broadcasterNickname = userInfo.nickname || `user-${broadcasterUserId}`;
+
+                log(`방송자 닉네임: ${broadcasterNickname}`);
+
+                // 방송 정보 조회
+                const infoResponse = await fetch(`${API_BASE}/${broadcasterNickname}/info`);
+                const info = await infoResponse.json();
+
+                log(`방송 정보: ${JSON.stringify(info, null, 2)}`);
+
+                if (!info.live) {
+                    alert('방송 중이 아닙니다!');
+                    log('❌ 방송 중이 아님');
+                    return;
+                }
+
+                currentChannelName = info.channelName;
+                currentToken = info.token;
+                currentUid = info.uid;
+
+                rtc.client = AgoraRTC.createClient({ mode: "live", codec: "vp8" });
+                await rtc.client.setClientRole("audience");
+
+                rtc.client.on("user-published", async (user, mediaType) => {
+                    await rtc.client.subscribe(user, mediaType);
+                    log(`구독 완료: ${user.uid} - ${mediaType}`);
+
+                    if (mediaType === 'video') {
+                        const playerContainer = document.createElement('div');
+                        playerContainer.id = `player-${user.uid}`;
+                        playerContainer.style.cssText = 'width: 640px; height: 480px; background: #000;';
+                        document.getElementById('remote-playerlist').appendChild(playerContainer);
+                        user.videoTrack.play(playerContainer);
+                    }
+
+                    if (mediaType === 'audio') {
+                        user.audioTrack.play();
+                    }
+                });
+
+                const APP_ID = '293981480a334f079dbae1d33a2cadbb';
+                await rtc.client.join(APP_ID, currentChannelName, currentToken, currentUid);
+
+                await fetch(`${API_BASE}/${broadcasterNickname}/viewer/join`, { method: 'POST' });
+
+                document.getElementById('leaveBtn').disabled = false;
+                setStatus('👀 시청 중...');
+
+            } catch (error) {
+                log(`❌ 시청 시작 실패: ${error}`);
+                setStatus('❌ 시청 실패');
+                alert('시청 실패: ' + error.message);
+            }
+        }
+
+        async function leaveAsViewer() {
+            const broadcasterUserId = document.getElementById('broadcasterUserId').value;
+
+            setStatus('시청 종료 중...');
+
+            try {
+                // 방송자 닉네임 조회
+                const userInfoResponse = await fetch(`${API_BASE}/user-${broadcasterUserId}/info?currentUserId=${broadcasterUserId}`);
+                const userInfo = await userInfoResponse.json();
+                const broadcasterNickname = userInfo.nickname || `user-${broadcasterUserId}`;
+
+                if (rtc.client) {
+                    await rtc.client.leave();
+                }
+
+                await fetch(`${API_BASE}/${broadcasterNickname}/viewer/leave`, { method: 'POST' });
+
+                document.getElementById('remote-playerlist').innerHTML = '';
+                document.getElementById('leaveBtn').disabled = true;
+                setStatus('⚫ 시청 종료');
+
+            } catch (error) {
+                log(`❌ 시청 종료 실패: ${error}`);
+            }
+        }
+
+        async function debugCheckState() {
+            if (!currentNickname) {
+                alert('먼저 사용자 정보를 조회해주세요');
+                return;
+            }
+
+            const userId = document.getElementById('userId').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/${currentNickname}/info?currentUserId=${userId}`);
+                const data = await response.json();
+
+                log(`📋 전체 응답 데이터: ${JSON.stringify(data, null, 2)}`);
+
+                document.getElementById('debugInfo').innerHTML = `
+                    <strong>메모리 상태:</strong><br>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                    <br>
+                    - nickname: ${currentNickname}<br>
+                    - isLive: ${data.live}<br>
+                    - viewerCount: ${data.viewerCount}<br>
+                    - broadcastTitle: ${data.broadcastTitle || '없음'}<br>
+                    - canStream: ${data.canStream}<br>
+                    - isOwner: ${data.owner}<br>
+                    - channelName: ${data.channelName || '없음'}<br>
+                    - token: ${data.token ? '있음' : '없음'}
+                `;
+            } catch (error) {
+                log(`❌ 상태 확인 실패: ${error}`);
+                document.getElementById('debugInfo').textContent = '상태 확인 실패: ' + error.message;
+            }
+        }
+
+        // ========== Heartbeat 관리 ==========
+
+        function startHeartbeat() {
+            if (!currentNickname) {
+                log('⚠️ 닉네임 정보 없음 - heartbeat 시작 불가');
+                return;
+            }
+
+            // 30초마다 heartbeat 전송
+            heartbeatInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`${API_BASE}/${currentNickname}/heartbeat`, {
+                        method: 'POST'
+                    });
+
+                    if (response.ok) {
+                        log('Heartbeat 전송 성공');
+                    } else {
+                        log('⚠️ Heartbeat 전송 실패');
+                    }
+                } catch (error) {
+                    log(`❌ Heartbeat 전송 에러: ${error}`);
+                }
+            }, 30000); // 30초
+
+            log('Heartbeat 시작 (30초 간격)');
+        }
+
+        function stopHeartbeat() {
+            if (heartbeatInterval) {
+                clearInterval(heartbeatInterval);
+                heartbeatInterval = null;
+                log('Heartbeat 중지');
+            }
+        }
+
+        // 페이지 로드 시 자동으로 게스트 로그인
+        window.addEventListener('DOMContentLoaded', async () => {
+            setStatus('⏳ 자동 로그인 중...');
+            await guestLogin();
+        });
+    </script>
+
+</body>
+
+</html>

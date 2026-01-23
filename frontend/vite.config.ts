@@ -10,5 +10,9 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
+
+  },
+  define: {
+    global: 'window', // Map 'global' to 'window' object
   },
 })
