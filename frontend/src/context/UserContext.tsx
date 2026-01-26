@@ -1,8 +1,9 @@
 import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
-import type { User, NewsItem, Transaction, PortfolioItem } from '../types';
+import type { User, NewsItem } from '../types';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { guestLogin, getMyInfo } from '../api/userApi';
+import { linkAccount as linkAccountApi, login as apiLogin, updateProfile } from '../api/authApi';
 import { buyStock, sellStock } from '../api/tradeApi';
 import { fetchMyHoldings } from '../api/holdingApi';
 import { fetchRecentNews } from '../api/newsApi';
@@ -32,6 +33,9 @@ interface UserContextType {
     user: User;
     isLoggedIn: boolean;
     login: (nickname: string) => Promise<void>;
+    loginWithEmail: (email: string, password: string) => Promise<boolean>;
+    linkAccount: (data: any) => Promise<boolean>;
+    updateUserInfo: (data: any) => Promise<boolean>;
     trade: (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => Promise<void>;
     bankruptcy: () => void;
     buyLottery: (count: number, price: number) => boolean;
@@ -190,6 +194,68 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
+    const loginWithEmail = async (email: string, password: string): Promise<boolean> => {
+        try {
+            const fetchedUser = await apiLogin({ email, password });
+            if (fetchedUser.token) {
+                localStorage.setItem('auth_token', fetchedUser.token);
+            }
+            setUser(prev => ({
+                ...prev,
+                id: fetchedUser.id,
+                nickname: fetchedUser.nickname,
+                role: fetchedUser.role,
+                totalBalance: fetchedUser.totalBalance,
+                balance: fetchedUser.totalBalance,
+                token: fetchedUser.token,
+                portfolio: [],
+                transactions: [],
+                rank: fetchedUser.rank || 0,
+                class: fetchedUser.class || 'BRONZE',
+                lotteryWinnings: fetchedUser.lotteryWinnings || 0
+            }));
+            setIsLoggedIn(true);
+            return true;
+        } catch (e) {
+            console.error("Email login failed", e);
+            toast.error("Invalid email or password");
+            return false;
+        }
+    };
+
+    const linkAccount = async (data: any): Promise<boolean> => {
+        try {
+            const updatedUser = await linkAccountApi(data);
+            setUser(prev => ({
+                ...prev,
+                nickname: updatedUser.nickname,
+                role: updatedUser.role,
+            }));
+            toast.success("Account linked successfully!");
+            return true;
+        } catch (e) {
+            console.error("Link account failed", e);
+            toast.error("Failed to link account");
+            return false;
+        }
+    };
+
+    const updateUserInfo = async (data: any): Promise<boolean> => {
+        try {
+            const updatedUser = await updateProfile(data);
+            setUser(prev => ({
+                ...prev,
+                nickname: updatedUser.nickname,
+            }));
+            toast.success("Profile updated!");
+            return true;
+        } catch (e) {
+            console.error("Update profile failed", e);
+            toast.error("Failed to update profile");
+            return false;
+        }
+    };
+
     const bankruptcy = () => {
         setUser(prev => ({
             ...prev,
@@ -266,7 +332,12 @@ export function UserProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <UserContext.Provider value={{ user, isLoggedIn, login, trade, bankruptcy, buyLottery, claimPrize, news, stompClient: stompClientRef.current, refreshUser }}>
+        <UserContext.Provider value={{
+            user, isLoggedIn, login, loginWithEmail,
+            linkAccount, updateUserInfo,
+            trade, bankruptcy, buyLottery, claimPrize, news,
+            stompClient: stompClientRef.current, refreshUser
+        }}>
             {children}
         </UserContext.Provider>
     );
