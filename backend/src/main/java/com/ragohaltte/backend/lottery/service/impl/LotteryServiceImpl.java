@@ -36,7 +36,7 @@ public class LotteryServiceImpl implements LotteryService {
 
         // 복권 시스템 상수
         private static final int DEFAULT_TARGET_SEQUENCE = 100; // 라운드당 목표 티켓 수
-        private static final BigDecimal DEFAULT_UNIT_PRICE = BigDecimal.valueOf(100_000); // 티켓 가격 (10만원)
+        private static final BigDecimal DEFAULT_UNIT_PRICE = BigDecimal.valueOf(1_000_000); // 티켓 가격 (100만원)
         private static final BigDecimal PRIZE_RATE = BigDecimal.valueOf(0.5); // 상금 비율 (50%)
 
         private final LotteryTicketRepository lotteryTicketRepository;
@@ -55,7 +55,9 @@ public class LotteryServiceImpl implements LotteryService {
                                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
 
                 // 2. 현재 활성 라운드 조회 (없으면 생성) - 비관적 락 사용
+                log.info("🔍 [DEBUG] 구매 시작: 사용자 ID={}", userId);
                 LotteryRound currentRound = getOrCreateActiveRoundWithLock();
+                log.info("🔍 [DEBUG] 현재 라운드 조회 완료: {}회차", currentRound.getRoundNumber());
 
                 // 3. 유효성 검사
                 validatePurchase(user, currentRound, request.getTicketCount());
@@ -75,13 +77,14 @@ public class LotteryServiceImpl implements LotteryService {
                         lotteryTicketRepository.save(ticket);
 
                         // 라운드 상태 업데이트
+                        currentRound.getTickets().add(ticket); // [중요] 양방향 관계 유지 (OrphanRemoval 방지)
                         currentRound.increaseSequence();
                         currentRound.addToPool(currentRound.getUnitPrice());
                 }
 
                 // 변경된 라운드 정보 명시적 저장 및 반영 (판매량 업데이트)
                 lotteryRoundRepository.saveAndFlush(currentRound);
-                log.info("✅ 라운드 정보 업데이트: {}회차, 판매량={}", currentRound.getRoundNumber(),
+                log.info("✅ 라운드 정보 업데이트 및 FLUSH 완료: {}회차, 판매량={}", currentRound.getRoundNumber(),
                                 currentRound.getCurrentSequence());
 
                 // 7. 구매 로그 저장

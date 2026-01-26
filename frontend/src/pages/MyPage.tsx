@@ -34,6 +34,9 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
     const [isLinkAccountOpen, setIsLinkAccountOpen] = useState(false);
 
+    // Lottery State
+    const [localUnclaimedAmount, setLocalUnclaimedAmount] = useState(0);
+
     // Form States
     const [linkEmail, setLinkEmail] = useState("");
     const [linkCode, setLinkCode] = useState("");
@@ -66,17 +69,28 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 setLoading(false);
             }
         };
+
+        const loadLotteryWinnings = async () => {
+            try {
+                const { lotteryApi } = await import("../api/lotteryApi");
+                const data = await lotteryApi.getUnclaimedPrizes();
+                setLocalUnclaimedAmount(data.totalUnclaimedAmount);
+            } catch (error) {
+                console.error("Failed to load lottery winnings", error);
+            }
+        };
+
         loadSnapshots();
+        loadLotteryWinnings();
     }, [user]);
 
     // Helper to get stock details
     const getStock = (id: string) => stocks.find(s => s.id === id);
 
-    const handleClaim = () => {
-        if (user.lotteryWinnings > 0) {
-            const amount = user.lotteryWinnings;
-            claimPrize();
-            alert(`CLAIMED ₩${amount.toLocaleString()}!`);
+    const handleClaim = async () => {
+        if (localUnclaimedAmount > 0) {
+            await claimPrize();
+            setLocalUnclaimedAmount(0);
         }
     };
 
@@ -365,8 +379,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                     </div>
                                     <div className="text-right">
                                         <div className="font-pixel text-[9px] text-gray-400">STATUS</div>
-                                        <div className={`font-pixel text-[10px] font-bold ${user.lotteryWinnings > 0 ? "text-green-500 animate-pulse" : "text-gray-400"}`}>
-                                            {user.lotteryWinnings > 0 ? "AVAILABLE" : "EMPTY"}
+                                        <div className={`font-pixel text-[10px] font-bold ${localUnclaimedAmount > 0 ? "text-green-500 animate-pulse" : "text-gray-400"}`}>
+                                            {localUnclaimedAmount > 0 ? "AVAILABLE" : "EMPTY"}
                                         </div>
                                     </div>
                                 </div>
@@ -374,9 +388,9 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                 {/* 2. Content Zone (Flexible, Centered, No Scroll) */}
                                 <div className="flex-1 min-h-0 flex flex-col items-center justify-center py-1">
                                     <div className="font-mono font-black text-gray-800 tracking-tighter drop-shadow-sm w-full text-center leading-none text-[clamp(1.5rem,5cqw,2.5rem)]">
-                                        ₩{user.lotteryWinnings.toLocaleString()}
+                                        ₩{localUnclaimedAmount.toLocaleString()}
                                     </div>
-                                    {user.lotteryWinnings > 0 && (
+                                    {localUnclaimedAmount > 0 && (
                                         <div className="text-[10px] text-amber-500 font-pixel mt-1 animate-bounce shrink-0">
                                             ✨ LUCKY WINNER! ✨
                                         </div>
@@ -386,15 +400,15 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                 {/* 3. Action Bar (Fixed Height) */}
                                 <Button
                                     className={`shrink-0 w-full font-pixel text-sm h-9 shadow-[2px_2px_0_rgba(0,0,0,0.1)] active:shadow-none active:translate-y-[1px] transition-all border-2
-                                    ${user.lotteryWinnings > 0
+                                    ${localUnclaimedAmount > 0
                                             ? "bg-gradient-to-r from-amber-400 to-yellow-400 text-amber-950 border-amber-700 hover:from-amber-300 hover:to-yellow-300"
                                             : "bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed"
                                         }`}
                                     onClick={handleClaim}
-                                    disabled={user.lotteryWinnings === 0}
+                                    disabled={localUnclaimedAmount === 0}
                                 >
                                     <Wallet className="mr-2 h-4 w-4" />
-                                    {user.lotteryWinnings > 0 ? "CLAIM PRIZE" : "NO WINNINGS"}
+                                    {localUnclaimedAmount > 0 ? "CLAIM PRIZE" : "NO WINNINGS"}
                                 </Button>
                             </div>
                         </RetroCard>
