@@ -1,3 +1,5 @@
+import axiosClient from './axiosConfig';
+
 export interface NewsItem {
     id: string;
     headline: string;
@@ -5,4 +7,35 @@ export interface NewsItem {
     isNew: boolean;
 }
 
-// Future API methods can go here if needed
+export interface NewsResponse {
+    id: number;
+    title: string;
+    content: string;
+    marketDate: string;
+    assetName: string;
+    fluctuationRate: number;
+}
+
+/**
+ * Fetch initial news list
+ * GET /api/news
+ */
+export const fetchNews = async (): Promise<NewsItem[]> => {
+    try {
+        const response = await axiosClient.get<{ success: boolean; data: { news: NewsResponse[] } }>('/news');
+
+        if (!response.data.success || !response.data.data.news) {
+            return [];
+        }
+
+        return response.data.data.news.map(news => ({
+            id: news.id.toString(),
+            headline: news.title,
+            timestamp: new Date(news.marketDate).toLocaleDateString(),
+            isNew: false
+        }));
+    } catch (error) {
+        console.error('❌ Failed to fetch news:', error);
+        return [];
+    }
+};

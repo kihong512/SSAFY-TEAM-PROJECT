@@ -14,7 +14,9 @@ import { UserProvider, useUser } from "./context/UserContext";
 
 // Wrapper to provide user context to components that still use props (or refactor them)
 function AppRoutes() {
+  console.log("🚀 AppRoutes 초기화됨");
   const { user, isLoggedIn, login, trade, bankruptcy } = useUser();
+  console.log("👤 사용자 상태:", { isLoggedIn, nickname: user.nickname });
 
   return (
     <BrowserRouter>
@@ -73,6 +75,7 @@ function AppRoutes() {
 }
 
 export default function App() {
+  console.log("📱 App 컴포넌트 렌더링");
   return (
     <MarketProvider>
       <UserProvider>

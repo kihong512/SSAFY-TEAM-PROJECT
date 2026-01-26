@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import type { User } from "../types";
 import { Heart, Battery, Ticket, Trophy, Info as InfoIcon, Plus, Minus } from "lucide-react";
 import { Footer } from "./Footer";
@@ -20,13 +21,63 @@ const getClassInfo = (rank: number) => {
 
 export function Header({ user }: HeaderProps) {
     const navigate = useNavigate();
-    const { buyLottery } = useUser();
+    const { buyLottery, stompClient } = useUser(); // stompClient 가져오기
     const [showTooltip, setShowTooltip] = useState(false);
     const [ticketQuantity, setTicketQuantity] = useState(1);
 
+    // Lottery State
+    const [currentRound, setCurrentRound] = useState<number>(1);
+    const [ticketPrice, setTicketPrice] = useState<number>(100000); // Default 10만원
+    const [ticketPriceDisplay, setTicketPriceDisplay] = useState<string>("100,000₩");
+
     const classInfo = getClassInfo(user.rank);
     const isPositiveRoi = user.roi >= 0;
-    const TICKET_PRICE = 100;
+
+    // Fetch Initial Lottery Info (HTTP)
+    useEffect(() => {
+        const fetchLotteryInfo = async () => {
+            try {
+                // Use relative path '/api' which is proxies to backend
+                const response = await axios.get('/api/lottery/current');
+                const data = response.data;
+                if (data) {
+                    setCurrentRound(data.roundNumber);
+                    setTicketPrice(data.ticketPrice);
+                    setTicketPriceDisplay(`${data.ticketPrice.toLocaleString()}₩`);
+                }
+            } catch (error) {
+                console.error("Failed to fetch lottery info:", error);
+            }
+        };
+        fetchLotteryInfo();
+    }, []);
+
+    // Subscribe to Real-time Updates (WebSocket)
+    useEffect(() => {
+        if (!stompClient || !stompClient.connected) return;
+
+        console.log("🎟️ Lottery Real-time Subscription Active");
+        const subscription = stompClient.subscribe('/topic/lottery/updates', (message) => {
+            try {
+                const data = JSON.parse(message.body);
+                // Update Round Number if changed
+                if (data.roundNumber) {
+                    setCurrentRound(data.roundNumber);
+                }
+                // Update Price if changed (Real-time!)
+                if (data.ticketPrice) {
+                    setTicketPrice(data.ticketPrice);
+                    setTicketPriceDisplay(`${data.ticketPrice.toLocaleString()}₩`);
+                }
+            } catch (e) {
+                console.error("Lottery update parse error:", e);
+            }
+        });
+
+        return () => {
+            subscription.unsubscribe();
+        };
+    }, [stompClient]); // stompClient가 연결되면 재실행
 
     const handleQuantityChange = (delta: number) => {
         setTicketQuantity(prev => Math.max(1, Math.min(100, prev + delta)));
@@ -34,14 +85,16 @@ export function Header({ user }: HeaderProps) {
 
     const handleBuyTicket = (e: React.MouseEvent) => {
         e.stopPropagation();
-        const success = buyLottery(ticketQuantity, TICKET_PRICE);
+        // Use the dynamic ticketPrice
+        const success = buyLottery(ticketQuantity, ticketPrice);
         if (success) {
-            alert(`${ticketQuantity} tickets purchased for ${ticketQuantity * TICKET_PRICE} G!`);
+            alert(`${ticketQuantity} tickets purchased for ${(ticketQuantity * ticketPrice).toLocaleString()} G!`);
             setTicketQuantity(1); // Reset
         } else {
             alert('Insufficient funds!');
         }
     };
+
 
     return (
         <>
@@ -165,8 +218,8 @@ export function Header({ user }: HeaderProps) {
 
                                     {/* Left: Info */}
                                     <div className="flex flex-col items-start gap-0.5 overflow-hidden">
-                                        <span className="font-pixel text-sm md:text-3xl text-[#7A4F01] font-bold leading-none mt-1 whitespace-nowrap">ROUND 42</span>
-                                        <span className="font-pixel text-[9px] md:text-base text-[#7A4F01]/80 leading-none whitespace-nowrap">100 G</span>
+                                        <span className="font-pixel text-sm md:text-3xl text-[#7A4F01] font-bold leading-none mt-1 whitespace-nowrap">ROUND {currentRound}</span>
+                                        <span className="font-pixel text-[9px] md:text-base text-[#7A4F01]/80 leading-none whitespace-nowrap">{ticketPriceDisplay}</span>
                                     </div>
 
                                     {/* Middle: Controls */}
@@ -201,12 +254,13 @@ export function Header({ user }: HeaderProps) {
                                 <div className="absolute top-full right-0 mt-2 w-[280px] bg-[#1a1a2e]/95 backdrop-blur-md border border-[#FFD60A] rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.5)] p-4 z-[100] text-left pointer-events-none origin-top-right animate-in fade-in slide-in-from-top-2 duration-200">
                                     <div className="flex items-center gap-2 mb-2 pb-2 border-b border-white/10">
                                         <Ticket className="text-[#FFD60A]" size={14} />
-                                        <h3 className="font-bold text-[#FFD60A] text-xs tracking-wide">LOTTERY RULES</h3>
+                                        <h3 className="font-bold text-[#FFD60A] text-xs tracking-wide">복권 규칙 (LOTTERY RULES)</h3>
                                     </div>
-                                    <p className="text-[10px] text-slate-300 leading-relaxed font-sans">
-                                        1 winner per 100 tickets.
-                                        Excessive purchases flag as <span className="text-[#FF4D4D] font-bold">'power user'</span> (commission applied).
-                                    </p>
+                                    <div className="text-[11px] text-slate-300 leading-relaxed font-sans space-y-1">
+                                        <p>✅ <span className="text-white font-bold">100장 완판 시</span> 즉시 자동 추첨됩니다.</p>
+                                        <p>💰 당첨금은 <span className="text-[#FFD700]">총 판매액의 50%</span>입니다.</p>
+                                        <p>🔥 나머지 50%는 가치 상승을 위해 <span className="text-[#FF4D4D] font-bold">전액 소각</span>됩니다.</p>
+                                    </div>
                                 </div>
                             )}
                         </div>
