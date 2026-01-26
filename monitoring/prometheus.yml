@@ -6,4 +6,4 @@ scrape_configs:
     # 스프링에서 /api/actuator/... 로 노출 중이라면 아래와 같이 수정
     metrics_path: "/api/actuator/prometheus"
     static_configs:
-      - targets: ["spring-backend:8080"] # docker-compose의 container_name 사용이 더 정확함
+      - targets: ["backend:8080"] # docker-compose의 container_name 사용이 더 정확함
