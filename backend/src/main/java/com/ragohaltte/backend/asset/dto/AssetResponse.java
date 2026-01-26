@@ -21,6 +21,7 @@ public class AssetResponse {
     private String name;
     private AssetType assetType;
     private String sector;
+    private String logoUrl;
     private String description;
     private BigDecimal currentPrice;
     private BigDecimal changeRate;
@@ -34,6 +35,7 @@ public class AssetResponse {
                 .name(asset.getName())
                 .assetType(asset.getAssetType())
                 .sector(asset.getSector())
+                .logoUrl(asset.getLogoUrl())
                 .description(asset.getDescription())
                 // TODO: Set real price/change data when available
                 .currentPrice(BigDecimal.ZERO) 

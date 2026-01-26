@@ -14,6 +14,9 @@ public class UserResponse {
     private String nickname;
     private UserRole role;
     private BigDecimal totalBalance;
+    private BigDecimal roi;
+    private Integer rank;
+    private Boolean isStreaming;
     private String token; // JWT Token
 
     public static UserResponse from(User user, String token) {
