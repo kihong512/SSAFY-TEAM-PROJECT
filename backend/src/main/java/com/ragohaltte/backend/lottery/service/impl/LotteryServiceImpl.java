@@ -36,7 +36,7 @@ public class LotteryServiceImpl implements LotteryService {
 
         // 복권 시스템 상수
         private static final int DEFAULT_TARGET_SEQUENCE = 100; // 라운드당 목표 티켓 수
-        private static final BigDecimal DEFAULT_UNIT_PRICE = BigDecimal.valueOf(1_000_000); // 티켓 가격 (100만원)
+        private static final BigDecimal DEFAULT_UNIT_PRICE = BigDecimal.valueOf(100_000); // 티켓 가격 (10만원)
         private static final BigDecimal PRIZE_RATE = BigDecimal.valueOf(0.5); // 상금 비율 (50%)
 
         private final LotteryTicketRepository lotteryTicketRepository;
@@ -701,6 +701,7 @@ public class LotteryServiceImpl implements LotteryService {
                         message.put("soldTickets", round.getCurrentSequence());
                         message.put("totalTickets", round.getTargetSequence());
                         message.put("availableTickets", round.getTargetSequence() - round.getCurrentSequence());
+                        message.put("ticketPrice", round.getUnitPrice()); // 실시간 가격 반영
 
                         messagingTemplate.convertAndSend("/topic/lottery/updates", message);
                         log.info("📡 WebSocket 브로드캐스트: 티켓 구매 ({}장 판매)", round.getCurrentSequence());
@@ -720,6 +721,7 @@ public class LotteryServiceImpl implements LotteryService {
                         message.put("winningTicketNumber", winningTicket.getTicketNumber());
                         message.put("winnerNickname", maskNickname(winner.getNickname()));
                         message.put("prizeAmount", round.getPrizeAmount());
+                        message.put("ticketPrice", round.getUnitPrice()); // 실시간 가격 반영
 
                         messagingTemplate.convertAndSend("/topic/lottery/updates", message);
                         log.info("📡 WebSocket 브로드캐스트: 추첨 완료 ({}회차, 당첨자: {})",

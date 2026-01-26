@@ -1,8 +1,9 @@
 global:
-  scrape_interval: 15s # 데이터를 수집할 주기
+  scrape_interval: 5s # 2,000명 부하 테스트를 위해 더 촘촘하게 수집
 
 scrape_configs:
-  - job_name: 'spring-backend'
-    metrics_path: '/actuator/prometheus' # 데이터가 노출되는 경로
+  - job_name: "spring-backend"
+    # 스프링에서 /api/actuator/... 로 노출 중이라면 아래와 같이 수정
+    metrics_path: "/api/actuator/prometheus"
     static_configs:
-      - targets: ['backend:8080'] # [중요] docker-compose의 백엔드 서비스명과 포트
+      - targets: ["spring-backend:8080"] # docker-compose의 container_name 사용이 더 정확함
