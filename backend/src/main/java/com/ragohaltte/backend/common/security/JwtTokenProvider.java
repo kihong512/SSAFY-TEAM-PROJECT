@@ -53,12 +53,16 @@ public class JwtTokenProvider {
 
     // Guest Token Creation Helper
     public String createGuestToken(String guestIdentifier) {
+        return createToken(guestIdentifier, "ROLE_GUEST");
+    }
+    
+    public String createToken(String subject, String role) {
         long now = (new Date()).getTime();
         Date accessTokenExpiresIn = new Date(now + ACCESS_TOKEN_EXPIRE_TIME);
 
         return Jwts.builder()
-                .setSubject(guestIdentifier)
-                .claim(AUTHORITIES_KEY, "ROLE_GUEST") // Explicit Guest Role
+                .setSubject(subject)
+                .claim(AUTHORITIES_KEY, role)
                 .setExpiration(accessTokenExpiresIn)
                 .signWith(key, SignatureAlgorithm.HS512)
                 .compact();

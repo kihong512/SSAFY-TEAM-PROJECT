@@ -43,6 +43,7 @@ public class SecurityConfig {
                 .sessionManagement(marketing -> marketing.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/users/guest", "/api/users/login", "/api/users/signup").permitAll()
+                        .requestMatchers("/api/auth/**").permitAll() // Auth API (login, email verification, upgrade)
                         .requestMatchers("/api/rankings/**").permitAll()
                         .requestMatchers("/api/admin/**").permitAll() // Allow Admin API for testing
                         .requestMatchers("/actuator/**", "/api/actuator/**").permitAll() // Monitoring

@@ -12,7 +12,23 @@ spring:
       ddl-auto: update
     show-sql: true
 
-# Agora 설정
+  # Mail 설정 (Gmail)
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: lagohalttaesalgeol@gmail.com
+    password: afpv guiv ubfs pbxo
+    properties:
+      mail:
+        smtp:
+          auth: true
+          active: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
 agora:
   app-id: ${agora.app-id}
   app-certificate: ${agora.app-certificate}
