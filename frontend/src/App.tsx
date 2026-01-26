@@ -6,6 +6,7 @@ import { StreamingPage } from "./pages/StreamingPage";
 import { MyPage } from "./pages/MyPage";
 import { AdminDashboard } from "./pages/AdminDashboard";
 import { EntryScreen } from "./pages/EntryScreen";
+import { LoginPage } from "./pages/LoginPage";
 import { Footer } from "./components/Footer";
 import { Toaster } from "./components/ui/sonner";
 import "./styles/fonts.css";
@@ -24,6 +25,7 @@ function AppRoutes() {
       <Toaster position="top-right" expand={false} richColors />
       {!isLoggedIn ? (
         <Routes>
+          <Route path="/login" element={<LoginPage />} />
           <Route path="*" element={<EntryScreen onLogin={login} />} />
         </Routes>
       ) : (
