@@ -16,8 +16,6 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: lagohalttaesalgeol@gmail.com
-    password: afpv guiv ubfs pbxo
     properties:
       mail:
         smtp:
@@ -29,9 +27,9 @@ spring:
           connectiontimeout: 5000
           timeout: 5000
           writetimeout: 5000
-agora:
-  app-id: ${agora.app-id}
-  app-certificate: ${agora.app-certificate}
+  agora:
+    app-id: ${agora.app-id}
+    app-certificate: ${agora.app-certificate}
 
 # RTMP 설정
 rtmp:

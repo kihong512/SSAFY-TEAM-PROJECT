@@ -1,5 +1,6 @@
+
 import { useUser } from "../context/UserContext";
-import { Newspaper, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 export function NewsFeed() {
     const { news } = useUser();
