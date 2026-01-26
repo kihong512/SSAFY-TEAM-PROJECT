@@ -39,3 +39,23 @@ export const fetchNews = async (): Promise<NewsItem[]> => {
         return [];
     }
 };
+
+/**
+ * Fetch recent news (last N days from game date)
+ * GET /api/news/recent?days=7
+ */
+export const fetchRecentNews = async (days: number = 7): Promise<NewsItem[]> => {
+    try {
+        const response = await axiosClient.get<NewsResponse[]>(`/news/recent?days=${days}`);
+
+        return response.data.map(news => ({
+            id: news.id.toString(),
+            headline: news.title,
+            timestamp: new Date(news.marketDate).toLocaleDateString(),
+            isNew: false
+        }));
+    } catch (error) {
+        console.error('❌ Failed to fetch recent news:', error);
+        return [];
+    }
+};

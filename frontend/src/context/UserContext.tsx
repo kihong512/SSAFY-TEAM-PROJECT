@@ -5,6 +5,7 @@ import SockJS from 'sockjs-client';
 import { guestLogin, getMyInfo } from '../api/userApi';
 import { buyStock, sellStock } from '../api/tradeApi';
 import { fetchMyHoldings } from '../api/holdingApi';
+import { fetchRecentNews } from '../api/newsApi';
 import { toast } from 'sonner';
 
 // Default User for fallback
@@ -98,6 +99,15 @@ export function UserProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (isLoggedIn) {
             refreshUser();
+
+            // Load initial recent news
+            const loadInitialNews = async () => {
+                console.log("📰 Loading initial news from REST API...");
+                const recentNews = await fetchRecentNews(7);
+                console.log("✅ Loaded", recentNews.length, "news items");
+                setNews(recentNews);
+            };
+            loadInitialNews();
         }
     }, [isLoggedIn]);
 
