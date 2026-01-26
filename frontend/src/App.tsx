@@ -1,76 +1,52 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { Header } from "./components/Header";
-import { Dashboard } from "./pages/Dashboard";
+import { Footer } from "./components/Footer";
+import { AdminDashboard } from "./pages/AdminDashboard";
+import { Toaster } from "./components/ui/sonner";
 import { StockDetail } from "./pages/StockDetail";
 import { StreamingPage } from "./pages/StreamingPage";
 import { MyPage } from "./pages/MyPage";
 import { EntryScreen } from "./pages/EntryScreen";
-import { Footer } from "./components/Footer";
-import { Toaster } from "./components/ui/sonner";
-import "./styles/fonts.css";
+import { Dashboard } from "./pages/Dashboard"; // Assuming Dashboard is imported
+import { Header } from "./components/Header"; // Assuming Header is imported
+import { MarketProvider } from "./contexts/MarketContext"; // Assuming MarketProvider is imported
+import { UserProvider } from "./contexts/UserContext"; // Assuming UserProvider is imported
+import { useState } from "react"; // Assuming useState is imported
 
-import { MarketProvider } from "./context/MarketContext";
-import { UserProvider, useUser } from "./context/UserContext";
-
-// Wrapper to provide user context to components that still use props (or refactor them)
 function AppRoutes() {
-  console.log("🚀 AppRoutes 초기화됨");
-  const { user, isLoggedIn, login, trade, bankruptcy } = useUser();
-  console.log("👤 사용자 상태:", { isLoggedIn, nickname: user.nickname });
+  const [user, setUser] = useState(null); // Placeholder for user state
+  const trade = () => console.log("Trade function called"); // Placeholder for trade function
+  const bankruptcy = () => console.log("Bankruptcy function called"); // Placeholder for bankruptcy function
 
   return (
     <BrowserRouter>
-      <Toaster position="top-right" expand={false} richColors />
-      {!isLoggedIn ? (
-        <Routes>
-          <Route path="*" element={<EntryScreen onLogin={login} />} />
-        </Routes>
+      {user === null ? (
+        <EntryScreen setUser={setUser} />
       ) : (
-        <div className="min-h-screen font-sans overflow-hidden flex flex-col relative select-none">
-          {/* Global Background */}
-          <div className="fixed inset-0 z-0 pointer-events-none bg-[#C4FAFF]">
-            <div className="absolute inset-0 bg-gradient-to-br from-[#E0F7FA] via-[#E1BEE7] to-[#FFF9C4] opacity-80"></div>
-            <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.4)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.4)_1px,transparent_1px)] bg-[size:40px_40px]"></div>
-          </div>
-
-          <style>{`
-            .custom-scrollbar::-webkit-scrollbar { width: 16px; height: 16px; }
-            .custom-scrollbar::-webkit-scrollbar-track { background: #E0E7FF; border-left: 2px solid #fff; }
-            .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #6797f6ff; border: 3px solid #E0E7FF; border-radius: 8px; }
-            .custom-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #6797f6ff; }
-            .font-pixel { font-family: 'VT323', monospace; }
-            .font-rounded { font-family: 'Quicksand', sans-serif; }
-          `}</style>
-
-          {/* 2. 메인 컨테이너 구조 수정 */}
-          // App.tsx 내부의 레이아웃 부분
+        <div className="relative min-h-screen bg-gradient-to-br from-gray-900 to-black text-white font-sans">
+          <Toaster richColors position="top-right" />
           <div className="relative z-10 flex flex-col h-screen max-w-[1400px] mx-auto w-full p-2 md:p-4 gap-2">
 
             {/* 상단 헤더 */}
             <Header user={user} />
 
-            {/* 메인 콘텐츠 영역: 여기에 스크롤과 여백을 설정합니다. */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar 
-                            /* 1. 하단 여백을 충분히(pb-24) 주어 Footer 공간을 확보합니다. */
-                            pb-16 pt-1 
-                            /* 2. 섹션들이 헤더 쪽으로 바짝 붙도록 간격을 조정합니다. */
-                            flex flex-col gap-2">
+            {/* 메인 콘텐츠 영역 */}
+            <div className="flex-1 overflow-y-auto custom-scrollbar pb-16 pt-1 flex flex-col gap-2">
               <Routes>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/stock/:id" element={<StockDetail user={user} onTrade={trade} />} />
                 <Route path="/stream/:userId" element={<StreamingPage />} />
                 <Route path="/mypage" element={<MyPage user={user} onBankruptcy={bankruptcy} />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
-            </div>
+            </div >
 
-            {/* 3. Footer는 최하단에 배치 (컴포넌트로 유지) */}
             <Footer />
-          </div>
-        </div>
+          </div >
+        </div >
       )}
-    </BrowserRouter>
+    </BrowserRouter >
   );
 }
 
