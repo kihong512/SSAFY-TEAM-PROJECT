@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
-import type { User, NewsItem, Transaction, PortfolioItem } from '../types';
+import type { User, NewsItem } from '../types';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { guestLogin, getMyInfo } from '../api/userApi';
