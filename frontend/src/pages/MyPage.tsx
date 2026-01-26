@@ -26,7 +26,7 @@ interface MyPageProps {
 
 export function MyPage({ onBankruptcy }: MyPageProps) {
     const navigate = useNavigate();
-    const { user, claimPrize, linkAccount, updateUserInfo, loginWithEmail, sendVerificationCode, verifyEmail, logout } = useUser();
+    const { user, claimPrize, linkAccount, updateUserInfo, sendVerificationCode, verifyEmail, logout } = useUser();
     const { stocks } = useMarket();
 
     const [chartView, setChartView] = useState<"roi" | "rank">("roi");

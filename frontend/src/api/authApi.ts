@@ -8,13 +8,15 @@ export const login = async (loginId: string, password: string) => {
 
 // 이메일 인증 코드 전송
 export const sendVerificationCode = async (email: string) => {
-    const response = await axiosClient.post('/auth/email/send', { email });
+    // Corrected path to match AuthController
+    const response = await axiosClient.post('/auth/send-verification', { email });
     return response.status === 200;
 };
 
 // 이메일 인증 확인
 export const verifyEmail = async (email: string, authCode: string) => {
-    const response = await axiosClient.post('/auth/email/verify', { email, authCode });
+    // Backend expects 'code', not 'authCode', and path is /verify-email
+    const response = await axiosClient.post('/auth/verify-email', { email, code: authCode });
     return response.status === 200;
 };
 

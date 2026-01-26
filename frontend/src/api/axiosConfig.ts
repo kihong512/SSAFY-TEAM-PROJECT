@@ -30,12 +30,13 @@ axiosClient.interceptors.response.use(
     (error) => {
         if (error.response?.status === 401 || error.response?.status === 403) {
             // Token expired, invalid, or forbidden
-            console.warn("⚠️ Unauthorized! Clearing token and redirecting to login...");
+            console.warn("⚠️ Unauthorized! Clearing token...");
             // Clear token
             localStorage.removeItem('auth_token');
             localStorage.removeItem('token'); // Legacy key
-            // Redirect to login
-            window.location.href = '/';
+
+            // Do NOT force reload. React keys/state will handle UI updates.
+            // window.location.href = '/'; 
         }
         return Promise.reject(error);
     }

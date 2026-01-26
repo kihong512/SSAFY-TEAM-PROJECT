@@ -1,16 +1,41 @@
 // src/components/Footer.tsx
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AlertCircle } from "lucide-react";
+import axiosClient from "../api/axiosConfig";
+
+interface Notice {
+    id: number;
+    title: string;
+    content: string;
+    createdAt: string;
+}
 
 export function Footer() {
-    const [news] = useState([
-        "🚀 Bitcoin breaks new all-time high!",
-        "📉 Market update: Tech stocks seeing a correction.",
-        "💎 New rare items added to the shop!",
-        "🔥 Hot Tip: Check out the new lottery system!",
-        "⚡ Server maintenance scheduled for 3 AM UTC.",
-        "🏆 Leaderboard updated: New champion crowned!",
+    const [news, setNews] = useState<string[]>([
+        "� Welcome to S14P11B203 Exchange!",
+        "� Check out our new Lottery system!",
     ]);
+
+    useEffect(() => {
+        const fetchNotices = async () => {
+            try {
+                const res = await axiosClient.get('/notices');
+                if (res.data && res.data.length > 0) {
+                    // Extract titles from notices
+                    const noticeTitles = res.data.map((n: Notice) => `📢 ${n.title}`);
+                    setNews(noticeTitles);
+                }
+            } catch (error) {
+                console.error("Failed to fetch notices for footer:", error);
+            }
+        };
+
+        fetchNotices();
+
+        // Optional: Poll every 60 seconds
+        const interval = setInterval(fetchNotices, 60000);
+        return () => clearInterval(interval);
+    }, []);
 
     return (
         /* pointer-events-none를 상위에서 주고, 실제 바(bar) 부분만 pointer-events-auto를 줍니다. */
@@ -30,6 +55,7 @@ export function Footer() {
                                 {item}
                             </span>
                         ))}
+                        {/* Duplicate for seamless scrolling effect if needed, but CSS usually handles repeat */}
                     </div>
                 </div>
             </div>
