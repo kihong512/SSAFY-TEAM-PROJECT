@@ -8,7 +8,7 @@ import { AdminDashboard } from "./pages/AdminDashboard";
 import { EntryScreen } from "./pages/EntryScreen";
 import { LoginPage } from "./pages/LoginPage";
 import { Footer } from "./components/Footer";
-import { AdminDashboard } from "./pages/AdminDashboard";
+
 import { Toaster } from "./components/ui/sonner";
 import "./styles/fonts.css";
 
