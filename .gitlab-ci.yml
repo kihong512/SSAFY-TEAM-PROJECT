@@ -24,6 +24,7 @@ deploy-job:
     - scp ./docker-compose.yml ubuntu@$EC2_HOST:/home/ubuntu/app/docker-compose.yml
     - scp ./backend/Dockerfile ubuntu@$EC2_HOST:/home/ubuntu/app/backend/Dockerfile
     - scp ./nginx/default.conf ubuntu@$EC2_HOST:/home/ubuntu/app/nginx/default.conf
+    - scp ./monitoring/prometheus.yml ubuntu@$EC2_HOST:/home/ubuntu/app/monitoring/prometheus.yml
     - scp ./monitoring/grafana-config/grafana.ini ubuntu@$EC2_HOST:/home/ubuntu/app/monitoring/grafana-config/grafana.ini
 
     # 2. 서버에서 설정 파일 교체 및 Nginx 재시작
