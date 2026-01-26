@@ -46,11 +46,24 @@ public class GameScheduler {
     public void startGame() {
         isRunning.set(true);
         log.info("Game Started/Resumed");
+        messagingTemplate.convertAndSend("/topic/game-status", Map.of(
+            "isPlaying", true,
+            "gameDate", getCurrentGameDate()
+        ));
     }
 
     public void stopGame() {
         isRunning.set(false);
         log.info("Game Stopped/Paused");
+        messagingTemplate.convertAndSend("/topic/game-status", Map.of(
+            "isPlaying", false,
+            "gameDate", getCurrentGameDate()
+        ));
+    }
+
+    private String getCurrentGameDate() {
+        Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
+        return dateObj != null ? dateObj.toString() : START_DATE.toString();
     }
 
     public void setAutoStopDate(LocalDate date) {
@@ -65,11 +78,12 @@ public class GameScheduler {
 
     public Map<String, Object> getStatus() {
         Map<String, Object> status = new HashMap<>();
-        status.put("isRunning", isRunning.get());
+        status.put("isPlaying", isRunning.get()); // Key matching frontend
         status.put("autoStopDate", autoStopDate);
         
         Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
         status.put("currentDate", dateObj != null ? dateObj.toString() : START_DATE.toString());
+        status.put("gameDate", dateObj != null ? dateObj.toString() : START_DATE.toString()); // Compat
         
         return status;
     }
@@ -109,17 +123,19 @@ public class GameScheduler {
         LocalDate previousDate = currentDate.minusDays(1);
         final LocalDate finalCurrentDate = currentDate; // For lambda
         
-        // Get all assets that should be listed (have listing date before or on current date)
-        List<Asset> listedAssets = assetRepository.findAll()
-                .stream()
-                .filter(asset -> asset.getListingDate() == null || 
-                               !asset.getListingDate().isAfter(finalCurrentDate))
-                .collect(java.util.stream.Collectors.toList());
+        // Get all assets
+        List<Asset> allAssets = assetRepository.findAll();
         
-        if (!listedAssets.isEmpty()) {
+        if (!allAssets.isEmpty()) {
             java.util.List<Map<String, Object>> assetList = new java.util.ArrayList<>();
             
-            for (Asset asset : listedAssets) {
+            for (Asset asset : allAssets) {
+                // Check if asset has listingDate and is not listed yet
+                if (asset.getListingDate() != null && asset.getListingDate().isAfter(finalCurrentDate)) {
+                    // Skip assets not yet listed
+                    continue;
+                }
+                
                 // Try to get current date price first
                 Optional<PriceHistory> currentPrice = priceHistoryRepository
                     .findByAssetAndMarketDate(asset, currentDate);
@@ -135,7 +151,7 @@ public class GameScheduler {
                     price = latestPrices.isEmpty() ? null : latestPrices.get(0);
                 }
                 
-                // Skip if no price data at all (not yet listed)
+                // Skip if no price data at all (not yet listed or no historical data)
                 if (price == null) {
                     continue;
                 }

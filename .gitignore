@@ -141,6 +141,9 @@ fabric.properties
 # Mobile Tools for Java (J2ME)
 .mtj.tmp/
 
+# Secrets
+application-secret.yml
+
 # Package Files #
 *.jar
 *.war
