@@ -4,7 +4,9 @@ import { Dashboard } from "./pages/Dashboard";
 import { StockDetail } from "./pages/StockDetail";
 import { StreamingPage } from "./pages/StreamingPage";
 import { MyPage } from "./pages/MyPage";
+import { AdminDashboard } from "./pages/AdminDashboard";
 import { EntryScreen } from "./pages/EntryScreen";
+import { LoginPage } from "./pages/LoginPage";
 import { Footer } from "./components/Footer";
 import { AdminDashboard } from "./pages/AdminDashboard";
 import { Toaster } from "./components/ui/sonner";
@@ -24,6 +26,7 @@ function AppRoutes() {
       <Toaster position="top-right" expand={false} richColors />
       {!isLoggedIn ? (
         <Routes>
+          <Route path="/login" element={<LoginPage />} />
           <Route path="*" element={<EntryScreen onLogin={login} />} />
         </Routes>
       ) : (
@@ -58,6 +61,7 @@ function AppRoutes() {
                 <Route path="/stock/:id" element={<StockDetail user={user} onTrade={trade} />} />
                 <Route path="/stream/:userId" element={<StreamingPage />} />
                 <Route path="/mypage" element={<MyPage user={user} onBankruptcy={bankruptcy} />} />
+                <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </div>

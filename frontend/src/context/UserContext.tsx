@@ -3,8 +3,11 @@ import type { User, NewsItem } from '../types';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { guestLogin, getMyInfo } from '../api/userApi';
+import { sendVerificationCode, verifyEmail, upgradeAccount, login as loginWithCredentials } from '../api/authApi';
 import { buyStock, sellStock } from '../api/tradeApi';
 import { fetchMyHoldings } from '../api/holdingApi';
+import { fetchRecentNews } from '../api/newsApi';
+import { lotteryApi } from '../api/lotteryApi';
 import { toast } from 'sonner';
 
 // Default User for fallback
@@ -31,13 +34,19 @@ interface UserContextType {
     user: User;
     isLoggedIn: boolean;
     login: (nickname: string) => Promise<void>;
+    loginWithEmail: (loginId: string, password: string) => Promise<boolean>;
+    linkAccount: (data: { loginId: string; password: string; nickname: string }) => Promise<boolean>;
+    updateUserInfo: (data: any) => Promise<boolean>;
+    sendVerificationCode: (email: string) => Promise<boolean>;
+    verifyEmail: (email: string, code: string) => Promise<boolean>;
     trade: (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => Promise<void>;
     bankruptcy: () => void;
-    buyLottery: (count: number, price: number) => boolean;
+    buyLottery: (count: number, price: number) => Promise<boolean>;
     claimPrize: () => void;
     news: NewsItem[];
     stompClient: Client | null;
     refreshUser: () => Promise<void>;
+    logout: () => void;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -49,18 +58,50 @@ export function UserProvider({ children }: { children: ReactNode }) {
         const saved = localStorage.getItem('user_local');
         return saved ? JSON.parse(saved) : GUEST_USER;
     });
-    const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('auth_token'));
+    const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
+        // 토큰 유효성 검사 및 정리
+        const token = localStorage.getItem('auth_token');
+        const legacyToken = localStorage.getItem('token');
+
+        // Legacy token 정리
+        if (legacyToken) {
+            localStorage.removeItem('token');
+        }
+
+        // 토큰이 없으면 로그아웃 상태
+        if (!token) {
+            localStorage.removeItem('user_local');
+            return false;
+        }
+
+        return true;
+    });
 
     console.log("🎯 UserProvider 상태:", { isLoggedIn, nickname: user.nickname });
 
     // News State (WebSocket)
-    const [news, setNews] = useState<NewsItem[]>([]);
+    const [news, setNews] = useState<NewsItem[]>(() => {
+        // 🔄 Load from localStorage on init
+        const cached = localStorage.getItem('cached_news');
+        if (cached) {
+            try {
+                return JSON.parse(cached);
+            } catch (e) {
+                console.error('Failed to parse cached news', e);
+                return [];
+            }
+        }
+        return [];
+    });
     const stompClientRef = useRef<Client | null>(null);
+    const isLoadingNewsRef = useRef(false); // 뉴스 로딩 중복 방지
 
     // Persist local changes
     useEffect(() => {
-        localStorage.setItem('user_local', JSON.stringify(user));
-    }, [user]);
+        if (isLoggedIn) {
+            localStorage.setItem('user_local', JSON.stringify(user));
+        }
+    }, [user, isLoggedIn]);
 
     // Refresh user data from backend
     const refreshUser = async () => {
@@ -88,8 +129,16 @@ export function UserProvider({ children }: { children: ReactNode }) {
                         averagePrice: h.averagePrice
                     }))
                 }));
-            } catch (err) {
+            } catch (err: any) {
                 console.error("Failed to refresh user info", err);
+
+                // ✅ Auto-logout on invalid token (401/403)
+                if (err.response && (err.response.status === 401 || err.response.status === 403)) {
+                    console.warn('⚠️ Invalid token detected, clearing...');
+                    localStorage.removeItem('auth_token');
+                    setUser(GUEST_USER);
+                    setIsLoggedIn(false);
+                }
             }
         }
     };
@@ -99,6 +148,37 @@ export function UserProvider({ children }: { children: ReactNode }) {
         if (isLoggedIn) {
             refreshUser();
         }
+
+        // Load initial recent news (for both logged in and guest users)
+        const loadInitialNews = async () => {
+            if (isLoadingNewsRef.current) {
+                console.log("⚠️ 이미 뉴스 로딩 중, 스킵");
+                return;
+            }
+
+            // 📰 If cached news exists, use it (already loaded in useState)
+            const cached = localStorage.getItem('cached_news');
+            if (cached) {
+                console.log("📰 Using cached news");
+                return;
+            }
+
+            isLoadingNewsRef.current = true;
+            console.log("📰 Loading initial news from REST API...");
+
+            try {
+                const recentNews = await fetchRecentNews(7);
+                console.log("✅ Loaded", recentNews.length, "news items");
+                setNews(recentNews);
+                // 💾 Save to localStorage
+                localStorage.setItem('cached_news', JSON.stringify(recentNews));
+            } catch (error) {
+                console.error("❌ Failed to load news:", error);
+            } finally {
+                isLoadingNewsRef.current = false;
+            }
+        };
+        loadInitialNews();
     }, [isLoggedIn]);
 
     // WebSocket Connection
@@ -135,7 +215,18 @@ export function UserProvider({ children }: { children: ReactNode }) {
                             isNew: true
                         };
 
-                        setNews(prev => [newItem, ...prev].slice(0, 50));
+                        // 중복 체크 (같은 ID가 이미 있으면 추가하지 않음)
+                        setNews(prev => {
+                            const exists = prev.some(item => item.id === newItem.id);
+                            if (exists) {
+                                console.log("⚠️ 중복 뉴스 스킵:", newItem.id);
+                                return prev;
+                            }
+                            const updated = [newItem, ...prev].slice(0, 50);
+                            // 💾 Save to localStorage
+                            localStorage.setItem('cached_news', JSON.stringify(updated));
+                            return updated;
+                        });
                         console.log("✅ 뉴스 추가됨:", newItem);
                     } catch (e) {
                         console.error("❌ 뉴스 파싱 실패:", e, message.body);
@@ -180,6 +271,56 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
+    const loginWithEmail = async (loginId: string, password: string): Promise<boolean> => {
+        try {
+            const response = await loginWithCredentials(loginId, password);
+            if (response.token) {
+                localStorage.setItem('auth_token', response.token);
+                setIsLoggedIn(true);
+                // Refresh user data
+                await refreshUser();
+                toast.success("로그인 성공!");
+                return true;
+            }
+            return false;
+        } catch (e) {
+            console.error("Login failed", e);
+            toast.error("아이디 또는 비밀번호가 잘못되었습니다");
+            return false;
+        }
+    };
+
+    const linkAccount = async (data: { loginId: string; password: string; nickname: string }): Promise<boolean> => {
+        try {
+            const response = await upgradeAccount(data.loginId, data.password, data.nickname);
+            if (response.token) {
+                localStorage.setItem('auth_token', response.token);
+                // Refresh user data
+                await refreshUser();
+                toast.success("계정 업그레이드 완료!");
+                return true;
+            }
+            return false;
+        } catch (e: any) {
+            console.error("Account upgrade failed", e);
+            const errorMsg = e.response?.data?.message || "계정 업그레이드 실패";
+            toast.error(errorMsg);
+            return false;
+        }
+    };
+
+    const updateUserInfo = async (data: any): Promise<boolean> => {
+        try {
+            // TODO: Implement profile update API
+            toast.info("프로필 업데이트 기능은 준비 중입니다");
+            return true;
+        } catch (e) {
+            console.error("Update profile failed", e);
+            toast.error("프로필 업데이트 실패");
+            return false;
+        }
+    };
+
     const bankruptcy = () => {
         setUser(prev => ({
             ...prev,
@@ -190,17 +331,16 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }));
     };
 
-    const claimPrize = () => {
-        setUser(prev => {
-            if ((prev.lotteryWinnings || 0) <= 0) return prev;
-
-            return {
-                ...prev,
-                balance: (prev.balance || 0) + (prev.lotteryWinnings || 0),
-                totalWinningsReceived: (prev.totalWinningsReceived || 0) + (prev.lotteryWinnings || 0),
-                lotteryWinnings: 0
-            };
-        });
+    const claimPrize = async () => {
+        try {
+            await lotteryApi.claimPrizes();
+            await refreshUser();
+            toast.success("Current winnings claimed successfully!");
+        } catch (e: any) {
+            console.error("Claim prize failed", e);
+            const errorMsg = e.response?.data?.message || "당첨금 수령 실패";
+            toast.error(errorMsg);
+        }
     };
 
     const trade = async (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => {
@@ -243,20 +383,72 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const buyLottery = (count: number, price: number): boolean => {
-        const totalCost = count * price;
-        if ((user.balance || 0) >= totalCost) {
+    const buyLottery = async (count: number, price: number): Promise<boolean> => {
+        try {
+            const data = await lotteryApi.buyTickets(count);
+            // Update User Balance from response
             setUser(prev => ({
                 ...prev,
-                balance: (prev.balance || 0) - totalCost
+                balance: data.balance
             }));
+
+            // Optional: Show more detailed success message handled by caller or here
             return true;
+        } catch (error: any) {
+            console.error("Lottery purchase failed", error);
+            const errorMsg = error.response?.data?.message || '구매에 실패했습니다.';
+            toast.error(errorMsg);
+            return false;
         }
-        return false;
     };
 
+    const sendVerification = async (email: string): Promise<boolean> => {
+        try {
+            await sendVerificationCode(email);
+            toast.success("인증 코드가 전송되었습니다");
+            return true;
+        } catch (e: any) {
+            console.error("Send verification failed", e);
+            const errorMsg = e.response?.data?.message || "인증 코드 전송 실패";
+            toast.error(errorMsg);
+            return false;
+        }
+    };
+
+    const verifyEmailCode = async (email: string, code: string): Promise<boolean> => {
+        try {
+            await verifyEmail(email, code);
+            toast.success("이메일 인증 완료!");
+            return true;
+        } catch (e: any) {
+            console.error("Email verification failed", e);
+            const errorMsg = e.response?.data?.message || "인증 코드가 올바르지 않습니다";
+            toast.error(errorMsg);
+            return false;
+        }
+    };
+
+    const logout = () => {
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('user_local');
+        localStorage.removeItem('cached_news');
+        setUser(GUEST_USER);
+        setIsLoggedIn(false);
+        toast.info("Logged out successfully");
+        window.location.href = '/';
+    };
+
+
     return (
-        <UserContext.Provider value={{ user, isLoggedIn, login, trade, bankruptcy, buyLottery, claimPrize, news, stompClient: stompClientRef.current, refreshUser }}>
+        <UserContext.Provider value={{
+            user, isLoggedIn, login, loginWithEmail,
+            linkAccount, updateUserInfo,
+            sendVerificationCode: sendVerification,
+            verifyEmail: verifyEmailCode,
+            trade, bankruptcy, buyLottery, claimPrize, news,
+            stompClient: stompClientRef.current, refreshUser,
+            logout
+        }}>
             {children}
         </UserContext.Provider>
     );

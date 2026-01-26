@@ -21,7 +21,7 @@ public interface NewsRepository extends JpaRepository<News, Long> {
 
     List<News> findAllByMarketDate(LocalDate marketDate);
     
-    // Find news published between dates (for recent news)
+    // Find news between two dates
     @Query("SELECT n FROM News n WHERE n.marketDate BETWEEN :startDate AND :endDate ORDER BY n.marketDate DESC")
     List<News> findByMarketDateBetween(LocalDate startDate, LocalDate endDate);
 }

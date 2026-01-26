@@ -19,27 +19,25 @@ public class NewsService {
 
     private final NewsRepository newsRepository;
     private final RedisTemplate<String, Object> redisTemplate;
-    
-    private static final String GAME_DATE_KEY = "GAME:CURRENT_DATE";
-    private static final LocalDate START_DATE = LocalDate.of(2023, 1, 1);
 
-    public List<NewsResponse> getRecentNews(int days) {
+    private static final String GAME_DATE_KEY = "GAME:CURRENT_DATE";
+
+    public List<NewsResponse> getRecentNews(Integer days) {
         // Get current game date from Redis
-        String dateStr = (String) redisTemplate.opsForValue().get(GAME_DATE_KEY);
-        LocalDate currentDate = dateStr != null ? LocalDate.parse(dateStr) : START_DATE;
-        LocalDate startDate = currentDate.minusDays(days - 1); // Include current date
-        
+        Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
+        LocalDate currentDate = (dateObj != null)
+                ? LocalDate.parse(dateObj.toString())
+                : LocalDate.of(2023, 1, 1);
+
+        // Calculate start date (N days before current game date)
+        LocalDate startDate = currentDate.minusDays(days);
+
+        // Fetch news between startDate and currentDate
         List<News> newsList = newsRepository.findByMarketDateBetween(startDate, currentDate);
-        
+
+        // Convert to DTO
         return newsList.stream()
-                .map(news -> new NewsResponse(
-                        news.getId(),
-                        news.getAsset().getId(),
-                        news.getAsset().getName(),
-                        news.getTitle(),
-                        news.getFluctuationRate(),
-                        news.getMarketDate()
-                ))
+                .map(NewsResponse::from)
                 .collect(Collectors.toList());
     }
 }
