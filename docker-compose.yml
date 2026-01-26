@@ -94,6 +94,7 @@ services:
       - app-network
     volumes:
       - ./monitoring/grafana-data:/var/lib/grafana
+      - ./monitoring/grafana-config/grafana.ini:/etc/grafana/grafana.ini
     depends_on:
       - prometheus
 
