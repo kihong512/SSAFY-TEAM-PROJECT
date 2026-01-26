@@ -7,6 +7,7 @@ import { sendVerificationCode, verifyEmail, upgradeAccount, login as loginWithCr
 import { buyStock, sellStock } from '../api/tradeApi';
 import { fetchMyHoldings } from '../api/holdingApi';
 import { fetchRecentNews } from '../api/newsApi';
+import { lotteryApi } from '../api/lotteryApi';
 import { toast } from 'sonner';
 
 // Default User for fallback
@@ -40,7 +41,7 @@ interface UserContextType {
     verifyEmail: (email: string, code: string) => Promise<boolean>;
     trade: (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => Promise<void>;
     bankruptcy: () => void;
-    buyLottery: (count: number, price: number) => boolean;
+    buyLottery: (count: number, price: number) => Promise<boolean>;
     claimPrize: () => void;
     news: NewsItem[];
     stompClient: Client | null;
@@ -330,17 +331,16 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }));
     };
 
-    const claimPrize = () => {
-        setUser(prev => {
-            if ((prev.lotteryWinnings || 0) <= 0) return prev;
-
-            return {
-                ...prev,
-                balance: (prev.balance || 0) + (prev.lotteryWinnings || 0),
-                totalWinningsReceived: (prev.totalWinningsReceived || 0) + (prev.lotteryWinnings || 0),
-                lotteryWinnings: 0
-            };
-        });
+    const claimPrize = async () => {
+        try {
+            await lotteryApi.claimPrizes();
+            await refreshUser();
+            toast.success("Current winnings claimed successfully!");
+        } catch (e: any) {
+            console.error("Claim prize failed", e);
+            const errorMsg = e.response?.data?.message || "당첨금 수령 실패";
+            toast.error(errorMsg);
+        }
     };
 
     const trade = async (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => {
@@ -383,16 +383,23 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const buyLottery = (count: number, price: number): boolean => {
-        const totalCost = count * price;
-        if ((user.balance || 0) >= totalCost) {
+    const buyLottery = async (count: number, price: number): Promise<boolean> => {
+        try {
+            const data = await lotteryApi.buyTickets(count);
+            // Update User Balance from response
             setUser(prev => ({
                 ...prev,
-                balance: (prev.balance || 0) - totalCost
+                balance: data.balance
             }));
+
+            // Optional: Show more detailed success message handled by caller or here
             return true;
+        } catch (error: any) {
+            console.error("Lottery purchase failed", error);
+            const errorMsg = error.response?.data?.message || '구매에 실패했습니다.';
+            toast.error(errorMsg);
+            return false;
         }
-        return false;
     };
 
     const sendVerification = async (email: string): Promise<boolean> => {

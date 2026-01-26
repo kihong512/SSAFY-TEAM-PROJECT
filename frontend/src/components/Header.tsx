@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import type { User } from "../types";
@@ -21,36 +22,37 @@ const getClassInfo = (rank: number) => {
 
 export function Header({ user }: HeaderProps) {
     const navigate = useNavigate();
-    const { buyLottery, stompClient } = useUser(); // stompClient 가져오기
+    const { buyLottery, stompClient, refreshUser } = useUser(); // stompClient & refreshUser 가져오기
     const [showTooltip, setShowTooltip] = useState(false);
     const [ticketQuantity, setTicketQuantity] = useState(1);
 
     // Lottery State
     const [currentRound, setCurrentRound] = useState<number>(1);
-    const [ticketPrice, setTicketPrice] = useState<number>(100000); // Default 10만원
-    const [ticketPriceDisplay, setTicketPriceDisplay] = useState<string>("100,000₩");
+    const [ticketPrice, setTicketPrice] = useState<number>(1000000); // Default 100만원
+    const [ticketPriceDisplay, setTicketPriceDisplay] = useState<string>("1,000,000₩");
 
     const classInfo = getClassInfo(user.rank);
     const isPositiveRoi = user.roi >= 0;
 
-    // Fetch Initial Lottery Info (HTTP)
-    useEffect(() => {
-        const fetchLotteryInfo = async () => {
-            try {
-                // Use relative path '/api' which is proxies to backend
-                const response = await axios.get('/api/lottery/current');
-                const data = response.data;
-                if (data) {
-                    setCurrentRound(data.roundNumber);
-                    setTicketPrice(data.ticketPrice);
-                    setTicketPriceDisplay(`${data.ticketPrice.toLocaleString()}₩`);
-                }
-            } catch (error) {
-                // Silently fail - lottery API might not be implemented yet or requires auth
-                // Use default values already set in state
-                console.log("Lottery API not available, using defaults");
+    // Fetch Lottery Info Function (Reusable)
+    const fetchLotteryInfo = async () => {
+        try {
+            // Use relative path '/api' which is proxies to backend
+            const response = await axios.get('/api/lottery/current');
+            const data = response.data;
+            console.log("🎯 Lottery Info Fetched:", data);
+            if (data) {
+                setCurrentRound(data.roundNumber);
+                setTicketPrice(data.ticketPrice);
+                setTicketPriceDisplay(`${data.ticketPrice.toLocaleString()}₩`);
             }
-        };
+        } catch (error) {
+            console.error("Lottery API load failed", error);
+        }
+    };
+
+    // Initial Fetch
+    useEffect(() => {
         fetchLotteryInfo();
     }, []);
 
@@ -59,17 +61,34 @@ export function Header({ user }: HeaderProps) {
         if (!stompClient || !stompClient.connected) return;
 
         console.log("🎟️ Lottery Real-time Subscription Active");
+
+        // Connect 시 최신 정보 한 번 더 동기화
+        fetchLotteryInfo();
+
         const subscription = stompClient.subscribe('/topic/lottery/updates', (message) => {
             try {
                 const data = JSON.parse(message.body);
-                // Update Round Number if changed
-                if (data.roundNumber) {
-                    setCurrentRound(data.roundNumber);
+
+                // Case 1: Drawing Completed
+                if (data.type === 'DRAWING_COMPLETED') {
+                    console.log("🎉 추첨 완료!", data);
+                    toast.success(`🎉 ${data.roundNumber}회차 추첨 완료! 당첨자: ${data.winnerNickname}`);
+
+                    // 약간의 딜레이 후 다음 라운드 정보 로딩
+                    setTimeout(() => {
+                        fetchLotteryInfo(); // 다음 라운드 정보 가져오기 (Backend에서 자동생성)
+                        refreshUser();      // 내 당첨금/잔액 갱신
+                    }, 2000);
                 }
-                // Update Price if changed (Real-time!)
-                if (data.ticketPrice) {
-                    setTicketPrice(data.ticketPrice);
-                    setTicketPriceDisplay(`${data.ticketPrice.toLocaleString()}₩`);
+
+                // Case 2: Ticket Purchased (Update Progress)
+                else if (data.roundNumber) {
+                    setCurrentRound(data.roundNumber);
+                    // Update Price if changed
+                    if (data.ticketPrice) {
+                        setTicketPrice(data.ticketPrice);
+                        setTicketPriceDisplay(`${data.ticketPrice.toLocaleString()}₩`);
+                    }
                 }
             } catch (e) {
                 console.error("Lottery update parse error:", e);
@@ -85,15 +104,14 @@ export function Header({ user }: HeaderProps) {
         setTicketQuantity(prev => Math.max(1, Math.min(100, prev + delta)));
     };
 
-    const handleBuyTicket = (e: React.MouseEvent) => {
+    const handleBuyTicket = async (e: React.MouseEvent) => {
         e.stopPropagation();
         // Use the dynamic ticketPrice
-        const success = buyLottery(ticketQuantity, ticketPrice);
+        const success = await buyLottery(ticketQuantity, ticketPrice);
         if (success) {
-            alert(`${ticketQuantity} tickets purchased for ${(ticketQuantity * ticketPrice).toLocaleString()} G!`);
+            toast.success(`${ticketQuantity}장의 티켓 구매 완료! 🎟️`);
             setTicketQuantity(1); // Reset
-        } else {
-            alert('Insufficient funds!');
+            fetchLotteryInfo(); // Refresh immediate state
         }
     };
 
