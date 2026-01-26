@@ -46,7 +46,9 @@ export function Header({ user }: HeaderProps) {
                     setTicketPriceDisplay(`${data.ticketPrice.toLocaleString()}₩`);
                 }
             } catch (error) {
-                console.error("Failed to fetch lottery info:", error);
+                // Silently fail - lottery API might not be implemented yet or requires auth
+                // Use default values already set in state
+                console.log("Lottery API not available, using defaults");
             }
         };
         fetchLotteryInfo();

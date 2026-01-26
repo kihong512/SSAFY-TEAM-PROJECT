@@ -123,7 +123,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                         </div>
 
                                         <div className={`text-right font-pixel text-sm ${stock.change >= 0 ? "text-[#059669]" : "text-[#E11D48]"}`}>
-                                            {stock.change >= 0 ? "+" : ""}{stock.change.toFixed(2)}%
+                                            {stock.change >= 0 ? "+" : ""}{stock.change ? stock.change.toFixed(2) : "0.00"}%
                                         </div>
                                     </div>
                                 ))}
