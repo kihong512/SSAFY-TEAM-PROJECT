@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
+import { fetchMySnapshots, type Snapshot } from "../api/snapshotApi";
 import type { User } from "../types";
 import { RetroCard } from "../components/ui/RetroCard";
 import { Button } from "../components/ui/button";
@@ -21,25 +22,6 @@ interface MyPageProps {
     onBankruptcy: () => void;
 }
 
-// Mock data for charts - MONTHLY DATA POINTS (Day 1 - Day 30 is confusing, so we use Months as requested by user verification)
-const ROI_DATA = [
-    { name: '24.01', value: 10 },
-    { name: '24.02', value: 25 },
-    { name: '24.03', value: 15 },
-    { name: '24.04', value: 45 },
-    { name: '24.05', value: 80 },
-    { name: '24.06', value: 125.5 },
-];
-
-const RANK_DATA = [
-    { name: '24.01', value: 150 },
-    { name: '24.02', value: 120 },
-    { name: '24.03', value: 100 },
-    { name: '24.04', value: 80 },
-    { name: '24.05', value: 60 },
-    { name: '24.06', value: 42 },
-];
-
 export function MyPage({ onBankruptcy }: MyPageProps) {
     const navigate = useNavigate();
     const { user, claimPrize } = useUser();
@@ -48,6 +30,19 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     const [chartView, setChartView] = useState<"roi" | "rank">("roi");
     const [isBankruptcyOpen, setIsBankruptcyOpen] = useState(false);
     const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+    const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    // Fetch snapshots on mount
+    useEffect(() => {
+        const loadSnapshots = async () => {
+            setLoading(true);
+            const data = await fetchMySnapshots();
+            setSnapshots(data);
+            setLoading(false);
+        };
+        loadSnapshots();
+    }, []);
 
     // Helper to get stock details
     const getStock = (id: string) => stocks.find(s => s.id === id);
@@ -168,25 +163,38 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                     <Trophy size={12} /> RANK
                                 </button>
                             </div>
-                            <div className="flex-1 bg-white p-2 min-h-0">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <LineChart data={chartView === "roi" ? ROI_DATA : RANK_DATA}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                                        <XAxis dataKey="name" tick={{ fontSize: 10, fontFamily: 'var(--font-pixel)' }} />
-                                        <YAxis tick={{ fontSize: 10, fontFamily: 'var(--font-pixel)' }} reversed={chartView === "rank"} />
-                                        <RechartsTooltip
-                                            contentStyle={{ fontFamily: 'var(--font-pixel)', fontSize: '12px', borderRadius: '0px', border: '2px solid black', boxShadow: '4px 4px 0 rgba(0,0,0,0.1)' }}
-                                        />
-                                        <Line
-                                            type="monotone"
-                                            dataKey="value"
-                                            stroke={chartView === "roi" ? "#F43F5E" : "#8B5CF6"}
-                                            strokeWidth={3}
-                                            dot={{ r: 4, strokeWidth: 2, fill: "white" }}
-                                            activeDot={{ r: 6, strokeWidth: 0 }}
-                                        />
-                                    </LineChart>
-                                </ResponsiveContainer>
+                            <div className="flex-1 bg-white p-2 min-h-0" style={{ minHeight: '200px' }}>
+                                {loading ? (
+                                    <div className="h-full flex items-center justify-center text-gray-400 font-pixel">
+                                        LOADING...
+                                    </div>
+                                ) : snapshots.length === 0 ? (
+                                    <div className="h-full flex items-center justify-center text-gray-400 font-pixel">
+                                        NO DATA AVAILABLE
+                                    </div>
+                                ) : (
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <LineChart data={snapshots.map(s => ({
+                                            name: s.month.substring(2), // "2023-05" -> "23-05"
+                                            value: chartView === "roi" ? Number(s.profitRate) : s.rank
+                                        }))}>
+                                            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                                            <XAxis dataKey="name" tick={{ fontSize: 10, fontFamily: 'var(--font-pixel)' }} />
+                                            <YAxis tick={{ fontSize: 10, fontFamily: 'var(--font-pixel)' }} reversed={chartView === "rank"} />
+                                            <RechartsTooltip
+                                                contentStyle={{ fontFamily: 'var(--font-pixel)', fontSize: '12px', borderRadius: '0px', border: '2px solid black', boxShadow: '4px 4px 0 rgba(0,0,0,0.1)' }}
+                                            />
+                                            <Line
+                                                type="monotone"
+                                                dataKey="value"
+                                                stroke={chartView === "roi" ? "#F43F5E" : "#8B5CF6"}
+                                                strokeWidth={3}
+                                                dot={{ r: 4, strokeWidth: 2, fill: "white" }}
+                                                activeDot={{ r: 6, strokeWidth: 0 }}
+                                            />
+                                        </LineChart>
+                                    </ResponsiveContainer>
+                                )}
                             </div>
                         </RetroCard>
                     </div>

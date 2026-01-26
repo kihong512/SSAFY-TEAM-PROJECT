@@ -1,78 +1,114 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { fetchStocks } from '../api/assetApi';
 import type { Stock } from '../api/assetApi';
+import { Client } from '@stomp/stompjs';
+import SockJS from 'sockjs-client';
 
 // Extended Stock type to track trend for animation
 export interface LiveStock extends Stock {
   trend?: 'up' | 'down' | 'neutral';
+  changeAmount?: number; // 전날 대비 변동액 (원)
 }
 
 interface MarketContextType {
   stocks: LiveStock[];
+  refreshStocks: () => Promise<void>;
 }
 
 const MarketContext = createContext<MarketContextType | undefined>(undefined);
 
 export function MarketProvider({ children }: { children: React.ReactNode }) {
-  // Initialize with empty array
+  console.log("📊 MarketProvider 초기화 시작");
   const [liveStocks, setLiveStocks] = useState<LiveStock[]>([]);
-
-  // Store base prices for reliable Change % calculation (Day Start Price)
-  const basePrices = useRef<Record<string, number>>({});
+  const stompClientRef = useRef<Client | null>(null);
 
   // Fetch initial stocks
-  useEffect(() => {
-    const initStocks = async () => {
-      const stocks = await fetchStocks();
-      const initialLiveStocks = stocks.map(s => ({ ...s, trend: 'neutral' as const }));
-      setLiveStocks(initialLiveStocks);
+  const loadStocks = async () => {
+    console.log("📈 종목 초기 로딩 시작...");
+    const stocks = await fetchStocks();
+    console.log("📈 종목 로딩 완료:", stocks.length, "개");
+    const initialLiveStocks = stocks.map(s => ({ ...s, trend: 'neutral' as const }));
+    setLiveStocks(initialLiveStocks);
+  };
 
-      // Set base prices
-      initialLiveStocks.forEach(s => {
-        basePrices.current[s.id] = s.price / (1 + s.change / 100);
-      });
-    };
-    initStocks();
+  useEffect(() => {
+    loadStocks();
   }, []);
 
-  // Polling for updates (Simulated fluctuation on top of base data for now, 
-  // or could be replaced by re-fetching if backend updates frequently)
+  // WebSocket Connection for Real-time Stock Updates
   useEffect(() => {
-    if (liveStocks.length === 0) return;
+    console.log("🔌 Connecting to Stock WebSocket...");
+    const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:8080/ws/ragohaltte';
+    const socketFactory = () => new SockJS(WS_URL);
 
-    const interval = setInterval(() => {
-      setLiveStocks(prevStocks => {
-        return prevStocks.map(stock => {
-          // Fluctuation: ±0.1% to ±0.5%
-          // Random volatility between 0.001 (0.1%) and 0.005 (0.5%)
-          const volatility = (Math.random() * (0.005 - 0.001) + 0.001);
-          const direction = Math.random() > 0.5 ? 1 : -1;
-          const percentChange = volatility * direction;
+    const client = new Client({
+      webSocketFactory: socketFactory,
+      reconnectDelay: 5000,
+      onConnect: () => {
+        console.log("✅ Market WebSocket Connected!");
 
-          const newPrice = Math.floor(stock.price * (1 + percentChange));
-          const basePrice = basePrices.current[stock.id] || stock.price; // fallback
+        // Subscribe to /topic/assets for real-time stock updates
+        client.subscribe('/topic/assets', (message) => {
+          try {
+            const assets = JSON.parse(message.body);
+            console.log("📊 종목 데이터 수신:", assets);
 
-          // Calc new total change % based on original base price
-          const totalChange = ((newPrice - basePrice) / basePrice) * 100;
+            setLiveStocks(prevStocks => {
+              // Merge logic: keep existing stocks and update only changed ones
+              const updatedStocks = [...prevStocks];
 
-          const isUp = newPrice > stock.price;
-          const isDown = newPrice < stock.price;
+              assets.forEach((asset: any) => {
+                const assetId = asset.assetId?.toString() || asset.id?.toString();
+                const index = updatedStocks.findIndex(s => s.id === assetId);
 
-          return {
-            ...stock,
-            price: newPrice,
-            change: parseFloat(totalChange.toFixed(2)),
-            trend: isUp ? 'up' : isDown ? 'down' : 'neutral'
-          };
+                const newPrice = asset.currentPrice || asset.price || 0;
+                const oldPrice = index >= 0 ? updatedStocks[index].price : newPrice;
+
+                const updatedStock: LiveStock = {
+                  id: assetId || '',
+                  name: asset.name || (index >= 0 ? updatedStocks[index].name : ''),
+                  logo: "📈",
+                  price: newPrice,
+                  change: asset.changeRate || asset.change || 0,
+                  changeAmount: asset.changeAmount || 0,
+                  roi: 0,
+                  trend: newPrice > oldPrice ? 'up' : newPrice < oldPrice ? 'down' : 'neutral'
+                };
+
+                if (index >= 0) {
+                  // Update existing stock
+                  updatedStocks[index] = updatedStock;
+                } else {
+                  // Add new stock
+                  updatedStocks.push(updatedStock);
+                }
+              });
+
+              return updatedStocks;
+            });
+          } catch (e) {
+            console.error("Failed to parse stock update", e);
+          }
         });
-      });
-    }, 1000); // 1.0s update
+      },
+      onStompError: (frame) => {
+        console.error('Stock WebSocket error:', frame.headers['message']);
+      },
+    });
 
-    return () => clearInterval(interval);
-  }, [liveStocks.length > 0]); // Dependency on existence of stocks
+    client.activate();
+    stompClientRef.current = client;
+
+    return () => {
+      if (client) {
+        console.log("Disconnecting Stock WebSocket...");
+        client.deactivate();
+      }
+    };
+  }, []);
 
   return (
-    <MarketContext.Provider value={{ stocks: liveStocks }}>
+    <MarketContext.Provider value={{ stocks: liveStocks, refreshStocks: loadStocks }}>
       {children}
     </MarketContext.Provider>
   );
