@@ -4,7 +4,7 @@ services:
   # 1. Nginx 리버스 프록시 설정
   nginx:
     image: nginx:alpine
-    container_name: nginx-proxy
+    container_name: nginx
     restart: always
     ports:
       - "80:80"  # 외부에서 80번 포트로 들어오는 것만 허용
@@ -22,7 +22,7 @@ services:
   # 2. 백엔드 서비스
   backend:
     build: ./backend
-    container_name: spring-backend
+    container_name: backend
     volumes:
       # 호스트의 시크릿 파일을 컨테이너 내부로 마운트
       - ./application-secret.yml:/app/application-secret.yml
@@ -38,14 +38,14 @@ services:
   # 3. 프론트엔드 서비스
   frontend:
     build: ./frontend
-    container_name: react-frontend
+    container_name: frontend
     networks:
       - app-network
 
   # 4. 데이터베이스 (MySQL)
   db:
     image: mysql:8.0
-    container_name: mysql-db
+    container_name: mysql
     restart: always
     ports:
       - "3306:3306"  # 외부 노출 없이 로컬에서만 접근 가능
@@ -60,7 +60,7 @@ services:
   # 5. 캐시 서비스 (Redis)
   redis:
     image: redis:alpine
-    container_name: redis-cache
+    container_name: redis
     restart: always
     networks:
       - app-network
