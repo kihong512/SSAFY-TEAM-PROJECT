@@ -59,9 +59,15 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
 
               assets.forEach((asset: any) => {
                 const assetId = asset.assetId?.toString() || asset.id?.toString();
-                const index = updatedStocks.findIndex(s => s.id === assetId);
+                const newPrice = asset.currentPrice || asset.price;
 
-                const newPrice = asset.currentPrice || asset.price || 0;
+                // Skip if no valid price (unlisted stock or no data)
+                if (!newPrice || newPrice === 0) {
+                  console.log(`⚠️ Skipping asset ${asset.name} - no valid price`);
+                  return;
+                }
+
+                const index = updatedStocks.findIndex(s => s.id === assetId);
                 const oldPrice = index >= 0 ? updatedStocks[index].price : newPrice;
 
                 const updatedStock: LiveStock = {
