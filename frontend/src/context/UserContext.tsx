@@ -3,7 +3,7 @@ import type { User, NewsItem } from '../types';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { guestLogin, getMyInfo } from '../api/userApi';
-import { linkAccount as linkAccountApi, login as apiLogin, updateProfile } from '../api/authApi';
+import { sendVerificationCode, verifyEmail, upgradeAccount, login as loginWithCredentials } from '../api/authApi';
 import { buyStock, sellStock } from '../api/tradeApi';
 import { fetchMyHoldings } from '../api/holdingApi';
 import { fetchRecentNews } from '../api/newsApi';
@@ -33,9 +33,11 @@ interface UserContextType {
     user: User;
     isLoggedIn: boolean;
     login: (nickname: string) => Promise<void>;
-    loginWithEmail: (email: string, password: string) => Promise<boolean>;
-    linkAccount: (data: any) => Promise<boolean>;
+    loginWithEmail: (loginId: string, password: string) => Promise<boolean>;
+    linkAccount: (data: { loginId: string; password: string; nickname: string }) => Promise<boolean>;
     updateUserInfo: (data: any) => Promise<boolean>;
+    sendVerificationCode: (email: string) => Promise<boolean>;
+    verifyEmail: (email: string, code: string) => Promise<boolean>;
     trade: (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => Promise<void>;
     bankruptcy: () => void;
     buyLottery: (count: number, price: number) => boolean;
@@ -43,6 +45,7 @@ interface UserContextType {
     news: NewsItem[];
     stompClient: Client | null;
     refreshUser: () => Promise<void>;
+    logout: () => void;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -267,64 +270,52 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const loginWithEmail = async (email: string, password: string): Promise<boolean> => {
+    const loginWithEmail = async (loginId: string, password: string): Promise<boolean> => {
         try {
-            const fetchedUser = await apiLogin({ email, password });
-            if (fetchedUser.token) {
-                localStorage.setItem('auth_token', fetchedUser.token);
+            const response = await loginWithCredentials(loginId, password);
+            if (response.token) {
+                localStorage.setItem('auth_token', response.token);
+                setIsLoggedIn(true);
+                // Refresh user data
+                await refreshUser();
+                toast.success("로그인 성공!");
+                return true;
             }
-            setUser(prev => ({
-                ...prev,
-                id: fetchedUser.id,
-                nickname: fetchedUser.nickname,
-                role: fetchedUser.role,
-                totalBalance: fetchedUser.totalBalance,
-                balance: fetchedUser.totalBalance,
-                token: fetchedUser.token,
-                portfolio: [],
-                transactions: [],
-                rank: fetchedUser.rank || 0,
-                class: fetchedUser.class || 'BRONZE',
-                lotteryWinnings: fetchedUser.lotteryWinnings || 0
-            }));
-            setIsLoggedIn(true);
-            return true;
+            return false;
         } catch (e) {
-            console.error("Email login failed", e);
-            toast.error("Invalid email or password");
+            console.error("Login failed", e);
+            toast.error("아이디 또는 비밀번호가 잘못되었습니다");
             return false;
         }
     };
 
-    const linkAccount = async (data: any): Promise<boolean> => {
+    const linkAccount = async (data: { loginId: string; password: string; nickname: string }): Promise<boolean> => {
         try {
-            const updatedUser = await linkAccountApi(data);
-            setUser(prev => ({
-                ...prev,
-                nickname: updatedUser.nickname,
-                role: updatedUser.role,
-            }));
-            toast.success("Account linked successfully!");
-            return true;
-        } catch (e) {
-            console.error("Link account failed", e);
-            toast.error("Failed to link account");
+            const response = await upgradeAccount(data.loginId, data.password, data.nickname);
+            if (response.token) {
+                localStorage.setItem('auth_token', response.token);
+                // Refresh user data
+                await refreshUser();
+                toast.success("계정 업그레이드 완료!");
+                return true;
+            }
+            return false;
+        } catch (e: any) {
+            console.error("Account upgrade failed", e);
+            const errorMsg = e.response?.data?.message || "계정 업그레이드 실패";
+            toast.error(errorMsg);
             return false;
         }
     };
 
     const updateUserInfo = async (data: any): Promise<boolean> => {
         try {
-            const updatedUser = await updateProfile(data);
-            setUser(prev => ({
-                ...prev,
-                nickname: updatedUser.nickname,
-            }));
-            toast.success("Profile updated!");
+            // TODO: Implement profile update API
+            toast.info("프로필 업데이트 기능은 준비 중입니다");
             return true;
         } catch (e) {
             console.error("Update profile failed", e);
-            toast.error("Failed to update profile");
+            toast.error("프로필 업데이트 실패");
             return false;
         }
     };
@@ -404,12 +395,51 @@ export function UserProvider({ children }: { children: ReactNode }) {
         return false;
     };
 
+    const sendVerification = async (email: string): Promise<boolean> => {
+        try {
+            await sendVerificationCode(email);
+            toast.success("인증 코드가 전송되었습니다");
+            return true;
+        } catch (e: any) {
+            console.error("Send verification failed", e);
+            const errorMsg = e.response?.data?.message || "인증 코드 전송 실패";
+            toast.error(errorMsg);
+            return false;
+        }
+    };
+
+    const verifyEmailCode = async (email: string, code: string): Promise<boolean> => {
+        try {
+            await verifyEmail(email, code);
+            toast.success("이메일 인증 완료!");
+            return true;
+        } catch (e: any) {
+            console.error("Email verification failed", e);
+            const errorMsg = e.response?.data?.message || "인증 코드가 올바르지 않습니다";
+            toast.error(errorMsg);
+            return false;
+        }
+    };
+
+    const logout = () => {
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('user_local');
+        localStorage.removeItem('cached_news');
+        setUser(GUEST_USER);
+        setIsLoggedIn(false);
+        toast.info("Logged out successfully");
+        window.location.href = '/';
+    };
+
     return (
         <UserContext.Provider value={{
             user, isLoggedIn, login, loginWithEmail,
             linkAccount, updateUserInfo,
+            sendVerificationCode: sendVerification,
+            verifyEmail: verifyEmailCode,
             trade, bankruptcy, buyLottery, claimPrize, news,
-            stompClient: stompClientRef.current, refreshUser
+            stompClient: stompClientRef.current, refreshUser,
+            logout
         }}>
             {children}
         </UserContext.Provider>
