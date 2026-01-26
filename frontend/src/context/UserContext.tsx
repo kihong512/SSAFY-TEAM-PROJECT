@@ -50,18 +50,50 @@ export function UserProvider({ children }: { children: ReactNode }) {
         const saved = localStorage.getItem('user_local');
         return saved ? JSON.parse(saved) : GUEST_USER;
     });
-    const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('auth_token'));
+    const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
+        // 토큰 유효성 검사 및 정리
+        const token = localStorage.getItem('auth_token');
+        const legacyToken = localStorage.getItem('token');
+
+        // Legacy token 정리
+        if (legacyToken) {
+            localStorage.removeItem('token');
+        }
+
+        // 토큰이 없으면 로그아웃 상태
+        if (!token) {
+            localStorage.removeItem('user_local');
+            return false;
+        }
+
+        return true;
+    });
 
     console.log("🎯 UserProvider 상태:", { isLoggedIn, nickname: user.nickname });
 
     // News State (WebSocket)
-    const [news, setNews] = useState<NewsItem[]>([]);
+    const [news, setNews] = useState<NewsItem[]>(() => {
+        // 🔄 Load from localStorage on init
+        const cached = localStorage.getItem('cached_news');
+        if (cached) {
+            try {
+                return JSON.parse(cached);
+            } catch (e) {
+                console.error('Failed to parse cached news', e);
+                return [];
+            }
+        }
+        return [];
+    });
     const stompClientRef = useRef<Client | null>(null);
+    const isLoadingNewsRef = useRef(false); // 뉴스 로딩 중복 방지
 
     // Persist local changes
     useEffect(() => {
-        localStorage.setItem('user_local', JSON.stringify(user));
-    }, [user]);
+        if (isLoggedIn) {
+            localStorage.setItem('user_local', JSON.stringify(user));
+        }
+    }, [user, isLoggedIn]);
 
     // Refresh user data from backend
     const refreshUser = async () => {
@@ -89,8 +121,16 @@ export function UserProvider({ children }: { children: ReactNode }) {
                         averagePrice: h.averagePrice
                     }))
                 }));
-            } catch (err) {
+            } catch (err: any) {
                 console.error("Failed to refresh user info", err);
+
+                // ✅ Auto-logout on invalid token (401/403)
+                if (err.response && (err.response.status === 401 || err.response.status === 403)) {
+                    console.warn('⚠️ Invalid token detected, clearing...');
+                    localStorage.removeItem('auth_token');
+                    setUser(GUEST_USER);
+                    setIsLoggedIn(false);
+                }
             }
         }
     };
@@ -99,16 +139,38 @@ export function UserProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (isLoggedIn) {
             refreshUser();
+        }
 
-            // Load initial recent news
-            const loadInitialNews = async () => {
-                console.log("📰 Loading initial news from REST API...");
+        // Load initial recent news (for both logged in and guest users)
+        const loadInitialNews = async () => {
+            if (isLoadingNewsRef.current) {
+                console.log("⚠️ 이미 뉴스 로딩 중, 스킵");
+                return;
+            }
+
+            // 📰 If cached news exists, use it (already loaded in useState)
+            const cached = localStorage.getItem('cached_news');
+            if (cached) {
+                console.log("📰 Using cached news");
+                return;
+            }
+
+            isLoadingNewsRef.current = true;
+            console.log("📰 Loading initial news from REST API...");
+
+            try {
                 const recentNews = await fetchRecentNews(7);
                 console.log("✅ Loaded", recentNews.length, "news items");
                 setNews(recentNews);
-            };
-            loadInitialNews();
-        }
+                // 💾 Save to localStorage
+                localStorage.setItem('cached_news', JSON.stringify(recentNews));
+            } catch (error) {
+                console.error("❌ Failed to load news:", error);
+            } finally {
+                isLoadingNewsRef.current = false;
+            }
+        };
+        loadInitialNews();
     }, [isLoggedIn]);
 
     // WebSocket Connection
@@ -145,7 +207,18 @@ export function UserProvider({ children }: { children: ReactNode }) {
                             isNew: true
                         };
 
-                        setNews(prev => [newItem, ...prev].slice(0, 50));
+                        // 중복 체크 (같은 ID가 이미 있으면 추가하지 않음)
+                        setNews(prev => {
+                            const exists = prev.some(item => item.id === newItem.id);
+                            if (exists) {
+                                console.log("⚠️ 중복 뉴스 스킵:", newItem.id);
+                                return prev;
+                            }
+                            const updated = [newItem, ...prev].slice(0, 50);
+                            // 💾 Save to localStorage
+                            localStorage.setItem('cached_news', JSON.stringify(updated));
+                            return updated;
+                        });
                         console.log("✅ 뉴스 추가됨:", newItem);
                     } catch (e) {
                         console.error("❌ 뉴스 파싱 실패:", e, message.body);
