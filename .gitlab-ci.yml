@@ -4,11 +4,17 @@ stages:
 
 build-job:
   stage: build
+  cache:
+    key:
+      files:
+        - frontend/package-lock.json
+    paths:
+      - frontend/node_modules/
   script:
     - cd backend
     - /home/ubuntu/.sdkman/candidates/gradle/current/bin/gradle clean build -x test
     - cd ../frontend
-    - npm install
+    - npm ci
     - npm run build
   artifacts:
     paths:
