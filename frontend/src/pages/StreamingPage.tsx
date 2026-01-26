@@ -154,6 +154,16 @@ export function StreamingPage() {
         };
     }, [isBroadcaster, decodedUserId, agoraClient, currentNumericUserId]);
 
+    // Fix for Black Screen: Play local video when state updates and DIV exists
+    useEffect(() => {
+        if (isBroadcasting && localVideoTrackRef.current && videoRef.current) {
+            console.log("State updated. Playing local video track now.");
+            // Ensure container is clear
+            videoRef.current.innerHTML = "";
+            localVideoTrackRef.current.play(videoRef.current);
+        }
+    }, [isBroadcasting]);
+
 
     const startBroadcast = async () => {
         if (!agoraClient) return;
@@ -244,13 +254,12 @@ export function StreamingPage() {
                 stopBroadcast(response.streamLogId);
             });
 
-            if (videoRef.current) {
-                videoRef.current.innerHTML = ""; // Clear
-                videoTrack.play(videoRef.current);
-            }
-
+            // 5. Play Local Preview
+            // MOVED TO useEffect: We must wait for 'isBroadcasting' state to render the DIV first.
             setIsBroadcasting(true);
             setShowConfirm(false);
+
+
 
             // 6. Heartbeat
             heartbeatInterval.current = setInterval(() => {
