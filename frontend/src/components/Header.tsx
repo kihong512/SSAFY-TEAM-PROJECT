@@ -83,15 +83,15 @@ export function Header({ user }: HeaderProps) {
         setTicketQuantity(prev => Math.max(1, Math.min(100, prev + delta)));
     };
 
-    const handleBuyTicket = (e: React.MouseEvent) => {
+    const handleBuyTicket = async (e: React.MouseEvent) => {
         e.stopPropagation();
         // Use the dynamic ticketPrice
-        const success = buyLottery(ticketQuantity, ticketPrice);
+        const success = await buyLottery(ticketQuantity, ticketPrice);
         if (success) {
-            alert(`${ticketQuantity} tickets purchased for ${(ticketQuantity * ticketPrice).toLocaleString()} G!`);
+            alert(`${ticketQuantity}장의 티켓을 ${(ticketQuantity * ticketPrice).toLocaleString()}원에 구매했습니다! 🎟️`);
             setTicketQuantity(1); // Reset
         } else {
-            alert('Insufficient funds!');
+            alert('잔액이 부족합니다!');
         }
     };
 

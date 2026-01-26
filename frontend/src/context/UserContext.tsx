@@ -5,6 +5,11 @@ import SockJS from 'sockjs-client';
 import { guestLogin, getMyInfo } from '../api/userApi';
 import { buyStock, sellStock } from '../api/tradeApi';
 import { fetchMyHoldings } from '../api/holdingApi';
+<<<<<<< Updated upstream
+=======
+import { fetchRecentNews } from '../api/newsApi';
+import { lotteryApi } from '../api/lotteryApi';
+>>>>>>> Stashed changes
 import { toast } from 'sonner';
 
 // Default User for fallback
@@ -33,7 +38,7 @@ interface UserContextType {
     login: (nickname: string) => Promise<void>;
     trade: (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => Promise<void>;
     bankruptcy: () => void;
-    buyLottery: (count: number, price: number) => boolean;
+    buyLottery: (count: number, price: number) => Promise<boolean>;
     claimPrize: () => void;
     news: NewsItem[];
     stompClient: Client | null;
@@ -243,16 +248,23 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const buyLottery = (count: number, price: number): boolean => {
-        const totalCost = count * price;
-        if ((user.balance || 0) >= totalCost) {
+    const buyLottery = async (count: number, price: number): Promise<boolean> => {
+        try {
+            const data = await lotteryApi.buyTickets(count);
+            // Update User Balance from response
             setUser(prev => ({
                 ...prev,
-                balance: (prev.balance || 0) - totalCost
+                balance: data.balance
             }));
+
+            // Optional: Show more detailed success message handled by caller or here
             return true;
+        } catch (error: any) {
+            console.error("Lottery purchase failed", error);
+            const errorMsg = error.response?.data?.message || '구매에 실패했습니다.';
+            toast.error(errorMsg);
+            return false;
         }
-        return false;
     };
 
     return (
