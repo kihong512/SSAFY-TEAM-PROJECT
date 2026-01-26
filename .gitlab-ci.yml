@@ -21,7 +21,8 @@ deploy-job:
   script:
     # 1. 파일을 서버로 전송 (이 줄 바로 아래의 '-' 시작 위치를 확인하세요)
     - scp ./backend/build/libs/*.jar ubuntu@$EC2_HOST:/home/ubuntu/app/backend/app.jar
-    - scp ./docker-compose.yml ubuntu@$EC2_HOST:/home/ubuntu/app/
+    - scp ./docker-compose.yml ubuntu@$EC2_HOST:/home/ubuntu/app/docker-compose.yml
+    - scp ./backend/Dockerfile ubuntu@$EC2_HOST:/home/ubuntu/app/backend/Dockerfile
 
     # 2. 서버에서 설정 파일 교체 및 Nginx 재시작
     - ssh ubuntu@$EC2_HOST "cd /home/ubuntu/app &&
