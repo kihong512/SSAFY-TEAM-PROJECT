@@ -52,6 +52,11 @@ dependencies {
 	implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
 	runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.5'
 	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.5'
+
+	// 1. 스프링 부트 관리 도구 (Actuator) 2026.01.26 신형석
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    // 2. 프로메테우스 전용 통역사 (Micrometer)
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
 }
 
 tasks.named('test') {
