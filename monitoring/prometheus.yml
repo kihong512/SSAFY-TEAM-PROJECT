@@ -1,9 +1,8 @@
 global:
-  scrape_interval: 5s # 2,000명 부하 테스트를 위해 더 촘촘하게 수집
+  scrape_interval: 5s
 
 scrape_configs:
   - job_name: "spring-backend"
-    # 스프링에서 /api/actuator/... 로 노출 중이라면 아래와 같이 수정
-    metrics_path: "/api/actuator/prometheus"
+    metrics_path: "actuator/prometheus"
     static_configs:
-      - targets: ["backend:8080"] # docker-compose의 container_name 사용이 더 정확함
+      - targets: ["backend:8080"]
