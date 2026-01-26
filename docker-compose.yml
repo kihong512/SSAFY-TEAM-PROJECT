@@ -76,8 +76,6 @@ services:
       - '--storage.tsdb.path=/prometheus'
       - '--web.external-url=https://i14b203.p.ssafy.io/prometheus/'
       - '--web.route-prefix=/'
-    ports:
-      - "9090:9090"
     networks:
       - app-network
     depends_on:
@@ -86,8 +84,6 @@ services:
   grafana:
     image: grafana/grafana:latest
     container_name: grafana
-    ports:
-      - "3001:3000"
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=admin
       - GF_SERVER_ROOT_URL=https://i14b203.p.ssafy.io/grafana/

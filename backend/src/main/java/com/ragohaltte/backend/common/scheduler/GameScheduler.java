@@ -1,6 +1,8 @@
 package com.ragohaltte.backend.common.scheduler;
 
 import com.ragohaltte.backend.asset.dto.AssetResponse;
+import com.ragohaltte.backend.asset.entity.Asset;
+import com.ragohaltte.backend.asset.repository.AssetRepository;
 import com.ragohaltte.backend.news.entity.News;
 import com.ragohaltte.backend.news.repository.NewsRepository;
 import com.ragohaltte.backend.price.entity.PriceHistory;
@@ -18,6 +20,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -29,6 +32,7 @@ public class GameScheduler {
 
     private final PriceHistoryRepository priceHistoryRepository;
     private final NewsRepository newsRepository;
+    private final AssetRepository assetRepository;
     private final RedisTemplate<String, Object> redisTemplate;
     private final SimpMessagingTemplate messagingTemplate;
 
@@ -101,34 +105,85 @@ public class GameScheduler {
         // Broadcast Game Date
         messagingTemplate.convertAndSend("/topic/game-date", currentDate.toString());
 
-        // 3. Fetch Prices for this Date
-        List<PriceHistory> prices = priceHistoryRepository.findAllByMarketDate(currentDate);
-        if (!prices.isEmpty()) {
+        // 3. Fetch and Broadcast All Listed Assets with Latest Prices
+        LocalDate previousDate = currentDate.minusDays(1);
+        final LocalDate finalCurrentDate = currentDate; // For lambda
+        
+        // Get all assets that should be listed (have listing date before or on current date)
+        List<Asset> listedAssets = assetRepository.findAll()
+                .stream()
+                .filter(asset -> asset.getListingDate() == null || 
+                               !asset.getListingDate().isAfter(finalCurrentDate))
+                .collect(java.util.stream.Collectors.toList());
+        
+        if (!listedAssets.isEmpty()) {
             java.util.List<Map<String, Object>> assetList = new java.util.ArrayList<>();
-            for (PriceHistory price : prices) {
-                // Update Redis Cache
-                String key = ASSET_PRICE_KEY_PREFIX + price.getAsset().getId();
-                Map<String, Object> data = new HashMap<>();
-                data.put("id", price.getAsset().getId());
-                data.put("code", price.getAsset().getCode());
-                data.put("name", price.getAsset().getName());
-                data.put("currentPrice", price.getPrice()); // Use legacy price
-                data.put("changeRate", 0.0); // Calculate change rate if needed
-                data.put("timestamp", java.time.LocalDateTime.now().toString());
-                data.put("marketDate", currentDate.toString());
+            
+            for (Asset asset : listedAssets) {
+                // Try to get current date price first
+                Optional<PriceHistory> currentPrice = priceHistoryRepository
+                    .findByAssetAndMarketDate(asset, currentDate);
                 
+                PriceHistory price;
+                if (currentPrice.isPresent()) {
+                    price = currentPrice.get();
+                } else {
+                    // If no data for current date, get the latest available price
+                    List<PriceHistory> latestPrices = priceHistoryRepository
+                        .findLatestByAssetBeforeDate(asset, finalCurrentDate, 
+                            org.springframework.data.domain.PageRequest.of(0, 1));
+                    price = latestPrices.isEmpty() ? null : latestPrices.get(0);
+                }
+                
+                // Skip if no price data at all (not yet listed)
+                if (price == null) {
+                    continue;
+                }
+                
+                // Calculate change rate and change amount
+                PriceHistory previousPrice = priceHistoryRepository
+                    .findByAssetAndMarketDate(asset, previousDate)
+                    .orElse(null);
+                
+                double changeRate = 0.0;
+                long changeAmount = 0;
+                
+                if (previousPrice != null) {
+                    java.math.BigDecimal priceDiff = price.getPrice().subtract(previousPrice.getPrice());
+                    changeAmount = priceDiff.longValue();
+                    
+                    changeRate = priceDiff
+                        .divide(previousPrice.getPrice(), 4, java.math.RoundingMode.HALF_UP)
+                        .multiply(java.math.BigDecimal.valueOf(100))
+                        .doubleValue();
+                }
+                
+                // Build data
+                Map<String, Object> data = new HashMap<>();
+                data.put("assetId", asset.getId());
+                data.put("code", asset.getCode());
+                data.put("name", asset.getName());
+                data.put("currentPrice", price.getPrice().longValue());
+                data.put("changeRate", Math.round(changeRate * 100.0) / 100.0);
+                data.put("changeAmount", changeAmount);
+                data.put("timestamp", java.time.LocalDateTime.now().toString());
+                data.put("marketDate", price.getMarketDate().toString());
+                
+                // Update Redis Cache
+                String key = ASSET_PRICE_KEY_PREFIX + asset.getId();
                 redisTemplate.opsForValue().set(key, data, 10, TimeUnit.SECONDS);
 
-                // Add to list for bulk broadcast (dashboard)
+                // Add to broadcast list
                 assetList.add(data);
 
-                // Broadcast Individual Price (if needed for detail page)
-                messagingTemplate.convertAndSend("/topic/assets/" + price.getAsset().getId(), data);
+                // Broadcast Individual Price
+                messagingTemplate.convertAndSend("/topic/assets/" + asset.getId(), data);
             }
-            // Broadcast All Assets (for Dashboard)
+            
+            // Broadcast All Assets
             messagingTemplate.convertAndSend("/topic/assets", assetList);
             
-            log.info("Updated prices for {} assets.", prices.size());
+            log.info("Broadcasted {} listed assets with latest prices.", assetList.size());
         }
 
         // 4. Fetch News for this Date
