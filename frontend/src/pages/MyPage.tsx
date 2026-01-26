@@ -26,7 +26,7 @@ interface MyPageProps {
 
 export function MyPage({ onBankruptcy }: MyPageProps) {
     const navigate = useNavigate();
-    const { user, claimPrize, linkAccount, updateUserInfo, loginWithEmail } = useUser();
+    const { user, claimPrize, linkAccount, updateUserInfo, loginWithEmail, sendVerificationCode, verifyEmail, logout } = useUser();
     const { stocks } = useMarket();
 
     const [chartView, setChartView] = useState<"roi" | "rank">("roi");
@@ -49,16 +49,25 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
     const [loading, setLoading] = useState(true);
 
-    // Fetch snapshots on mount
     useEffect(() => {
+        if (!user.id) return;
+
+        // Initial setup for forms
+        setEditNickname(user.nickname);
+        setLinkNickname(user.nickname);
+
         const loadSnapshots = async () => {
-            setLoading(true);
-            const data = await fetchMySnapshots();
-            setSnapshots(data);
-            setLoading(false);
+            try {
+                const data = await fetchMySnapshots();
+                setSnapshots(data);
+            } catch (error) {
+                console.error("Failed to load snapshots", error);
+            } finally {
+                setLoading(false);
+            }
         };
         loadSnapshots();
-    }, []);
+    }, [user]);
 
     // Helper to get stock details
     const getStock = (id: string) => stocks.find(s => s.id === id);
@@ -73,23 +82,27 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
     const handleLinkAccount = async () => {
         if (linkStep === "email") {
-            // Mock sending email
             if (!linkEmail) return;
-            // In real app: await sendVerificationEmail(linkEmail);
-            setLinkStep("verify");
+            const success = await sendVerificationCode(linkEmail);
+            if (success) {
+                setLinkStep("verify");
+            }
         } else if (linkStep === "verify") {
-            // Mock verify code
-            if (linkCode === "123456") { // Mock code
+            if (!linkCode) return;
+            const success = await verifyEmail(linkEmail, linkCode);
+            if (success) {
                 setLinkStep("setup");
-            } else {
-                alert("Invalid code (Try 123456)");
             }
         } else if (linkStep === "setup") {
+            if (!linkNickname || !linkPassword) {
+                alert("Please fill in all fields");
+                return;
+            }
+            // Use email as loginId
             const success = await linkAccount({
-                email: linkEmail,
-                code: linkCode,
-                nickname: linkNickname,
-                password: linkPassword
+                loginId: linkEmail,
+                password: linkPassword,
+                nickname: linkNickname
             });
             if (success) setIsLinkAccountOpen(false);
         }
@@ -97,13 +110,6 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
     const handleUnlockEdit = async () => {
         if (editCurrentPassword) {
-            // Check password logic or api call
-            // We can try a login to verify password or use a verifyPassword API
-            // For prototype, we'll try loginWithEmail with current nickname (if supported) or email.
-            // Since we don't store email in context explicitly for easy access here (except user struct maybe?), 
-            // we'll assume strict mock: if password is not empty, it's valid for now, 
-            // OR ideally: await verifyPassword(editCurrentPassword)
-
             // Mock validation:
             if (editCurrentPassword.length > 0) {
                 setIsEditUnlocked(true);
@@ -174,6 +180,14 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             onClick={() => setIsEditProfileOpen(true)}
                         >
                             <Settings className="w-3 h-3 mr-1.5" /> EDIT
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            size="sm"
+                            className="h-8 font-pixel border-2 border-black shadow-[2px_2px_0_#000] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#000] transition-all text-xs h-8 px-3 ml-2"
+                            onClick={logout}
+                        >
+                            LOGOUT
                         </Button>
                     </div>
                 </div>
