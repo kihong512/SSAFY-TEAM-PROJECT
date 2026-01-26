@@ -33,6 +33,11 @@ public class User extends BaseTimeEntity {
 
     @Column(length = 50)
     private String guestIdentifier;
+    
+    @Column(unique = true, length = 100)
+    private String email;
+    
+    private Boolean emailVerified;
 
     @Column(precision = 20, scale = 2, nullable = false)
     private BigDecimal totalBalance;
@@ -51,11 +56,13 @@ public class User extends BaseTimeEntity {
     private LocalDateTime lastLoginAt;
 
     @Builder
-    public User(String nickname, String loginId, String password, String guestIdentifier) {
+    public User(String nickname, String loginId, String password, String guestIdentifier, String email) {
         this.nickname = nickname;
         this.loginId = loginId;
         this.password = password;
         this.guestIdentifier = guestIdentifier;
+        this.email = email;
+        this.emailVerified = false;
         this.role = (loginId != null) ? UserRole.USER : UserRole.GUEST;
         this.totalBalance = new BigDecimal("10000000");
         this.commissionRate = new BigDecimal("0.0015");
@@ -89,5 +96,29 @@ public class User extends BaseTimeEntity {
 
     public void updateBalance(BigDecimal newBalance) {
         this.totalBalance = newBalance;
+    }
+    
+    public void setEmail(String email) {
+        this.email = email;
+    }
+    
+    public void verifyEmail(String email) {
+        this.email = email;
+        this.emailVerified = true;
+    }
+    
+    public void upgradeToRegularUser(String loginId, String encodedPassword, String nickname) {
+        if (this.role != UserRole.GUEST) {
+            throw new IllegalStateException("Only GUEST users can be upgraded");
+        }
+        if (!Boolean.TRUE.equals(this.emailVerified)) {
+            throw new IllegalStateException("Email must be verified first");
+        }
+        
+        this.loginId = loginId;
+        this.password = encodedPassword;
+        this.nickname = nickname;
+        this.role = UserRole.USER;
+        this.guestIdentifier = null; // 게스트 식별자 제거
     }
 }
