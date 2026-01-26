@@ -7,9 +7,13 @@ build-job:
   script:
     - cd backend
     - /home/ubuntu/.sdkman/candidates/gradle/current/bin/gradle clean build -x test
+    - cd ../frontend
+    - npm install
+    - npm run build
   artifacts:
     paths:
       - backend/build/libs/*.jar
+      - frontend/dist/
     expire_in: 1 hour
 
 deploy-job:
@@ -26,6 +30,8 @@ deploy-job:
     - scp ./nginx/default.conf ubuntu@$EC2_HOST:/home/ubuntu/app/nginx/default.conf
     - scp ./monitoring/prometheus.yml ubuntu@$EC2_HOST:/home/ubuntu/app/monitoring/prometheus.yml
     - scp ./monitoring/grafana-config/grafana.ini ubuntu@$EC2_HOST:/home/ubuntu/app/monitoring/grafana-config/grafana.ini
+    - scp -r ./frontend/dist ubuntu@$EC2_HOST:/home/ubuntu/app/frontend/dist
+    - scp ./frontend/Dockerfile ubuntu@$EC2_HOST:/home/ubuntu/app/frontend/Dockerfile
 
     # 2. 서버에서 설정 파일 교체 및 Nginx 재시작
     - ssh ubuntu@$EC2_HOST "cd /home/ubuntu/app &&
