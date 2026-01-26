@@ -15,6 +15,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -32,7 +33,12 @@ public class AssetService {
     private static final String GAME_DATE_KEY = "GAME:CURRENT_DATE";
 
     public List<AssetResponse> getStocks(String assetType, String sector, String sort, String order) {
-        // ... (省略: 기존 코드 유지)
+        // Get current game date
+        Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
+        java.time.LocalDate currentDate = (dateObj != null) 
+            ? java.time.LocalDate.parse(dateObj.toString()) 
+            : java.time.LocalDate.of(2023, 1, 1);
+        
         List<Asset> assets;
         
         if (assetType != null && !assetType.equals("ALL")) {
@@ -43,9 +49,58 @@ public class AssetService {
             assets = assetRepository.findAll();
         }
         
-        return assets.stream()
-                .map(AssetResponse::from)
-                .collect(Collectors.toList());
+        // Filter using Redis cache (much faster than DB queries!)
+        List<AssetResponse> responses = new java.util.ArrayList<>();
+        
+        for (Asset asset : assets) {
+            // Skip if listing date is after current date
+            if (asset.getListingDate() != null && asset.getListingDate().isAfter(currentDate)) {
+                continue;
+            }
+            
+            // Check Redis cache first
+            String key = PRICE_KEY_PREFIX + asset.getId();
+            Map<String, Object> priceData = (Map<String, Object>) redisTemplate.opsForValue().get(key);
+            
+            AssetResponse.AssetResponseBuilder builder = AssetResponse.builder()
+                .assetId(asset.getId())
+                .code(asset.getCode())
+                .name(asset.getName())
+                .assetType(asset.getAssetType())
+                .sector(asset.getSector())
+                .description(asset.getDescription());
+            
+            if (priceData != null) {
+                // Use Redis data
+                Object currentPrice = priceData.get("currentPrice");
+                Object changeRate = priceData.get("changeRate");
+                Object changeAmount = priceData.get("changeAmount");
+                
+                if (currentPrice != null) {
+                    builder.currentPrice(BigDecimal.valueOf(((Number) currentPrice).longValue()));
+                }
+                if (changeRate != null) {
+                    builder.changeRate(BigDecimal.valueOf(((Number) changeRate).doubleValue()));
+                }
+                if (changeAmount != null) {
+                    builder.changeAmount(BigDecimal.valueOf(((Number) changeAmount).longValue()));
+                }
+                responses.add(builder.build());
+            } else {
+                // Fallback to DB if Redis is empty (e.g., server just started)
+                List<PriceHistory> prices = priceHistoryRepository.findLatestByAssetBeforeDate(
+                    asset, currentDate, PageRequest.of(0, 1));
+                
+                if (!prices.isEmpty()) {
+                    PriceHistory price = prices.get(0);
+                    builder.currentPrice(price.getPrice());
+                    responses.add(builder.build());
+                }
+                // Skip if no price data at all
+            }
+        }
+        
+        return responses;
     }
 
     public AssetDetailResponse getStockDetail(Long assetId, String chartInterval, Integer chartLimit) {
