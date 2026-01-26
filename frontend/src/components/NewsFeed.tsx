@@ -13,7 +13,7 @@ export function NewsFeed() {
                     <div className="w-3 h-3 rounded-full bg-green-400 border border-green-500"></div>
                 </div>
                 <div className="flex-1 bg-white h-7 rounded border-2 border-sky-300 flex items-center px-2">
-                    <span className="text-xs font-pixel text-sky-600 truncate">http://news.feed/latest</span>
+                    <span className="text-xl font-pixel text-sky-600 truncate">LATEST NEWSFEED</span>
                 </div>
                 <RefreshCw size={14} className="text-sky-600" />
             </div>
@@ -30,16 +30,13 @@ export function NewsFeed() {
                                 ${item.isNew ? 'animate-in slide-in-from-left-2 fade-in duration-500' : ''}
                             `}
                         >
-                            <div className="w-10 h-10 shrink-0 bg-yellow-100 rounded-lg flex items-center justify-center border-2 border-yellow-200 text-yellow-600">
-                                <Newspaper size={18} />
-                            </div>
                             <div className="flex flex-col min-w-0">
                                 <div className="flex items-center gap-2 mb-0.5">
                                     <span className="text-[10px] font-bold text-sky-500 bg-sky-100 px-1.5 rounded-full whitespace-nowrap">
                                         {item.timestamp}
                                     </span>
                                 </div>
-                                <h4 className="text-sm font-bold text-slate-700 leading-snug font-rounded line-clamp-2">
+                                <h4 className="text-sm font-bold text-slate-700 leading-snug font-rounded">
                                     {item.headline}
                                 </h4>
                             </div>
