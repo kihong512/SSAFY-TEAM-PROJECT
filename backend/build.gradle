@@ -57,6 +57,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     // 2. 프로메테우스 전용 통역사 (Micrometer)
     runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
+
+    // Java Mail Sender
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
 }
 
 tasks.named('test') {

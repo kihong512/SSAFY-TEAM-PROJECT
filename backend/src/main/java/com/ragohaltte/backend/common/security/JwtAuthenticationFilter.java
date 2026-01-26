@@ -22,9 +22,15 @@ public class JwtAuthenticationFilter extends GenericFilterBean {
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
         String token = resolveToken((HttpServletRequest) request);
 
-        if (token != null && jwtTokenProvider.validateToken(token)) {
-            Authentication authentication = jwtTokenProvider.getAuthentication(token);
-            SecurityContextHolder.getContext().setAuthentication(authentication);
+        try {
+            if (token != null && jwtTokenProvider.validateToken(token)) {
+                Authentication authentication = jwtTokenProvider.getAuthentication(token);
+                SecurityContextHolder.getContext().setAuthentication(authentication);
+            }
+        } catch (Exception e) {
+            // 토큰은 유효하지만 DB에 유저가 없는 경우 (서버 재시작으로 H2 데이터 날아감 등)
+            // 인증 컨텍스트를 설정하지 않고 진행 -> 401 Unauthorized 처리됨
+            request.setAttribute("exception", e);
         }
         chain.doFilter(request, response);
     }
