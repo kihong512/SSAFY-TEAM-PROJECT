@@ -658,40 +658,43 @@ function MiniTradingConsole() {
             </div>
 
             {/* Action Zone: QTY & TOTAL & EXECUTE */}
-            <div className="relative z-10 px-1 flex flex-col gap-1.5 mt-auto mb-1">
+            <div className="relative z-10 px-1 flex flex-col gap-1 mt-auto mb-0">
 
-                {/* Row 1: QTY Input */}
-                <div className={`flex items-center gap-0 border ${mode === 'BUY' ? 'border-blue-300' : 'border-red-300'} bg-white p-0.5 rounded-sm h-8`}>
-                    <div className="px-1.5 font-pixel text-[10px] font-bold text-gray-400 w-10">QTY</div>
-                    <div className="w-[1px] h-4 bg-gray-200 mr-1"></div>
-                    <input
-                        type="number"
-                        min="1"
-                        placeholder="0"
-                        value={quantity}
-                        onChange={(e) => handleQuantityChange(e.target.value)}
-                        className="flex-1 font-pixel text-base p-0.5 text-right focus:outline-none min-w-0"
-                    />
-                    <button
-                        onClick={() => {
-                            if (mode === 'BUY') setQuantity(maxBuy > 0 ? maxBuy : 1);
-                            else setQuantity(currentHolding > 0 ? currentHolding : 1);
-                        }}
-                        className={`
-                            ml-1 px-1.5 py-0.5 text-[10px] font-pixel font-bold hover:opacity-80 transition-opacity rounded bg-gray-100
-                            ${mode === 'BUY' ? 'text-blue-500' : 'text-red-500'}
-                        `}
-                    >
-                        MAX
-                    </button>
-                </div>
+                {/* Combined Row: QTY & TOT */}
+                <div className="grid grid-cols-2 gap-1 h-8">
+                    {/* QTY Input */}
+                    <div className={`flex items-center gap-0 border ${mode === 'BUY' ? 'border-blue-300' : 'border-red-300'} bg-white p-0.5 rounded-sm h-full`}>
+                        <div className="px-1 font-pixel text-[10px] font-bold text-gray-400 shrink-0">QTY</div>
+                        <div className="w-px h-3 bg-gray-200 mx-1 shrink-0"></div>
+                        <input
+                            type="number"
+                            min="1"
+                            placeholder="0"
+                            value={quantity}
+                            onChange={(e) => handleQuantityChange(e.target.value)}
+                            className="flex-1 font-pixel text-sm p-0 text-right focus:outline-none min-w-0"
+                        />
+                        <button
+                            onClick={() => {
+                                if (mode === 'BUY') setQuantity(maxBuy > 0 ? maxBuy : 1);
+                                else setQuantity(currentHolding > 0 ? currentHolding : 1);
+                            }}
+                            className={`
+                                ml-1 px-1 py-0 text-[9px] font-pixel font-bold hover:opacity-80 transition-opacity rounded bg-gray-100 shrink-0
+                                ${mode === 'BUY' ? 'text-blue-500' : 'text-red-500'}
+                            `}
+                        >
+                            MAX
+                        </button>
+                    </div>
 
-                {/* Row 2: TOTAL Display (Visually matched to QTY) */}
-                <div className={`flex items-center gap-0 border ${mode === 'BUY' ? 'border-blue-300' : 'border-red-300'} bg-gray-50 p-0.5 rounded-sm h-8`}>
-                    <div className="px-1.5 font-pixel text-[10px] font-bold text-gray-400 w-10">TOT</div>
-                    <div className="w-[1px] h-4 bg-gray-200 mr-1"></div>
-                    <div className={`flex-1 font-pixel text-base font-bold text-right p-0.5 ${mode === 'BUY' ? 'text-blue-600' : 'text-red-600'}`}>
-                        {formatKRW(totalCost)}
+                    {/* TOT Display */}
+                    <div className={`flex items-center gap-0 border ${mode === 'BUY' ? 'border-blue-300' : 'border-red-300'} bg-gray-50 p-0.5 rounded-sm h-full`}>
+                        <div className="px-1 font-pixel text-[10px] font-bold text-gray-400 shrink-0">TOT</div>
+                        <div className="w-px h-3 bg-gray-200 mx-1 shrink-0"></div>
+                        <div className={`flex-1 font-pixel text-sm font-bold text-right p-0 ${mode === 'BUY' ? 'text-blue-600' : 'text-red-600'} truncate`}>
+                            {formatKRW(totalCost)}
+                        </div>
                     </div>
                 </div>
 
