@@ -25,7 +25,7 @@ export function EntryScreen({ onLogin }: EntryScreenProps) {
   const handleEmailLogin = async () => {
     if (!email || !password) return;
     setIsLoggingIn(true);
-    const success = await loginWithEmail(email, password);
+    await loginWithEmail(email, password);
     setIsLoggingIn(false);
   };
 

@@ -8,6 +8,7 @@ import { AdminDashboard } from "./pages/AdminDashboard";
 import { EntryScreen } from "./pages/EntryScreen";
 import { LoginPage } from "./pages/LoginPage";
 import { Footer } from "./components/Footer";
+
 import { Toaster } from "./components/ui/sonner";
 import "./styles/fonts.css";
 
@@ -45,22 +46,18 @@ function AppRoutes() {
             .font-rounded { font-family: 'Quicksand', sans-serif; }
           `}</style>
 
-          {/* 2. 메인 컨테이너 구조 수정 */}
-          // App.tsx 내부의 레이아웃 부분
+          {/* 메인 컨테이너 */}
           <div className="relative z-10 flex flex-col h-screen max-w-[1400px] mx-auto w-full p-2 md:p-4 gap-2">
 
             {/* 상단 헤더 */}
             <Header user={user} />
 
-            {/* 메인 콘텐츠 영역: 여기에 스크롤과 여백을 설정합니다. */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar 
-                            /* 1. 하단 여백을 충분히(pb-24) 주어 Footer 공간을 확보합니다. */
-                            pb-16 pt-1 
-                            /* 2. 섹션들이 헤더 쪽으로 바짝 붙도록 간격을 조정합니다. */
-                            flex flex-col gap-2">
+            {/* 메인 콘텐츠 영역 */}
+            <div className="flex-1 overflow-y-auto custom-scrollbar pb-16 pt-1 flex flex-col gap-2">
               <Routes>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/stock/:id" element={<StockDetail user={user} onTrade={trade} />} />
                 <Route path="/stream/:userId" element={<StreamingPage />} />
                 <Route path="/mypage" element={<MyPage user={user} onBankruptcy={bankruptcy} />} />
@@ -69,7 +66,7 @@ function AppRoutes() {
               </Routes>
             </div>
 
-            {/* 3. Footer는 최하단에 배치 (컴포넌트로 유지) */}
+            {/* Footer */}
             <Footer />
           </div>
         </div>

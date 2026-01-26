@@ -18,45 +18,46 @@ import java.util.Map;
 @Tag(name = "Admin API", description = "관리자 전용 기능 (게임 제어, 유저 관리)")
 public class AdminController {
 
-    private final AdminService adminService;
+    private final com.ragohaltte.backend.common.scheduler.GameScheduler gameScheduler;
+    private final AdminService adminService; // Keep for user management
 
     // --- Game Control ---
     @PostMapping("/game/start")
     @Operation(summary = "게임 시작", description = "주식 시장 시뮬레이션을 시작(재개)합니다.")
     public ResponseEntity<?> startGame() {
-        adminService.startGame();
+        gameScheduler.startGame();
         return ResponseEntity.ok("Game Started");
     }
 
     @PostMapping("/game/stop")
     @Operation(summary = "게임 중지", description = "주식 시장 시뮬레이션을 일시 중지합니다.")
     public ResponseEntity<?> stopGame() {
-        adminService.stopGame();
+        gameScheduler.stopGame();
         return ResponseEntity.ok("Game Stopped");
     }
 
     @PostMapping("/game/resume")
     @Operation(summary = "게임 재개", description = "중지된 게임을 다시 시작합니다 (Start와 동일).")
     public ResponseEntity<?> resumeGame() {
-        adminService.resumeGame();
+        gameScheduler.startGame();
         return ResponseEntity.ok("Game Resumed");
     }
 
     @GetMapping("/game/status")
     @Operation(summary = "게임 상태 조회", description = "현재 게임 진행 여부와 날짜 정보를 조회합니다.")
     public ResponseEntity<Map<String, Object>> getGameStatus() {
-        return ResponseEntity.ok(adminService.getGameStatus());
+        return ResponseEntity.ok(gameScheduler.getStatus());
     }
 
     @PutMapping("/game/auto-stop")
     @Operation(summary = "자동 중지 날짜 변경", description = "게임이 자동으로 멈출 날짜를 설정합니다.")
     public ResponseEntity<?> setAutoStopDate(@RequestBody Map<String, String> request) {
-        String dateStr = request.get("date"); // Expecting "YYYY-MM-DD"
+        String dateStr = request.get("date");
         if (dateStr == null) return ResponseEntity.badRequest().body("Date is required");
         
         try {
             LocalDate date = LocalDate.parse(dateStr);
-            adminService.setAutoStopDate(date);
+            gameScheduler.setAutoStopDate(date);
             return ResponseEntity.ok("Auto Stop Date set to " + date);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("Invalid Date Format");
@@ -66,12 +67,12 @@ public class AdminController {
     @PutMapping("/game/date")
     @Operation(summary = "게임 날짜 변경", description = "게임의 현재 날짜를 강제로 변경합니다.")
     public ResponseEntity<?> setGameDate(@RequestBody Map<String, String> request) {
-        String dateStr = request.get("date"); // Expecting "YYYY-MM-DD"
+        String dateStr = request.get("date");
         if (dateStr == null) return ResponseEntity.badRequest().body("Date is required");
         
         try {
             LocalDate date = LocalDate.parse(dateStr);
-            adminService.setGameDate(date);
+            gameScheduler.setGameDate(date);
             return ResponseEntity.ok("Game Date set to " + date);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("Invalid Date Format");
@@ -82,6 +83,7 @@ public class AdminController {
     @GetMapping("/users")
     @Operation(summary = "사용자 목록 조회", description = "전체 사용자 목록을 조회합니다.")
     public ResponseEntity<List<UserResponse>> getAllUsers() {
+        // Use AdminService for user management (assuming it handles UserRepository)
         return ResponseEntity.ok(adminService.getAllUsers());
     }
 
