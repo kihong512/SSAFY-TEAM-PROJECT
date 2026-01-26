@@ -17,6 +17,30 @@ export interface AssetResponse {
     changeRate: number;
 }
 
+export interface StockDetail {
+    stockInfo: {
+        assetId: number;
+        name: string;
+        code: string;
+        currentPrice: number;
+        changeRate: number;
+    };
+    chartData: Array<{
+        date: string;
+        open: number;
+        high: number;
+        low: number;
+        close: number;
+        volume: number;
+    }>;
+    relatedNews: Array<{
+        id: number;
+        title: string;
+        content: string;
+        marketDate: string;
+    }>;
+}
+
 /**
  * Fetch all stocks
  * GET /api/stocks
@@ -41,5 +65,26 @@ export const fetchStocks = async (): Promise<Stock[]> => {
     } catch (error) {
         console.error('❌ Failed to fetch stocks:', error);
         return [];
+    }
+};
+
+/**
+ * Fetch stock detail with chart data
+ * GET /api/stocks/{id}
+ */
+export const fetchStockDetail = async (assetId: number, chartInterval: string = '1d', chartLimit: number = 100): Promise<StockDetail | null> => {
+    try {
+        const response = await axiosClient.get<{ success: boolean; data: StockDetail }>(`/stocks/${assetId}`, {
+            params: { chartInterval, chartLimit }
+        });
+
+        if (!response.data.success) {
+            return null;
+        }
+
+        return response.data.data;
+    } catch (error) {
+        console.error('❌ Failed to fetch stock detail:', error);
+        return null;
     }
 };

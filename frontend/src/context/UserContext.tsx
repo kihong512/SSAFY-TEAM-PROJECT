@@ -3,6 +3,9 @@ import type { User, NewsItem, Transaction, PortfolioItem } from '../types';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { guestLogin, getMyInfo } from '../api/userApi';
+import { buyStock, sellStock } from '../api/tradeApi';
+import { fetchMyHoldings } from '../api/holdingApi';
+import { toast } from 'sonner';
 
 // Default User for fallback
 const GUEST_USER: User = {
@@ -28,22 +31,27 @@ interface UserContextType {
     user: User;
     isLoggedIn: boolean;
     login: (nickname: string) => Promise<void>;
-    trade: (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => void;
+    trade: (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => Promise<void>;
     bankruptcy: () => void;
     buyLottery: (count: number, price: number) => boolean;
     claimPrize: () => void;
     news: NewsItem[];
     stompClient: Client | null;
+    refreshUser: () => Promise<void>;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export function UserProvider({ children }: { children: ReactNode }) {
+    console.log("🎯 UserProvider 초기화 시작");
+
     const [user, setUser] = useState<User>(() => {
         const saved = localStorage.getItem('user_local');
         return saved ? JSON.parse(saved) : GUEST_USER;
     });
     const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('auth_token'));
+
+    console.log("🎯 UserProvider 상태:", { isLoggedIn, nickname: user.nickname });
 
     // News State (WebSocket)
     const [news, setNews] = useState<NewsItem[]>([]);
@@ -54,31 +62,57 @@ export function UserProvider({ children }: { children: ReactNode }) {
         localStorage.setItem('user_local', JSON.stringify(user));
     }, [user]);
 
-    // Initial Fetch (if token exists)
-    useEffect(() => {
+    // Refresh user data from backend
+    const refreshUser = async () => {
         const token = localStorage.getItem('auth_token');
         if (token) {
-            getMyInfo(token).then(fetchedUser => {
+            try {
+                const fetchedUser = await getMyInfo(token);
                 setUser(prev => ({
                     ...prev,
                     id: fetchedUser.id,
                     nickname: fetchedUser.nickname,
                     role: fetchedUser.role,
+                    totalBalance: fetchedUser.totalBalance || prev.totalBalance,
+                    balance: fetchedUser.totalBalance || prev.balance,
                     token: token
                 }));
-                setIsLoggedIn(true);
-            }).catch(err => {
-                console.error("Failed to fetch user info", err);
-            });
+
+                // Fetch holdings
+                const holdings = await fetchMyHoldings();
+                setUser(prev => ({
+                    ...prev,
+                    portfolio: holdings.holdings.map(h => ({
+                        stockId: h.assetId.toString(),
+                        quantity: h.quantity,
+                        averagePrice: h.averagePrice
+                    }))
+                }));
+            } catch (err) {
+                console.error("Failed to refresh user info", err);
+            }
         }
-    }, []);
+    };
+
+    // Initial Fetch (if token exists)
+    useEffect(() => {
+        if (isLoggedIn) {
+            refreshUser();
+        }
+    }, [isLoggedIn]);
 
     // WebSocket Connection
     useEffect(() => {
-        if (!isLoggedIn) return;
+        console.log("🔌 WebSocket useEffect 실행됨, isLoggedIn:", isLoggedIn);
+        if (!isLoggedIn) {
+            console.log("⚠️ 로그인 안됨, WebSocket 연결 스킵");
+            return;
+        }
 
-        console.log("Connecting to WebSocket...");
-        const socketFactory = () => new SockJS('http://192.168.31.174:8080/ws/ragohaltte');
+        console.log("✅ WebSocket 연결 시도 중...");
+        const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:8080/ws/ragohaltte';
+        console.log("🌐 WebSocket URL:", WS_URL);
+        const socketFactory = () => new SockJS(WS_URL);
 
         const client = new Client({
             webSocketFactory: socketFactory,
@@ -89,16 +123,22 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 // Subscribe to News
                 client.subscribe('/topic/news', (message) => {
                     try {
+                        console.log("📰 뉴스 원본 수신:", message.body);
+
                         const newsData = JSON.parse(message.body);
+                        console.log("📰 파싱된 뉴스:", newsData);
+
                         const newItem: NewsItem = {
-                            id: newsData.id || Date.now().toString(),
-                            headline: newsData.headline || newsData.content || "Breaking News",
-                            timestamp: "Just now",
+                            id: newsData.newsId?.toString() || newsData.id?.toString() || Date.now().toString(),
+                            headline: newsData.title || newsData.headline || newsData.content || "Breaking News",
+                            timestamp: newsData.marketDate || "Just now",
                             isNew: true
                         };
+
                         setNews(prev => [newItem, ...prev].slice(0, 50));
+                        console.log("✅ 뉴스 추가됨:", newItem);
                     } catch (e) {
-                        console.error("Failed to parse news message", e);
+                        console.error("❌ 뉴스 파싱 실패:", e, message.body);
                     }
                 });
             },
@@ -129,14 +169,14 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 id: fetchedUser.id,
                 nickname: fetchedUser.nickname || nickname,
                 role: fetchedUser.role,
+                totalBalance: fetchedUser.totalBalance || 10000000,
+                balance: fetchedUser.totalBalance || 10000000,
                 token: fetchedUser.token
             }));
             setIsLoggedIn(true);
         } catch (e) {
             console.error("Login failed", e);
-            alert("Login failed. Using offline mode.");
-            setUser(prev => ({ ...prev, nickname }));
-            setIsLoggedIn(true);
+            toast.error("Login failed");
         }
     };
 
@@ -147,8 +187,6 @@ export function UserProvider({ children }: { children: ReactNode }) {
             portfolio: [],
             roi: 0,
             bankruptcyCount: (prev.bankruptcyCount || 0) + 1,
-            lotteryWinnings: 15400000,
-            totalWinningsReceived: 0
         }));
     };
 
@@ -165,45 +203,44 @@ export function UserProvider({ children }: { children: ReactNode }) {
         });
     };
 
-    const trade = (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => {
-        setUser(prev => {
-            let newBalance = prev.balance || 0;
-            let newPortfolio: PortfolioItem[] = [...(prev.portfolio || [])];
-            let newTransactions: Transaction[] = [...(prev.transactions || [])];
-            const totalCost = price * quantity;
-            const timestamp = new Date().toLocaleString();
+    const trade = async (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => {
+        try {
+            const assetId = parseInt(stockId);
 
             if (isBuy) {
-                if (newBalance >= totalCost) {
-                    newBalance -= totalCost;
-                    const existingItemIndex = newPortfolio.findIndex(p => p.stockId === stockId);
-                    if (existingItemIndex >= 0) {
-                        const item = newPortfolio[existingItemIndex];
-                        const newQuantity = item.quantity + quantity;
-                        const newAveragePrice = ((item.averagePrice * item.quantity) + totalCost) / newQuantity;
-                        newPortfolio[existingItemIndex] = { ...item, quantity: newQuantity, averagePrice: newAveragePrice };
-                    } else {
-                        newPortfolio.push({ stockId, quantity, averagePrice: price });
-                    }
-                    newTransactions.push({ id: `tx-${Date.now()}`, stockId, stockName, type: 'buy', quantity, price, timestamp });
-                } else {
-                    return prev;
-                }
+                await buyStock(assetId, quantity);
+                toast.success(`${stockName} ${quantity}주 매수 완료`);
             } else {
-                const existingItemIndex = newPortfolio.findIndex(p => p.stockId === stockId);
-                if (existingItemIndex >= 0 && newPortfolio[existingItemIndex].quantity >= quantity) {
-                    newBalance += totalCost;
-                    const item = newPortfolio[existingItemIndex];
-                    const newQuantity = item.quantity - quantity;
-                    if (newQuantity === 0) newPortfolio.splice(existingItemIndex, 1);
-                    else newPortfolio[existingItemIndex] = { ...item, quantity: newQuantity };
-                    newTransactions.push({ id: `tx-${Date.now()}`, stockId, stockName, type: 'sell', quantity, price, timestamp });
-                } else {
-                    return prev;
-                }
+                await sellStock(assetId, quantity);
+                toast.success(`${stockName} ${quantity}주 매도 완료`);
             }
-            return { ...prev, balance: newBalance, portfolio: newPortfolio, transactions: newTransactions };
-        });
+
+            // Refresh user data after trade
+            await refreshUser();
+
+            // Add to local transactions for display
+            const timestamp = new Date().toLocaleString();
+            setUser(prev => ({
+                ...prev,
+                transactions: [
+                    {
+                        id: `tx-${Date.now()}`,
+                        stockId,
+                        stockName,
+                        type: (isBuy ? 'buy' : 'sell') as 'buy' | 'sell',
+                        quantity,
+                        price,
+                        timestamp
+                    },
+                    ...(prev.transactions || [])
+                ].slice(0, 100) // Keep last 100 transactions
+            }));
+
+        } catch (error: any) {
+            console.error("Trade failed", error);
+            toast.error(error.message || '거래에 실패했습니다');
+            throw error;
+        }
     };
 
     const buyLottery = (count: number, price: number): boolean => {
@@ -219,7 +256,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <UserContext.Provider value={{ user, isLoggedIn, login, trade, bankruptcy, buyLottery, claimPrize, news, stompClient: stompClientRef.current }}>
+        <UserContext.Provider value={{ user, isLoggedIn, login, trade, bankruptcy, buyLottery, claimPrize, news, stompClient: stompClientRef.current, refreshUser }}>
             {children}
         </UserContext.Provider>
     );

@@ -119,11 +119,11 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                         </div>
 
                                         <div className={`text-right font-pixel text-sm ${stock.change >= 0 ? "text-[#059669]" : "text-[#E11D48]"}`}>
-                                            {stock.change >= 0 ? "▲" : "▼"} {Math.abs(stock.change)}
+                                            {stock.change >= 0 ? "▲" : "▼"} {stock.changeAmount ? Math.abs(stock.changeAmount).toLocaleString() : "0"}
                                         </div>
 
-                                        <div className={`text-right font-pixel text-sm ${stock.roi >= 0 ? "text-[#059669]" : "text-[#E11D48]"}`}>
-                                            {stock.roi}%
+                                        <div className={`text-right font-pixel text-sm ${stock.change >= 0 ? "text-[#059669]" : "text-[#E11D48]"}`}>
+                                            {stock.change >= 0 ? "+" : ""}{stock.change.toFixed(2)}%
                                         </div>
                                     </div>
                                 ))}
