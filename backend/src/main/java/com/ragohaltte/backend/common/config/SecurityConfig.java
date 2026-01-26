@@ -44,6 +44,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/users/guest", "/api/users/login", "/api/users/signup").permitAll()
                         .requestMatchers("/api/rankings/**").permitAll()
+                        .requestMatchers("/api/news/recent").permitAll() // Public: news history
+                        .requestMatchers("/api/stocks", "/api/stocks/**").permitAll() // Public: stock list and details
                         .requestMatchers("/api/admin/**").permitAll() // Allow Admin API for testing
                         .requestMatchers("/actuator/**", "/api/actuator/**").permitAll() // Monitoring
                                                                                          // (Grafana/Prometheus)

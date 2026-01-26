@@ -6,7 +6,7 @@ import { fetchMySnapshots, type Snapshot } from "../api/snapshotApi";
 import type { User } from "../types";
 import { RetroCard } from "../components/ui/RetroCard";
 import { Button } from "../components/ui/button";
-import { ArrowLeft, TrendingUp, Trophy, AlertTriangle, User as UserIcon, Settings, Coins, Wallet } from "lucide-react";
+import { ArrowLeft, TrendingUp, Trophy, AlertTriangle, User as UserIcon, Settings, Coins, Wallet, Share2Icon } from "lucide-react";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip } from 'recharts';
 import {
     Dialog,
@@ -16,6 +16,8 @@ import {
     DialogDescription,
     DialogFooter,
 } from "../components/ui/dialog";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
 
 interface MyPageProps {
     user: User;
@@ -24,12 +26,26 @@ interface MyPageProps {
 
 export function MyPage({ onBankruptcy }: MyPageProps) {
     const navigate = useNavigate();
-    const { user, claimPrize } = useUser();
+    const { user, claimPrize, linkAccount, updateUserInfo, loginWithEmail } = useUser();
     const { stocks } = useMarket();
 
     const [chartView, setChartView] = useState<"roi" | "rank">("roi");
     const [isBankruptcyOpen, setIsBankruptcyOpen] = useState(false);
     const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+    const [isLinkAccountOpen, setIsLinkAccountOpen] = useState(false);
+
+    // Form States
+    const [linkEmail, setLinkEmail] = useState("");
+    const [linkCode, setLinkCode] = useState("");
+    const [linkNickname, setLinkNickname] = useState("");
+    const [linkPassword, setLinkPassword] = useState("");
+    const [linkStep, setLinkStep] = useState<"email" | "verify" | "setup">("email");
+
+    const [editNickname, setEditNickname] = useState("");
+    const [editCurrentPassword, setEditCurrentPassword] = useState("");
+    const [editNewPassword, setEditNewPassword] = useState("");
+    const [isEditUnlocked, setIsEditUnlocked] = useState(false);
+
     const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -55,6 +71,62 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         }
     };
 
+    const handleLinkAccount = async () => {
+        if (linkStep === "email") {
+            // Mock sending email
+            if (!linkEmail) return;
+            // In real app: await sendVerificationEmail(linkEmail);
+            setLinkStep("verify");
+        } else if (linkStep === "verify") {
+            // Mock verify code
+            if (linkCode === "123456") { // Mock code
+                setLinkStep("setup");
+            } else {
+                alert("Invalid code (Try 123456)");
+            }
+        } else if (linkStep === "setup") {
+            const success = await linkAccount({
+                email: linkEmail,
+                code: linkCode,
+                nickname: linkNickname,
+                password: linkPassword
+            });
+            if (success) setIsLinkAccountOpen(false);
+        }
+    };
+
+    const handleUnlockEdit = async () => {
+        if (editCurrentPassword) {
+            // Check password logic or api call
+            // We can try a login to verify password or use a verifyPassword API
+            // For prototype, we'll try loginWithEmail with current nickname (if supported) or email.
+            // Since we don't store email in context explicitly for easy access here (except user struct maybe?), 
+            // we'll assume strict mock: if password is not empty, it's valid for now, 
+            // OR ideally: await verifyPassword(editCurrentPassword)
+
+            // Mock validation:
+            if (editCurrentPassword.length > 0) {
+                setIsEditUnlocked(true);
+                setEditNickname(user.nickname); // Pre-fill
+            } else {
+                alert("Password required");
+            }
+        }
+    };
+
+    const handleSaveProfile = async () => {
+        const success = await updateUserInfo({
+            nickname: editNickname,
+            password: editNewPassword
+        });
+        if (success) {
+            setIsEditProfileOpen(false);
+            setIsEditUnlocked(false);
+            setEditCurrentPassword("");
+            setEditNewPassword("");
+        }
+    };
+
     return (
         <div className="flex flex-col h-full gap-4 pb-2">
 
@@ -69,7 +141,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 </Button>
 
                 <div className="flex-1 flex items-center justify-between bg-white border-2 border-black px-4 py-2 shadow-[4px_4px_0_#000] rounded-lg h-full">
-                    <div className="flex items-center gap-3">
+                    <div className="flex justify-start items-center gap-3">
                         <div className="w-10 h-10 bg-gradient-to-br from-[#F472B6] to-[#DB2777] border-[2px] border-black flex items-center justify-center rounded-full shadow-sm">
                             <UserIcon size={20} className="text-white" />
                         </div>
@@ -83,15 +155,27 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             </div>
                         </div>
                     </div>
+                    <div className="flex items-center gap-2">
+                        {user.role === 'GUEST' && (
+                            <Button
+                                variant="default"
+                                size="sm"
+                                className="h-8 font-pixel mr-2 bg-gradient-to-r from-green-400 to-emerald-500 border-2 border-emerald-700 shadow-[2px_2px_0_#065f46]"
+                                onClick={() => setIsLinkAccountOpen(true)}
+                            >
+                                <Share2Icon className="w-3 h-3 mr-1.5" /> CONNECT
+                            </Button>
+                        )}
 
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8font-pixel border-2 border-black shadow-[2px_2px_0_#000] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#000] transition-all text-xs h-8 px-3"
-                        onClick={() => setIsEditProfileOpen(true)}
-                    >
-                        <Settings className="w-3 h-3 mr-1.5" /> EDIT
-                    </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 font-pixel border-2 border-black shadow-[2px_2px_0_#000] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#000] transition-all text-xs h-8 px-3"
+                            onClick={() => setIsEditProfileOpen(true)}
+                        >
+                            <Settings className="w-3 h-3 mr-1.5" /> EDIT
+                        </Button>
+                    </div>
                 </div>
             </div>
 
@@ -334,41 +418,159 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 </DialogContent>
             </Dialog>
 
-            {/* Edit Profile Stub */}
-            <Dialog open={isEditProfileOpen} onOpenChange={setIsEditProfileOpen}>
+            {/* Edit Profile Dialog */}
+            <Dialog open={isEditProfileOpen} onOpenChange={(open) => {
+                setIsEditProfileOpen(open);
+                if (!open) {
+                    setIsEditUnlocked(false);
+                    setEditCurrentPassword("");
+                    setEditNewPassword("");
+                }
+            }}>
                 <DialogContent className="font-pixel border-2 border-black shadow-[8px_8px_0_rgba(0,0,0,0.2)] sm:max-w-[500px]">
                     <DialogHeader>
                         <DialogTitle className="text-xl flex items-center gap-2">
                             <Settings className="w-5 h-5" /> EDIT PROFILE
                         </DialogTitle>
                         <DialogDescription>
-                            Update your personal information settings.
+                            {isEditUnlocked ? "Update your personal information." : "Verify your identity to make changes."}
                         </DialogDescription>
                     </DialogHeader>
 
-                    <div className="py-8 text-center text-gray-500 italic border-y-2 border-dashed border-gray-200 my-4">
-                        User customization features coming soon...
+                    {!isEditUnlocked ? (
+                        <div className="flex flex-col gap-4 py-4">
+                            <div className="space-y-2">
+                                <Label>Current Password</Label>
+                                <Input
+                                    type="password"
+                                    placeholder="Enter current password"
+                                    value={editCurrentPassword}
+                                    onChange={(e) => setEditCurrentPassword(e.target.value)}
+                                    className="font-pixel"
+                                />
+                            </div>
+                            <Button onClick={handleUnlockEdit} className="w-full font-pixel bg-slate-800 text-white">UNLOCK SETTINGS</Button>
+                        </div>
+                    ) : (
+                        <div className="flex flex-col gap-4 py-4">
+                            <div className="space-y-2">
+                                <Label>Nickname</Label>
+                                <Input
+                                    value={editNickname}
+                                    onChange={(e) => setEditNickname(e.target.value)}
+                                    className="font-pixel"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label>New Password</Label>
+                                <Input
+                                    type="password"
+                                    placeholder="Leave blank to keep current"
+                                    value={editNewPassword}
+                                    onChange={(e) => setEditNewPassword(e.target.value)}
+                                    className="font-pixel"
+                                />
+                            </div>
+                            <div className="flex gap-2">
+                                <Button onClick={handleSaveProfile} className="flex-1 font-pixel bg-green-600 hover:bg-green-700 text-white">SAVE CHANGES</Button>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="relative py-2 flex items-center justify-center border-t border-dashed border-gray-200 mt-2">
+                        <span className="bg-white px-2 text-xs text-gray-400">DANGER ZONE</span>
                     </div>
 
-                    <DialogFooter className="flex-col sm:flex-col gap-2 items-stretch">
-                        <Button onClick={() => setIsEditProfileOpen(false)} variant="outline" className="border-2 border-black">CLOSE</Button>
+                    <Button
+                        variant="destructive"
+                        className="w-full font-pixel bg-red-100 text-red-600 border-2 border-red-200 hover:bg-red-600 hover:text-white hover:border-red-700 transition-colors"
+                        onClick={() => {
+                            setIsEditProfileOpen(false);
+                            setIsBankruptcyOpen(true);
+                        }}
+                    >
+                        <AlertTriangle className="w-4 h-4 mr-2" /> DECLARE BANKRUPTCY
+                    </Button>
+                </DialogContent>
+            </Dialog>
 
-                        <div className="relative py-2 flex items-center justify-center">
-                            <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-gray-300"></span></div>
-                            <span className="relative bg-white px-2 text-xs text-gray-400">DANGER ZONE</span>
-                        </div>
+            {/* Link Account Dialog */}
+            <Dialog open={isLinkAccountOpen} onOpenChange={setIsLinkAccountOpen}>
+                <DialogContent className="font-pixel border-2 border-black shadow-[8px_8px_0_rgba(0,0,0,0.2)] sm:max-w-[400px]">
+                    <DialogHeader>
+                        <DialogTitle className="text-xl flex items-center gap-2 text-emerald-700">
+                            <UserIcon className="w-5 h-5" /> LINK ACCOUNT
+                        </DialogTitle>
+                        <DialogDescription>
+                            Secure your progress by linking an email.
+                        </DialogDescription>
+                    </DialogHeader>
 
-                        <Button
-                            variant="destructive"
-                            className="w-full font-pixel bg-red-100 text-red-600 border-2 border-red-200 hover:bg-red-600 hover:text-white hover:border-red-700 transition-colors"
-                            onClick={() => {
-                                setIsEditProfileOpen(false);
-                                setIsBankruptcyOpen(true);
-                            }}
-                        >
-                            <AlertTriangle className="w-4 h-4 mr-2" /> DECLARE BANKRUPTCY
-                        </Button>
-                    </DialogFooter>
+                    <div className="flex flex-col gap-4 py-4">
+                        {linkStep === "email" && (
+                            <div className="space-y-2 animate-in fade-in slide-in-from-right-4">
+                                <Label>Email Address</Label>
+                                <Input
+                                    type="email"
+                                    placeholder="user@example.com"
+                                    value={linkEmail}
+                                    onChange={(e) => setLinkEmail(e.target.value)}
+                                    className="font-pixel border-2 border-emerald-100 focus-visible:ring-emerald-500"
+                                />
+                                <Button onClick={handleLinkAccount} className="w-full font-pixel bg-emerald-600 hover:bg-emerald-700 text-white mt-2">
+                                    SEND VERIFICATION CODE
+                                </Button>
+                            </div>
+                        )}
+
+                        {linkStep === "verify" && (
+                            <div className="space-y-2 animate-in fade-in slide-in-from-right-4">
+                                <Label>Verification Code</Label>
+                                <div className="flex gap-2">
+                                    <Input
+                                        placeholder="123456"
+                                        value={linkCode}
+                                        onChange={(e) => setLinkCode(e.target.value)}
+                                        className="font-pixel text-center tracking-widest text-lg"
+                                        maxLength={6}
+                                    />
+                                    <Button onClick={handleLinkAccount} className="font-pixel bg-emerald-600 hover:bg-emerald-700 text-white">
+                                        VERIFY
+                                    </Button>
+                                </div>
+                                <p className="text-xs text-gray-500 text-center cursor-pointer hover:underline" onClick={() => setLinkStep("email")}>
+                                    Change Email
+                                </p>
+                            </div>
+                        )}
+
+                        {linkStep === "setup" && (
+                            <div className="space-y-3 animate-in fade-in slide-in-from-right-4">
+                                <div className="space-y-1">
+                                    <Label>Nickname</Label>
+                                    <Input
+                                        value={linkNickname}
+                                        onChange={(e) => setLinkNickname(e.target.value)}
+                                        placeholder="Choose a nickname"
+                                        className="font-pixel"
+                                    />
+                                </div>
+                                <div className="space-y-1">
+                                    <Label>Password</Label>
+                                    <Input
+                                        type="password"
+                                        value={linkPassword}
+                                        onChange={(e) => setLinkPassword(e.target.value)}
+                                        placeholder="Set a password"
+                                        className="font-pixel"
+                                    />
+                                </div>
+                                <Button onClick={handleLinkAccount} className="w-full font-pixel bg-emerald-600 hover:bg-emerald-700 text-white mt-4">
+                                    COMPLETE ACCOUNT LINKING
+                                </Button>
+                            </div>
+                        )}
+                    </div>
                 </DialogContent>
             </Dialog>
         </div>

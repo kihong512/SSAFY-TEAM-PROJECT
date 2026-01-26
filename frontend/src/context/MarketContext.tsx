@@ -21,14 +21,27 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
   console.log("📊 MarketProvider 초기화 시작");
   const [liveStocks, setLiveStocks] = useState<LiveStock[]>([]);
   const stompClientRef = useRef<Client | null>(null);
+  const isLoadingRef = useRef(false); // 로딩 중복 방지
 
   // Fetch initial stocks
   const loadStocks = async () => {
+    // 이미 로딩 중이면 스킵 (중복 방지)
+    if (isLoadingRef.current) {
+      console.log("⚠️ 이미 종목 로딩 중, 스킵");
+      return;
+    }
+
+    isLoadingRef.current = true;
     console.log("📈 종목 초기 로딩 시작...");
-    const stocks = await fetchStocks();
-    console.log("📈 종목 로딩 완료:", stocks.length, "개");
-    const initialLiveStocks = stocks.map(s => ({ ...s, trend: 'neutral' as const }));
-    setLiveStocks(initialLiveStocks);
+
+    try {
+      const stocks = await fetchStocks();
+      console.log("📈 종목 로딩 완료:", stocks.length, "개");
+      const initialLiveStocks = stocks.map(s => ({ ...s, trend: 'neutral' as const }));
+      setLiveStocks(initialLiveStocks);
+    } finally {
+      isLoadingRef.current = false;
+    }
   };
 
   useEffect(() => {
