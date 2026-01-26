@@ -88,6 +88,8 @@ services:
       - GF_SECURITY_ADMIN_PASSWORD=admin
       - GF_SERVER_ROOT_URL=https://i14b203.p.ssafy.io/grafana/
       - GF_SERVER_SERVE_FROM_SUB_PATH=true
+      - GF_SERVER_PROTOCOL=http 
+      - GF_SERVER_ENABLE_GZIP=true
     networks:
       - app-network
     volumes:
