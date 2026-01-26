@@ -109,17 +109,19 @@ public class GameScheduler {
         LocalDate previousDate = currentDate.minusDays(1);
         final LocalDate finalCurrentDate = currentDate; // For lambda
         
-        // Get all assets that should be listed (have listing date before or on current date)
-        List<Asset> listedAssets = assetRepository.findAll()
-                .stream()
-                .filter(asset -> asset.getListingDate() == null || 
-                               !asset.getListingDate().isAfter(finalCurrentDate))
-                .collect(java.util.stream.Collectors.toList());
+        // Get all assets
+        List<Asset> allAssets = assetRepository.findAll();
         
-        if (!listedAssets.isEmpty()) {
+        if (!allAssets.isEmpty()) {
             java.util.List<Map<String, Object>> assetList = new java.util.ArrayList<>();
             
-            for (Asset asset : listedAssets) {
+            for (Asset asset : allAssets) {
+                // Check if asset has listingDate and is not listed yet
+                if (asset.getListingDate() != null && asset.getListingDate().isAfter(finalCurrentDate)) {
+                    // Skip assets not yet listed
+                    continue;
+                }
+                
                 // Try to get current date price first
                 Optional<PriceHistory> currentPrice = priceHistoryRepository
                     .findByAssetAndMarketDate(asset, currentDate);
@@ -135,7 +137,7 @@ public class GameScheduler {
                     price = latestPrices.isEmpty() ? null : latestPrices.get(0);
                 }
                 
-                // Skip if no price data at all (not yet listed)
+                // Skip if no price data at all (not yet listed or no historical data)
                 if (price == null) {
                     continue;
                 }
