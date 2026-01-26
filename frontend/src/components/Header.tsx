@@ -109,9 +109,11 @@ export function Header({ user }: HeaderProps) {
         // Use the dynamic ticketPrice
         const success = await buyLottery(ticketQuantity, ticketPrice);
         if (success) {
-            toast.success(`${ticketQuantity}장의 티켓 구매 완료! 🎟️`);
-            setTicketQuantity(1); // Reset
-            fetchLotteryInfo(); // Refresh immediate state
+            if (success) {
+                toast.success(`${ticketQuantity}장의 티켓 구매 완료! 🎟️`);
+                setTicketQuantity(1); // Reset
+                fetchLotteryInfo(); // Refresh immediate state
+            }
         }
     };
 

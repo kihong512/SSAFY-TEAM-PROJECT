@@ -438,6 +438,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         window.location.href = '/';
     };
 
+
     return (
         <UserContext.Provider value={{
             user, isLoggedIn, login, loginWithEmail,
