@@ -18,5 +18,6 @@ WORKDIR /app
 COPY --from=builder /app/build/libs/*.jar app.jar
 
 # 컨테이너 실행 시 외부 설정 파일을 명시적으로 포함
-ENTRYPOINT ["java", "-Dspring.config.location=optional:file:/app/application-secret.yml,classpath:/application.yml", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-Dspring.config.location=optional:classpath:/application.yaml,optional:file:/app/application-secret.yml", "-jar", "app.jar"]
+
 EXPOSE 8080
