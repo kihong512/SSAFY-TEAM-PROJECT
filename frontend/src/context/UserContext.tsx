@@ -36,7 +36,7 @@ interface UserContextType {
     login: (nickname: string) => Promise<void>;
     loginWithEmail: (loginId: string, password: string) => Promise<boolean>;
     linkAccount: (data: { loginId: string; password: string; nickname: string }) => Promise<boolean>;
-    updateUserInfo: (data: any) => Promise<boolean>;
+    updateUserInfo: (data: { nickname?: string; password?: string }) => Promise<boolean>;
     sendVerificationCode: (email: string) => Promise<boolean>;
     verifyEmail: (email: string, code: string) => Promise<boolean>;
     trade: (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => Promise<void>;
@@ -312,14 +312,27 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const updateUserInfo = async (): Promise<boolean> => {
+    const updateUserInfo = async (data: { nickname?: string; password?: string }): Promise<boolean> => {
         try {
-            // READ_ONLY: Implement profile update API
-            toast.info("프로필 업데이트 기능은 준비 중입니다");
+            const updatedUser = await import('../api/userApi').then(module =>
+                module.updateProfile({
+                    nickname: data.nickname,
+                    newPassword: data.password
+                })
+            );
+
+            // Update local user state
+            setUser(prev => ({
+                ...prev,
+                nickname: updatedUser.nickname
+            }));
+
+            toast.success("프로필이 업데이트되었습니다");
             return true;
-        } catch (e) {
+        } catch (e: any) {
             console.error("Update profile failed", e);
-            toast.error("프로필 업데이트 실패");
+            const errorMsg = e.response?.data?.message || "프로필 업데이트 실패";
+            toast.error(errorMsg);
             return false;
         }
     };
