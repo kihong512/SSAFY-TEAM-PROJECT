@@ -46,4 +46,10 @@ public interface LotteryTicketRepository extends JpaRepository<LotteryTicket, Lo
      * 특정 라운드의 총 티켓 개수 조회
      */
     long countByRound(LotteryRound round);
+
+    /**
+     * 특정 라운드의 티켓 구매 금액 총합 조회
+     */
+    @Query("SELECT COALESCE(SUM(t.purchasePrice), 0) FROM LotteryTicket t WHERE t.round = :round")
+    java.math.BigDecimal sumPurchasePriceByRound(@Param("round") LotteryRound round);
 }
