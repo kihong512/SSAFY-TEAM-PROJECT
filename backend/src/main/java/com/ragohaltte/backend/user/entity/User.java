@@ -121,4 +121,13 @@ public class User extends BaseTimeEntity {
         this.role = UserRole.USER;
         this.guestIdentifier = null; // 게스트 식별자 제거
     }
+    
+    public void updateNickname(String nickname) {
+        this.nickname = nickname;
+    }
+    
+    public void updatePassword(String encodedPassword) {
+        this.password = encodedPassword;
+    }
 }
+

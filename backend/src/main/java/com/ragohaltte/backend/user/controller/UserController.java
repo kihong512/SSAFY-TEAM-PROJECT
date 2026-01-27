@@ -30,6 +30,20 @@ public class UserController {
         return ResponseEntity.ok(userService.getMyInfo(userDetails));
     }
 
+    @PutMapping("/me")
+    @Operation(summary = "프로필 업데이트", description = "현재 로그인한 사용자의 닉네임 및 비밀번호를 변경합니다.")
+    public ResponseEntity<UserResponse> updateProfile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody com.ragohaltte.backend.user.dto.UpdateUserRequest request) {
+        UserResponse response = userService.updateProfile(
+                userDetails,
+                request.getNickname(),
+                request.getCurrentPassword(),
+                request.getNewPassword()
+        );
+        return ResponseEntity.ok(response);
+    }
+
     // ⚠️ TODO: 배포 전 반드시 삭제 필요 - 테스트용 API
     @PostMapping("/test/adjust-roi")
     @Operation(summary = "[테스트용] ROI 조정", description = "⚠️ 테스트 전용: 사용자의 잔액을 조정하여 ROI를 변경합니다. 배포 전 삭제 필요!")

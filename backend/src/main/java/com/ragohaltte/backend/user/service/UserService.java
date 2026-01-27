@@ -118,4 +118,35 @@ public class UserService {
                 .multiply(new BigDecimal("100"))
                 .setScale(1, RoundingMode.HALF_UP);
     }
+
+    /**
+     * 프로필 업데이트 (닉네임, 비밀번호 변경)
+     */
+    @Transactional
+    public UserResponse updateProfile(CustomUserDetails userDetails, String nickname, String currentPassword, String newPassword) {
+        User user = userDetails.getUser();
+
+        // 1. 닉네임 변경
+        if (nickname != null && !nickname.trim().isEmpty()) {
+            user.updateNickname(nickname.trim());
+        }
+
+        // 2. 비밀번호 변경 (로그인 계정만 가능)
+        if (newPassword != null && !newPassword.trim().isEmpty()) {
+            if (user.getRole() == com.ragohaltte.backend.user.enums.UserRole.GUEST) {
+                throw new IllegalArgumentException("게스트 계정은 비밀번호를 변경할 수 없습니다");
+            }
+            
+            // 현재 비밀번호 확인 필요 시 추가 (Spring Security PasswordEncoder 사용)
+            // if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+            //     throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다");
+            // }
+            
+            user.updatePassword(newPassword);
+        }
+
+        userRepository.save(user);
+        return buildUserResponse(user, null);
+    }
 }
+
