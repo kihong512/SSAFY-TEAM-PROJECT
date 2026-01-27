@@ -68,6 +68,7 @@ public class AssetService {
                 .name(asset.getName())
                 .assetType(asset.getAssetType())
                 .sector(asset.getSector())
+                .logoUrl(asset.getLogoUrl())
                 .description(asset.getDescription());
             
             if (priceData != null) {
@@ -89,11 +90,23 @@ public class AssetService {
             } else {
                 // Fallback to DB if Redis is empty (e.g., server just started)
                 List<PriceHistory> prices = priceHistoryRepository.findLatestByAssetBeforeDate(
-                    asset, currentDate, PageRequest.of(0, 1));
+                    asset, currentDate, PageRequest.of(0, 2)); // Fetch 2 to calculate change
                 
                 if (!prices.isEmpty()) {
-                    PriceHistory price = prices.get(0);
-                    builder.currentPrice(price.getPrice());
+                    PriceHistory latest = prices.get(0);
+                    builder.currentPrice(latest.getPrice());
+                    
+                    if (prices.size() > 1) {
+                        PriceHistory prev = prices.get(1);
+                        BigDecimal diff = latest.getPrice().subtract(prev.getPrice());
+                        BigDecimal rate = diff.divide(prev.getPrice(), 4, java.math.RoundingMode.HALF_UP).multiply(BigDecimal.valueOf(100));
+                        
+                        builder.changeAmount(diff);
+                        builder.changeRate(rate);
+                    } else {
+                        builder.changeAmount(BigDecimal.ZERO);
+                        builder.changeRate(BigDecimal.ZERO);
+                    }
                     responses.add(builder.build());
                 }
                 // Skip if no price data at all

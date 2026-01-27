@@ -28,6 +28,8 @@ public class Asset {
     private String name;
 
     private String sector;
+    
+    private String logoUrl; // Added logoUrl
 
     @Column(columnDefinition = "TEXT")
     private String description;

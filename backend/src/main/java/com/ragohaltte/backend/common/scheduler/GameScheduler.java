@@ -52,6 +52,11 @@ public class GameScheduler {
         ));
     }
 
+    @jakarta.annotation.PostConstruct
+    public void init() {
+        startGame(); // Auto-start on boot for development/demo
+    }
+
     public void stopGame() {
         isRunning.set(false);
         log.info("Game Stopped/Paused");
