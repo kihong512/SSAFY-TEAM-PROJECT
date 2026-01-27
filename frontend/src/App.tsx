@@ -5,6 +5,7 @@ import { StockDetail } from "./pages/StockDetail";
 import { StreamingPage } from "./pages/StreamingPage";
 import { MyPage } from "./pages/MyPage";
 import { AdminDashboard } from "./pages/AdminDashboard";
+import { ProtectedRoute } from "./components/ProtectedRoute";
 import { EntryScreen } from "./pages/EntryScreen";
 import { LoginPage } from "./pages/LoginPage";
 import { Footer } from "./components/Footer";
@@ -57,11 +58,16 @@ function AppRoutes() {
               <Routes>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/admin" element={<AdminDashboard />} />
+
+                {/* Admin Only Route */}
+                <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+                  <Route path="/admin" element={<AdminDashboard />} />
+                </Route>
+
                 <Route path="/stock/:id" element={<StockDetail user={user} onTrade={trade} />} />
                 <Route path="/stream/:userId" element={<StreamingPage />} />
                 <Route path="/mypage" element={<MyPage user={user} onBankruptcy={bankruptcy} />} />
-                <Route path="/admin" element={<AdminDashboard />} />
+
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </div>
