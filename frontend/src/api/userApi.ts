@@ -26,6 +26,20 @@ export const getMyInfo = async (token: string): Promise<User> => {
     return user;
 };
 
+export interface UpdateProfileRequest {
+    nickname?: string;
+    currentPassword?: string;
+    newPassword?: string;
+}
+
+/**
+ * 프로필 업데이트 (닉네임, 비밀번호 변경)
+ */
+export const updateProfile = async (data: UpdateProfileRequest): Promise<User> => {
+    const response = await axiosClient.put<UserResponse>('/users/me', data);
+    return mapUserResponse(response.data);
+};
+
 // Map backend response to Frontend User type
 // Note: Backend might return fewer fields than our detailed specific User type (which has portfolio, etc).
 // We might need to fetch portfolio separately or simple default initialization.
