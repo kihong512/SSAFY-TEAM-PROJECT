@@ -99,7 +99,7 @@ public class UserService {
         BigDecimal roi = calculateROI(user.getTotalBalance());
         long rank = userRepository.countByTotalBalanceGreaterThanAndIsDeletedFalse(user.getTotalBalance()) + 1;
 
-        return UserResponse.builder()
+        UserResponse response = UserResponse.builder()
                 .id(user.getId())
                 .nickname(user.getNickname())
                 .role(user.getRole())
