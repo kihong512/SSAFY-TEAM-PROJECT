@@ -15,7 +15,7 @@ build-job:
     - /home/ubuntu/.sdkman/candidates/gradle/current/bin/gradle clean build -x test
     - cd ../frontend
     - npm ci
-    - npm run build
+    - npx vite build
   artifacts:
     paths:
       - backend/build/libs/*.jar
