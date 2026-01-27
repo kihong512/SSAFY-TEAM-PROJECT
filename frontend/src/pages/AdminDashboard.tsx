@@ -22,7 +22,7 @@ import {
 import { toast } from "sonner";
 import { Shield, Settings, Play, Pause, RotateCcw, RefreshCw, FileText, MessageSquare, Trash2, Plus, Pencil, Coins, Bell } from 'lucide-react';
 
-const API_BASE = 'http://localhost:8080/api';
+
 
 // --- Mock Types ---
 interface Notice {
@@ -84,7 +84,8 @@ export function AdminDashboard() {
         fetchGameStatus();
 
         // WebSocket Setup
-        const WS_URL = 'http://localhost:8080/ws/ragohaltte';
+        // Use relative path for SockJS (it handles protocol/domain automatically)
+        const WS_URL = import.meta.env.VITE_WS_URL || '/ws/ragohaltte';
         const socketFactory = () => new SockJS(WS_URL);
 
         const client = new Client({
@@ -119,7 +120,8 @@ export function AdminDashboard() {
 
     const fetchGameStatus = async () => {
         try {
-            const res = await axiosClient.get(`${API_BASE}/admin/game/status`);
+            // axiosClient has baseURL='/api', so we just call '/admin/game/status'
+            const res = await axiosClient.get(`/admin/game/status`);
             setGameStatus(res.data);
         } catch (e) {
             console.error(e);
@@ -134,7 +136,7 @@ export function AdminDashboard() {
     // --- Game Control ---
     const gameAction = async (action: string) => {
         try {
-            await axiosClient.post(`${API_BASE}/admin/game/${action}`);
+            await axiosClient.post(`/admin/game/${action}`);
             addLog(`✅ 게임 제어 명령 전송: ${action}`);
             toast.success(`게임 ${action} 명령 전송 완료`);
         } catch (e: any) {
@@ -146,7 +148,7 @@ export function AdminDashboard() {
     const setGameDateAction = async () => {
         if (!gameDate) return;
         try {
-            await axiosClient.put(`${API_BASE}/admin/game/date`, { date: gameDate });
+            await axiosClient.put(`/admin/game/date`, { date: gameDate });
             addLog(`✅ 게임 날짜 변경: ${gameDate}`);
             toast.success("날짜 변경 완료");
         } catch (e: any) {
@@ -158,7 +160,7 @@ export function AdminDashboard() {
     // --- User Management ---
     const loadAllUsers = async () => {
         try {
-            const res = await axiosClient.get(`${API_BASE}/admin/users`);
+            const res = await axiosClient.get(`/admin/users`);
             setUsers(res.data);
             addLog(`✅ 유저 목록 갱신: ${res.data.length}명`);
         } catch (e: any) {
@@ -174,7 +176,7 @@ export function AdminDashboard() {
     const deleteUser = async (id: number, nickname: string) => {
         if (!confirm(`정말 유저 '${nickname}' (ID: ${id}) 을 삭제하시겠습니까?`)) return;
         try {
-            await axiosClient.post(`${API_BASE}/admin/users/${id}/ban`); // Use ban instead of delete for safety
+            await axiosClient.post(`/admin/users/${id}/ban`); // Use ban instead of delete for safety
             addLog(`� 유저 정지 완료: ${nickname} (ID:${id})`);
             toast.success("유저 정지 완료");
             loadAllUsers();
@@ -193,7 +195,7 @@ export function AdminDashboard() {
     const submitBalanceUpdate = async () => {
         if (!selectedUser || !adjustAmount) return;
         try {
-            await axiosClient.post(`${API_BASE}/users/${selectedUser.id}/balance`, null, {
+            await axiosClient.post(`/users/${selectedUser.id}/balance`, null, {
                 params: { amount: adjustAmount }
             });
             addLog(`✅ 유저(ID:${selectedUser.id}) 잔액 조정 완료: ${adjustAmount}원`);
@@ -209,7 +211,7 @@ export function AdminDashboard() {
     // --- Notice Management (Real API) ---
     const loadNotices = async () => {
         try {
-            const res = await axiosClient.get(`${API_BASE}/notices`);
+            const res = await axiosClient.get(`/notices`);
             setNotices(res.data);
             addLog(`📢 공지사항 목록 갱신 완료`);
         } catch (e: any) {
@@ -226,12 +228,12 @@ export function AdminDashboard() {
         try {
             if (currentNotice.id) {
                 // Update
-                await axiosClient.put(`${API_BASE}/notices/${currentNotice.id}`, { ...currentNotice, content: currentNotice.title });
+                await axiosClient.put(`/notices/${currentNotice.id}`, { ...currentNotice, content: currentNotice.title });
                 toast.success("공지사항 수정 완료");
                 addLog(`📢 공지 수정됨: ${currentNotice.title}`);
             } else {
                 // Create
-                await axiosClient.post(`${API_BASE}/notices`, { ...currentNotice, content: currentNotice.title });
+                await axiosClient.post(`/notices`, { ...currentNotice, content: currentNotice.title });
                 toast.success("공지사항 등록 완료");
                 addLog(`📢 새 공지 등록됨: ${currentNotice.title}`);
             }
@@ -246,7 +248,7 @@ export function AdminDashboard() {
     const handleDeleteNotice = async (id: number) => {
         if (!confirm("정말 삭제하시겠습니까?")) return;
         try {
-            await axiosClient.delete(`${API_BASE}/notices/${id}`);
+            await axiosClient.delete(`/notices/${id}`);
             toast.success("공지사항 삭제 완료");
             addLog(`🗑️ 공지사항 삭제 (ID:${id})`);
             loadNotices();

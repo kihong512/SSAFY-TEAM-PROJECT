@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.UUID;
 
 @Slf4j
@@ -65,12 +66,12 @@ public class UserService {
         // 3. Generate Token
         String token = jwtTokenProvider.createGuestToken(guestId);
 
-        return UserResponse.from(guestUser, token);
+        return buildUserResponse(guestUser, token);
     }
 
     public UserResponse getMyInfo(CustomUserDetails userDetails) {
         User user = userDetails.getUser();
-        return UserResponse.from(user);
+        return buildUserResponse(user, null);
     }
 
     // ⚠️ TODO: 배포 전 반드시 삭제 필요 - 테스트용 메서드
@@ -89,6 +90,32 @@ public class UserService {
         log.warn("⚠️ [테스트용 API 사용] 사용자 {}의 ROI를 {}% 조정: {} -> {}",
                 user.getNickname(), percentage, user.getTotalBalance(), newBalance);
 
-        return UserResponse.from(user);
+        return buildUserResponse(user, null);
+    }
+
+    private UserResponse buildUserResponse(User user, String token) {
+        BigDecimal roi = calculateROI(user.getTotalBalance());
+        long rank = userRepository.countByTotalBalanceGreaterThan(user.getTotalBalance()) + 1;
+
+        return UserResponse.builder()
+                .id(user.getId())
+                .nickname(user.getNickname())
+                .role(user.getRole())
+                .totalBalance(user.getTotalBalance())
+                .roi(roi)
+                .rank((int) rank)
+                .isStreaming(user.getIsStreaming())
+                .token(token)
+                .build();
+    }
+
+    private BigDecimal calculateROI(BigDecimal currentBalance) {
+        if (currentBalance == null || INITIAL_BALANCE.compareTo(BigDecimal.ZERO) == 0) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal profit = currentBalance.subtract(INITIAL_BALANCE);
+        return profit.divide(INITIAL_BALANCE, 4, RoundingMode.HALF_UP)
+                .multiply(new BigDecimal("100"))
+                .setScale(1, RoundingMode.HALF_UP);
     }
 }
