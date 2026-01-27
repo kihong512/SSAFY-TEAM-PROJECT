@@ -35,4 +35,19 @@ public class TradeController {
     ) {
         return ResponseEntity.ok(tradeService.sellStock(userDetails, request));
     }
+
+    @GetMapping("/history")
+    @Operation(summary = "거래 내역 조회", description = "내 거래 내역을 최신순으로 조회합니다.")
+    public ResponseEntity<java.util.Map<String, Object>> getMyTradeHistory(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam(defaultValue = "100") int limit
+    ) {
+        java.util.List<com.ragohaltte.backend.trade.dto.TradeHistoryResponse> history =
+                tradeService.getMyTradeHistory(userDetails, limit);
+
+        return ResponseEntity.ok(java.util.Map.of(
+                "success", true,
+                "data", java.util.Map.of("trades", history)
+        ));
+    }
 }
