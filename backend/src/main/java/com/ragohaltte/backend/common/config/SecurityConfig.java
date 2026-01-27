@@ -53,6 +53,13 @@ public class SecurityConfig {
                 .requestMatchers("/api/news/recent").permitAll() // Public: news history
                 .requestMatchers("/api/stocks", "/api/stocks/**")
                 .permitAll() // Public: stock list and details
+                .requestMatchers("/api/lottery/**").permitAll() // Lottery API
+                .requestMatchers("/api/trade/**").permitAll() // Trade API
+                .requestMatchers("/api/holdings/**").permitAll() // Holdings API
+                .requestMatchers("/api/users/**").permitAll() // User API
+                .requestMatchers("/api/broadcast/**").permitAll() // Broadcast API
+                .requestMatchers("/api/chat/**").permitAll() // Chat API
+                .requestMatchers("/api/snapshot/**").permitAll() // Snapshot API
                 .requestMatchers("/api/admin/**").permitAll() // Allow Admin API for testing
                 .requestMatchers("/actuator/**", "/api/actuator/**").permitAll() // Monitoring
                 // (Grafana/Prometheus)
