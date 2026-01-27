@@ -66,7 +66,9 @@ public class TradeService {
         } else {
             holding = Holding.builder()
                     .user(user)
+                    .userId(user.getId()) // Composite Key: Must set explicitly
                     .asset(asset)
+                    .assetId(asset.getId()) // Composite Key: Must set explicitly
                     .quantity(BigDecimal.valueOf(request.getQuantity()))
                     .averagePrice(currentPrice)
                     .build();

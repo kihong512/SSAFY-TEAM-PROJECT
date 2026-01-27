@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import type { User } from "../types";
 import type { Stock } from "../api/assetApi";
+import { fetchStockDetail } from "../api/assetApi";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -20,34 +21,14 @@ interface StockDetailCenterProps {
     onTrade: (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => void;
 }
 
-// Generate monthly chart data
-const generateMonthlyData = (basePrice: number) => {
-    const months = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
-    const currentMonth = new Date().getMonth();
-
-    return Array.from({ length: 12 }, (_, i) => {
-        const monthIndex = (currentMonth - 11 + i + 12) % 12;
-        const variation = (Math.random() - 0.5) * basePrice * 0.2;
-        const price = Math.floor(basePrice + variation);
-
-        return {
-            month: months[monthIndex],
-            price: price,
-            volume: Math.floor(Math.random() * 50) + 10
-        };
-    });
-};
-
 export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterProps) {
     const navigate = useNavigate();
     const [quantity, setQuantity] = useState<number>(1);
     const [tradeMode, setTradeMode] = useState<"buy" | "sell">("buy");
 
-    // Generate initial history data
-    const [chartData, setChartData] = useState(() => {
-        const data = generateMonthlyData(stock.price);
-        return data;
-    });
+    // Chart data from backend
+    const [chartData, setChartData] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
     const [currentPrice, setCurrentPrice] = useState(stock.price);
     const [currentChange, setCurrentChange] = useState({ value: 0, percentage: 0 });
     const isPositive = currentChange.value >= 0;
@@ -63,43 +44,53 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
         return () => clearTimeout(timer);
     }, []);
 
-    // Simulate live price updates (Only after intro)
+    // Fetch real chart data from backend
     useEffect(() => {
-        if (!isIntroDone) return;
+        const loadChartData = async () => {
+            if (!stock.id) return;
 
-        const interval = setInterval(() => {
-            const volatility = stock.price * 0.005;
-            const change = Math.random() * volatility - (volatility / 2);
-            const newPrice = Math.max(1, currentPrice + change);
+            setLoading(true);
+            try {
+                const detail = await fetchStockDetail(
+                    parseInt(stock.id),
+                    '1d',
+                    100
+                );
 
-            setCurrentPrice(newPrice);
-
-            const changeValue = newPrice - stock.price;
-            const changePercentage = ((newPrice - stock.price) / stock.price) * 100;
-            setCurrentChange({ value: changeValue, percentage: changePercentage });
-
-            // Update Chart Data (Live Append)
-            setChartData(prev => {
-                const now = new Date();
-                const timeLabel = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
-                const newPoint = {
-                    month: timeLabel,
-                    price: newPrice,
-                    volume: Math.floor(Math.random() * 100)
-                };
-
-                const newData = [...prev, newPoint];
-                if (newData.length > 15) {
-                    return newData.slice(newData.length - 15);
+                if (detail && detail.chartData) {
+                    // Backend 데이터를 차트 형식으로 변환
+                    const formattedData = detail.chartData.map((item: any) => ({
+                        month: item.date || item.marketDate || '',
+                        price: item.close || item.price || 0,
+                        volume: item.volume || 0
+                    }));
+                    setChartData(formattedData);
+                } else {
+                    // 백엔드 데이터가 없으면 빈 배열
+                    setChartData([]);
                 }
-                return newData;
-            });
+            } catch (error) {
+                console.error('Failed to load chart data:', error);
+                setChartData([]);
+            } finally {
+                setLoading(false);
+            }
+        };
 
-        }, 2000);
+        loadChartData();
+    }, [stock.id]);
 
-        return () => clearInterval(interval);
-    }, [stock.price, currentPrice, isIntroDone]);
+    // Real-time price updates from WebSocket (MarketContext)
+    useEffect(() => {
+        // stock.price는 MarketContext의 WebSocket으로 업데이트됨
+        setCurrentPrice(stock.price);
+
+        // 변동률 계산 (기준가 대비)
+        const basePrice = chartData.length > 0 ? chartData[0].price : stock.price;
+        const changeValue = stock.price - basePrice;
+        const changePercentage = ((changeValue) / basePrice) * 100;
+        setCurrentChange({ value: changeValue, percentage: changePercentage });
+    }, [stock.price, chartData]);
 
     const currentHolding = user.portfolio?.find(p => p.stockId === stock.id)?.quantity || 0;
 
@@ -230,68 +221,81 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                     </h3>
                 </div>
 
-                <div
-                    className="w-full h-full transition-[clip-path] duration-[900ms] ease-out"
-                    style={{
-                        clipPath: isIntroDone ? 'inset(0 0 0 0)' : 'inset(0 100% 0 0)'
-                    }}
-                >
-                    <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={chartData} margin={{ top: 30, right: 30, left: 10, bottom: 10 }}>
-                            <defs>
-                                <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor={colors.chartFillStart} stopOpacity={0.1} />
-                                    <stop offset="95%" stopColor={colors.chartFillStart} stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#CBD5E1" vertical={false} opacity={0.4} />
-                            <XAxis
-                                dataKey="month"
-                                stroke="#94A3B8"
-                                tick={{ fill: '#64748B', fontFamily: 'VT323', fontSize: 12 }}
-                                tickLine={false}
-                                axisLine={false}
-                                dy={10}
-                                height={40}
-                                padding={{ left: 20, right: 30 }}
-                            />
-                            <YAxis
-                                stroke="#94A3B8"
-                                tick={{ fill: '#64748B', fontFamily: 'VT323', fontSize: 12 }}
-                                tickFormatter={(value) => `₩${(value / 1000).toFixed(0)}K`}
-                                tickLine={false}
-                                axisLine={false}
-                                domain={[
-                                    (dataMin: number) => Math.floor(dataMin * 0.99),
-                                    (dataMax: number) => Math.ceil(dataMax * 1.01)
-                                ]}
-                            />
-                            <Tooltip
-                                contentStyle={{
-                                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                                    borderColor: colors.chartStroke,
-                                    borderRadius: '8px',
-                                    fontFamily: 'VT323',
-                                    fontSize: '14px',
-                                    color: '#1E293B',
-                                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-                                }}
-                                cursor={{ stroke: colors.chartStroke, strokeWidth: 1, strokeDasharray: '4 4' }}
-                                itemStyle={{ color: colors.chartStroke }}
-                                formatter={(value: any) => ['₩' + (Number(value) || 0).toLocaleString(), 'Price']}
-                            />
-                            <Area
-                                type="monotone"
-                                dataKey="price"
-                                stroke={colors.chartStroke}
-                                strokeWidth={2}
-                                isAnimationActive={false} /* Disable intro animation for smooth live updates */
-                                fillOpacity={1}
-                                fill="url(#colorPrice)"
-                            />
-                        </AreaChart>
-                    </ResponsiveContainer>
-                </div>
+                {loading ? (
+                    <div className="w-full h-full flex items-center justify-center">
+                        <div className="text-center">
+                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-800 mx-auto mb-2"></div>
+                            <p className="font-pixel text-sm text-slate-600">Loading chart data...</p>
+                        </div>
+                    </div>
+                ) : chartData.length === 0 ? (
+                    <div className="w-full h-full flex items-center justify-center">
+                        <p className="font-pixel text-sm text-slate-600">No chart data available</p>
+                    </div>
+                ) : (
+                    <div
+                        className="w-full h-full transition-[clip-path] duration-[900ms] ease-out"
+                        style={{
+                            clipPath: isIntroDone ? 'inset(0 0 0 0)' : 'inset(0 100% 0 0)'
+                        }}
+                    >
+                        <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart data={chartData} margin={{ top: 30, right: 30, left: 10, bottom: 10 }}>
+                                <defs>
+                                    <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor={colors.chartFillStart} stopOpacity={0.1} />
+                                        <stop offset="95%" stopColor={colors.chartFillStart} stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" stroke="#CBD5E1" vertical={false} opacity={0.4} />
+                                <XAxis
+                                    dataKey="month"
+                                    stroke="#94A3B8"
+                                    tick={{ fill: '#64748B', fontFamily: 'VT323', fontSize: 12 }}
+                                    tickLine={false}
+                                    axisLine={false}
+                                    dy={10}
+                                    height={40}
+                                    padding={{ left: 20, right: 30 }}
+                                />
+                                <YAxis
+                                    stroke="#94A3B8"
+                                    tick={{ fill: '#64748B', fontFamily: 'VT323', fontSize: 12 }}
+                                    tickFormatter={(value) => `₩${(value / 1000).toFixed(0)}K`}
+                                    tickLine={false}
+                                    axisLine={false}
+                                    domain={[
+                                        (dataMin: number) => Math.floor(dataMin * 0.99),
+                                        (dataMax: number) => Math.ceil(dataMax * 1.01)
+                                    ]}
+                                />
+                                <Tooltip
+                                    contentStyle={{
+                                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                                        borderColor: colors.chartStroke,
+                                        borderRadius: '8px',
+                                        fontFamily: 'VT323',
+                                        fontSize: '14px',
+                                        color: '#1E293B',
+                                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                                    }}
+                                    cursor={{ stroke: colors.chartStroke, strokeWidth: 1, strokeDasharray: '4 4' }}
+                                    itemStyle={{ color: colors.chartStroke }}
+                                    formatter={(value: any) => ['₩' + (Number(value) || 0).toLocaleString(), 'Price']}
+                                />
+                                <Area
+                                    type="monotone"
+                                    dataKey="price"
+                                    stroke={colors.chartStroke}
+                                    strokeWidth={2}
+                                    isAnimationActive={false} /* Disable intro animation for smooth live updates */
+                                    fillOpacity={1}
+                                    fill="url(#colorPrice)"
+                                />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    </div>
+                )}
             </div>
 
             {/* 4. Unified Trade Panel */}

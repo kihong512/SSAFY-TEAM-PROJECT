@@ -28,8 +28,8 @@ export function Header({ user }: HeaderProps) {
 
     // Lottery State
     const [currentRound, setCurrentRound] = useState<number>(1);
-    const [ticketPrice, setTicketPrice] = useState<number>(1000000); // Default 100만원
-    const [ticketPriceDisplay, setTicketPriceDisplay] = useState<string>("1,000,000₩");
+    const [ticketPrice, setTicketPrice] = useState<number>(1000); // Default 1,000원
+    const [ticketPriceDisplay, setTicketPriceDisplay] = useState<string>("1,000₩");
 
     const classInfo = getClassInfo(user.rank);
     const isPositiveRoi = user.roi >= 0;
