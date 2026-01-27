@@ -28,6 +28,7 @@ public class TradeService {
     private final AssetRepository assetRepository;
     private final HoldingRepository holdingRepository;
     private final AssetService assetService;
+    private final com.ragohaltte.backend.trade.repository.TradeRepository tradeRepository;
 
     public TradeResponse buyStock(CustomUserDetails userDetails, TradeRequest request) {
         User user = userRepository.findById(userDetails.getId())
@@ -75,6 +76,18 @@ public class TradeService {
         }
         holdingRepository.save(holding);
 
+        // 3. Save Trade History
+        com.ragohaltte.backend.trade.entity.Trade trade = com.ragohaltte.backend.trade.entity.Trade.builder()
+                .user(user)
+                .asset(asset)
+                .type(com.ragohaltte.backend.trade.enums.TradeType.BUY)
+                .price(currentPrice)
+                .quantity(BigDecimal.valueOf(request.getQuantity()))
+                .fee(BigDecimal.ZERO)
+                .balanceAfter(user.getTotalBalance())
+                .build();
+        tradeRepository.save(trade);
+
         return TradeResponse.builder()
                 .assetId(asset.getId())
                 .assetName(asset.getName())
@@ -116,6 +129,18 @@ public class TradeService {
             holdingRepository.save(holding);
         }
 
+        // 3. Save Trade History
+        com.ragohaltte.backend.trade.entity.Trade trade = com.ragohaltte.backend.trade.entity.Trade.builder()
+                .user(user)
+                .asset(asset)
+                .type(com.ragohaltte.backend.trade.enums.TradeType.SELL)
+                .price(currentPrice)
+                .quantity(BigDecimal.valueOf(request.getQuantity()))
+                .fee(BigDecimal.ZERO)
+                .balanceAfter(user.getTotalBalance())
+                .build();
+        tradeRepository.save(trade);
+
         return TradeResponse.builder()
                 .assetId(asset.getId())
                 .assetName(asset.getName())
@@ -125,5 +150,25 @@ public class TradeService {
                 .balanceAfter(user.getTotalBalance())
                 .message("매도 성공")
                 .build();
+    }
+
+    /**
+     * 거래 내역 조회
+     */
+    @Transactional(readOnly = true)
+    public java.util.List<com.ragohaltte.backend.trade.dto.TradeHistoryResponse> getMyTradeHistory(
+            CustomUserDetails userDetails,
+            int limit) {
+        User user = userRepository.findById(userDetails.getId())
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        org.springframework.data.domain.Pageable pageable = 
+            org.springframework.data.domain.PageRequest.of(0, limit);
+        org.springframework.data.domain.Page<com.ragohaltte.backend.trade.entity.Trade> trades = 
+            tradeRepository.findByUserOrderByCreatedAtDesc(user, pageable);
+
+        return trades.stream()
+                .map(com.ragohaltte.backend.trade.dto.TradeHistoryResponse::from)
+                .collect(java.util.stream.Collectors.toList());
     }
 }
