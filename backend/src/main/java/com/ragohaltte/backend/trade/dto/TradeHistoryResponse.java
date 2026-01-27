@@ -29,7 +29,7 @@ public class TradeHistoryResponse {
                 .quantity(trade.getQuantity())
                 .totalAmount(trade.getPrice().multiply(trade.getQuantity()))
                 .balanceAfter(trade.getBalanceAfter())
-                .createdAt(trade.getCreatedAt().toString())
+                .createdAt(trade.getCreatedAt() != null ? trade.getCreatedAt().toString() : "")
                 .build();
     }
 }
