@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useUser } from '../context/UserContext';
 import { lotteryApi, type LotteryCurrentResponse, type LotteryParticipant, type LotteryWinner } from '../api/lotteryApi';
-import { Ticket, Trophy, Users, History, RefreshCw, Plus, Minus } from 'lucide-react';
+import { Ticket, Trophy, Users, Minus, Plus } from 'lucide-react';
 
 export function LotterySection() {
     const { user, stompClient, refreshUser } = useUser();

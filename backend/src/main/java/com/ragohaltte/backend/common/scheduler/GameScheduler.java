@@ -46,11 +46,24 @@ public class GameScheduler {
     public void startGame() {
         isRunning.set(true);
         log.info("Game Started/Resumed");
+        messagingTemplate.convertAndSend("/topic/game-status", Map.of(
+            "isPlaying", true,
+            "gameDate", getCurrentGameDate()
+        ));
     }
 
     public void stopGame() {
         isRunning.set(false);
         log.info("Game Stopped/Paused");
+        messagingTemplate.convertAndSend("/topic/game-status", Map.of(
+            "isPlaying", false,
+            "gameDate", getCurrentGameDate()
+        ));
+    }
+
+    private String getCurrentGameDate() {
+        Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
+        return dateObj != null ? dateObj.toString() : START_DATE.toString();
     }
 
     public void setAutoStopDate(LocalDate date) {
@@ -65,11 +78,12 @@ public class GameScheduler {
 
     public Map<String, Object> getStatus() {
         Map<String, Object> status = new HashMap<>();
-        status.put("isRunning", isRunning.get());
+        status.put("isPlaying", isRunning.get()); // Key matching frontend
         status.put("autoStopDate", autoStopDate);
         
         Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
         status.put("currentDate", dateObj != null ? dateObj.toString() : START_DATE.toString());
+        status.put("gameDate", dateObj != null ? dateObj.toString() : START_DATE.toString()); // Compat
         
         return status;
     }

@@ -309,9 +309,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const updateUserInfo = async (data: any): Promise<boolean> => {
+    const updateUserInfo = async (): Promise<boolean> => {
         try {
-            // TODO: Implement profile update API
+            // READ_ONLY: Implement profile update API
             toast.info("프로필 업데이트 기능은 준비 중입니다");
             return true;
         } catch (e) {
@@ -383,7 +383,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const buyLottery = async (count: number, price: number): Promise<boolean> => {
+    const buyLottery = async (count: number): Promise<boolean> => {
         try {
             const data = await lotteryApi.buyTickets(count);
             // Update User Balance from response
