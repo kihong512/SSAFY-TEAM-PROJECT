@@ -43,4 +43,17 @@ public class Trade extends BaseTimeEntity {
 
     @Column(precision = 20, scale = 2)
     private BigDecimal balanceAfter;
+    
+    @lombok.Builder
+    public Trade(User user, Asset asset, TradeType type, 
+                 BigDecimal price, BigDecimal quantity, 
+                 BigDecimal fee, BigDecimal balanceAfter) {
+        this.user = user;
+        this.asset = asset;
+        this.type = type;
+        this.price = price;
+        this.quantity = quantity;
+        this.fee = fee;
+        this.balanceAfter = balanceAfter;
+    }
 }

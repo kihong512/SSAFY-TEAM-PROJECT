@@ -47,3 +47,40 @@ export const sellStock = async (assetId: number, quantity: number): Promise<Trad
         throw new Error(error.response?.data?.message || '매도에 실패했습니다');
     }
 };
+
+export interface TradeHistory {
+    id: number;
+    assetName: string;
+    type: 'BUY' | 'SELL';
+    price: number;
+    quantity: number;
+    totalAmount: number;
+    balanceAfter: number;
+    createdAt: string;
+}
+
+interface TradeHistoryResponse {
+    success: boolean;
+    data: {
+        trades: TradeHistory[];
+    };
+}
+
+/**
+ * Fetch trade history
+ * GET /api/trades/history
+ */
+export const fetchTradeHistory = async (limit: number = 100): Promise<TradeHistory[]> => {
+    try {
+        const response = await axiosClient.get<TradeHistoryResponse>(`/trades/history?limit=${limit}`);
+
+        if (!response.data.success || !response.data.data.trades) {
+            return [];
+        }
+
+        return response.data.data.trades;
+    } catch (error) {
+        console.error('❌ Failed to fetch trade history:', error);
+        return [];
+    }
+};

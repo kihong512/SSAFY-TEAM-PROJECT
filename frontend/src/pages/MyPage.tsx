@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { fetchMySnapshots, type Snapshot } from "../api/snapshotApi";
+import { fetchTradeHistory, type TradeHistory } from "../api/tradeApi";
 import type { User } from "../types";
 import { RetroCard } from "../components/ui/RetroCard";
 import { Button } from "../components/ui/button";
@@ -50,6 +51,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     const [isEditUnlocked, setIsEditUnlocked] = useState(false);
 
     const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
+    const [tradeHistory, setTradeHistory] = useState<TradeHistory[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -80,8 +82,18 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             }
         };
 
+        const loadTradeHistory = async () => {
+            try {
+                const data = await fetchTradeHistory(100);
+                setTradeHistory(data);
+            } catch (error) {
+                console.error("Failed to load trade history", error);
+            }
+        };
+
         loadSnapshots();
         loadLotteryWinnings();
+        loadTradeHistory();
     }, [user]);
 
     // Helper to get stock details
@@ -331,18 +343,18 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {[...user.transactions].reverse().map((tx) => (
+                                        {tradeHistory.map((tx) => (
                                             <tr key={tx.id} className="border-b border-gray-800 hover:bg-[#334155]">
-                                                <td className="py-2 opacity-70">{tx.timestamp.split(' ')[1]}</td>
-                                                <td className="py-2 text-white">{tx.stockName}</td>
-                                                <td className={`py-2 ${tx.type === 'buy' ? 'text-red-400' : 'text-blue-400'}`}>
-                                                    {tx.type.toUpperCase()}
+                                                <td className="py-2 opacity-70">{new Date(tx.createdAt).toLocaleTimeString()}</td>
+                                                <td className="py-2 text-white">{tx.assetName}</td>
+                                                <td className={`py-2 ${tx.type === 'BUY' ? 'text-red-400' : 'text-blue-400'}`}>
+                                                    {tx.type}
                                                 </td>
                                                 <td className="py-2 text-right">{tx.quantity}</td>
                                                 <td className="py-2 text-right opacity-70">{tx.price.toLocaleString()}</td>
                                             </tr>
                                         ))}
-                                        {user.transactions.length === 0 && (
+                                        {tradeHistory.length === 0 && (
                                             <tr>
                                                 <td colSpan={5} className="py-8 text-center text-gray-600 italic">
                                                     NO TRANSACTIONS RECORDED
