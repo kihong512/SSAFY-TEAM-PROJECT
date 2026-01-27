@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
-import type { Stock, User } from "../data/mockData";
-import { ArrowLeft, DollarSign, TrendingUp, TrendingDown } from "lucide-react";
+import type { User } from "../types";
+import type { Stock } from "../api/assetApi";
+import { fetchStockDetail } from "../api/assetApi";
+import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -16,270 +18,407 @@ import {
 interface StockDetailCenterProps {
     stock: Stock;
     user: User;
-    onTrade: (stockId: string, quantity: number, isBuy: boolean, price: number) => void;
+    onTrade: (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => void;
 }
-
-// Generate monthly chart data (simplified)
-const generateMonthlyData = (basePrice: number) => {
-    const months = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
-    const currentMonth = new Date().getMonth();
-
-    return Array.from({ length: 12 }, (_, i) => {
-        const monthIndex = (currentMonth - 11 + i + 12) % 12;
-        const variation = (Math.random() - 0.5) * basePrice * 0.2;
-        const price = Math.floor(basePrice + variation);
-
-        return {
-            month: months[monthIndex],
-            price: price,
-            volume: Math.floor(Math.random() * 50) + 10
-        };
-    });
-};
 
 export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterProps) {
     const navigate = useNavigate();
     const [quantity, setQuantity] = useState<number>(1);
-    const [chartData] = useState(() => generateMonthlyData(stock.price));
+    const [tradeMode, setTradeMode] = useState<"buy" | "sell">("buy");
+
+    // Chart data from backend
+    const [chartData, setChartData] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
     const [currentPrice, setCurrentPrice] = useState(stock.price);
     const [currentChange, setCurrentChange] = useState({ value: 0, percentage: 0 });
     const isPositive = currentChange.value >= 0;
 
-    // Simulate live price updates
+    // Intro Animation State
+    const [isIntroDone, setIsIntroDone] = useState(false);
+
+    // Trigger Animation on Mount
     useEffect(() => {
-        const interval = setInterval(() => {
-            const volatility = stock.price * 0.002;
-            const change = Math.random() * volatility - (volatility / 2);
-            const newPrice = currentPrice + change;
+        const timer = setTimeout(() => {
+            setIsIntroDone(true);
+        }, 100);
+        return () => clearTimeout(timer);
+    }, []);
 
-            setCurrentPrice(newPrice);
+    // Fetch real chart data from backend
+    useEffect(() => {
+        const loadChartData = async () => {
+            if (!stock.id) return;
 
-            const changeValue = newPrice - stock.price;
-            const changePercentage = ((newPrice - stock.price) / stock.price) * 100;
-            setCurrentChange({ value: changeValue, percentage: changePercentage });
-        }, 2000);
+            setLoading(true);
+            try {
+                const detail = await fetchStockDetail(
+                    parseInt(stock.id),
+                    '1d',
+                    100
+                );
 
-        return () => clearInterval(interval);
-    }, [stock.price, currentPrice]);
-
-    const handleBuy = () => {
-        if (quantity <= 0) return;
-        if (user.balance < currentPrice * quantity) {
-            toast.error("잔액이 부족합니다!", {
-                description: "Insufficient Balance",
-                style: {
-                    background: '#FEE2E2',
-                    border: '2px solid #EF4444',
-                    color: '#991B1B',
-                    fontFamily: 'VT323, monospace'
+                if (detail && detail.chartData) {
+                    // Backend 데이터를 차트 형식으로 변환
+                    const formattedData = detail.chartData.map((item: any) => ({
+                        month: item.date || item.marketDate || '',
+                        price: item.close || item.price || 0,
+                        volume: item.volume || 0
+                    }));
+                    setChartData(formattedData);
+                } else {
+                    // 백엔드 데이터가 없으면 빈 배열
+                    setChartData([]);
                 }
-            });
-            return;
-        }
-        onTrade(stock.id, quantity, true, currentPrice);
-        toast.success(`매수 성공! ${stock.name} ${quantity}주`, {
-            description: `Total: ₩${(currentPrice * quantity).toLocaleString()}`,
-            style: {
-                background: '#D1FAE5',
-                border: '2px solid #10B981',
-                color: '#065F46',
-                fontFamily: 'VT323, monospace'
+            } catch (error) {
+                console.error('Failed to load chart data:', error);
+                setChartData([]);
+            } finally {
+                setLoading(false);
             }
-        });
-    };
+        };
 
-    const handleSell = () => {
-        if (quantity <= 0) return;
-        const item = user.portfolio?.find(p => p.stockId === stock.id);
-        if (!item || item.quantity < quantity) {
-            toast.error("보유 주식이 부족합니다!", {
-                description: "Insufficient Shares",
-                style: {
-                    background: '#FEE2E2',
-                    border: '2px solid #EF4444',
-                    color: '#991B1B',
-                    fontFamily: 'VT323, monospace'
-                }
-            });
-            return;
-        }
-        onTrade(stock.id, quantity, false, currentPrice);
-        toast.success(`매도 성공! ${stock.name} ${quantity}주`, {
-            description: `Total: ₩${(currentPrice * quantity).toLocaleString()}`,
-            style: {
-                background: '#DBEAFE',
-                border: '2px solid #3B82F6',
-                color: '#1E3A8A',
-                fontFamily: 'VT323, monospace'
-            }
-        });
-    };
+        loadChartData();
+    }, [stock.id]);
+
+    // Real-time price updates from WebSocket (MarketContext)
+    useEffect(() => {
+        // stock.price는 MarketContext의 WebSocket으로 업데이트됨
+        setCurrentPrice(stock.price);
+
+        // 변동률 계산 (기준가 대비)
+        const basePrice = chartData.length > 0 ? chartData[0].price : stock.price;
+        const changeValue = stock.price - basePrice;
+        const changePercentage = ((changeValue) / basePrice) * 100;
+        setCurrentChange({ value: changeValue, percentage: changePercentage });
+    }, [stock.price, chartData]);
 
     const currentHolding = user.portfolio?.find(p => p.stockId === stock.id)?.quantity || 0;
 
-    return (
-        <div className="flex flex-col h-full gap-2 overflow-y-auto custom-scrollbar">
-            {/* Header Section */}
-            <div className="bg-white rounded-lg border-2 border-[#A78BFA] p-3 shadow-lg shrink-0">
-                <div className="flex items-center justify-between mb-2">
-                    <button
-                        onClick={() => navigate(-1)}
-                        className="flex items-center gap-1 px-3 py-1 bg-white border-2 border-[#A78BFA] text-[#6D28D9] hover:bg-[#F3E8FF] font-pixel transition-all shadow-[2px_2px_0_#A78BFA] active:shadow-none active:translate-x-[2px] active:translate-y-[2px] rounded-md text-sm"
-                    >
-                        <ArrowLeft size={14} /> BACK
-                    </button>
-                    <div className="flex items-center gap-2 bg-[#F3E8FF] px-3 py-1 rounded-full border border-[#DDD6FE]">
-                        <span className="font-pixel text-xs text-[#7C3AED]">CODE: {stock.id.toUpperCase()}</span>
-                    </div>
-                </div>
+    const handleExecute = () => {
+        if (quantity <= 0) return;
 
-                <div className="flex items-center justify-between">
+        if (tradeMode === "buy") {
+            if (user.balance < currentPrice * quantity) {
+                toast.error("잔액이 부족합니다!", {
+                    description: "Insufficient Balance",
+                    style: {
+                        background: '#FEE2E2',
+                        border: '2px solid #EF4444',
+                        color: '#991B1B',
+                        fontFamily: 'VT323, monospace'
+                    }
+                });
+                return;
+            }
+            onTrade(stock.id, stock.name, quantity, true, currentPrice);
+            toast.success(`매수 성공! ${stock.name} ${quantity}주`, {
+                description: `Total: ₩${(currentPrice * quantity).toLocaleString()}`,
+                style: {
+                    background: '#D1FAE5',
+                    border: '2px solid #10B981',
+                    color: '#065F46',
+                    fontFamily: 'VT323, monospace'
+                }
+            });
+        } else {
+            const item = user.portfolio?.find(p => p.stockId === stock.id);
+            if (!item || item.quantity < quantity) {
+                toast.error("보유 주식이 부족합니다!", {
+                    description: "Insufficient Shares",
+                    style: {
+                        background: '#FEE2E2',
+                        border: '2px solid #EF4444',
+                        color: '#991B1B',
+                        fontFamily: 'VT323, monospace'
+                    }
+                });
+                return;
+            }
+            onTrade(stock.id, stock.name, quantity, false, currentPrice);
+            toast.success(`매도 성공! ${stock.name} ${quantity}주`, {
+                description: `Total: ₩${(currentPrice * quantity).toLocaleString()}`,
+                style: {
+                    background: '#DBEAFE',
+                    border: '2px solid #3B82F6',
+                    color: '#1E3A8A',
+                    fontFamily: 'VT323, monospace'
+                }
+            });
+        }
+    };
+
+    // Status Colors (Light Mode Optimized)
+    const colors = {
+        live: "text-[#0D9488] bg-[#E0F2F1] border-[#2DD4BF]", // Soft Teal
+        up: "text-[#16A34A]", // Natural Green
+        down: "text-[#DC2626]", // Balanced Red
+        neutral: "text-[#64748B]", // Muted Gray-Blue
+        chartStroke: isPositive ? "#16A34A" : "#DC2626",
+        chartFillStart: isPositive ? "#16A34A" : "#DC2626",
+    };
+
+    // Helper for Korean Currency Formatting
+    const formatKRW = (amount: number) => {
+        if (amount >= 10000) {
+            return `${Math.floor(amount / 10000).toLocaleString()}만`;
+        }
+        return `₩${Math.floor(amount).toLocaleString()}`;
+    };
+
+    return (
+        <div className="flex flex-col h-full overflow-hidden bg-white rounded-3xl shadow-xl border border-slate-200 relative">
+
+            {/* 1. Top Thin Title Bar */}
+            <div className="flex items-center justify-between px-4 py-2 bg-slate-50 border-b border-slate-100 shrink-0">
+                <span className={`font-pixel text-xs ${colors.neutral} tracking-widest`}>MARKET_TERMINAL // S1</span>
+                <button
+                    onClick={() => navigate(-1)}
+                    className={`flex items-center gap-1 ${colors.neutral} hover:text-slate-900 transition-colors font-pixel text-xs uppercase`}
+                >
+                    <ArrowLeft size={12} /> BACK
+                </button>
+            </div>
+
+            {/* 2. Compact Header Section */}
+            <div className="px-6 py-4 flex items-end justify-between shrink-0 bg-white relative z-10">
+                <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-3">
-                        <div className="text-4xl">{stock.logo}</div>
-                        <div>
-                            <h1 className="text-3xl font-bold text-[#1E293B] font-pixel mb-1">{stock.name}</h1>
-                            <div className="flex items-center gap-2">
-                                <span className="text-xs text-white font-pixel bg-gradient-to-r from-[#7C3AED] to-[#A78BFA] px-2 py-0.5 rounded-full">KOSPI 200</span>
-                                <div className="flex items-center gap-1">
-                                    <div className="w-1.5 h-1.5 bg-[#22C55E] rounded-full animate-pulse"></div>
-                                    <span className="text-[10px] text-[#64748B] font-pixel">LIVE</span>
+                        <div className="text-3xl filter drop-shadow-sm">{stock.logo}</div>
+                        <div className="flex flex-col">
+                            <div className="flex items-baseline gap-2">
+                                <h1 className="text-2xl font-bold text-slate-800 font-pixel tracking-wide">{stock.name}</h1>
+                                <span className={`font-pixel text-sm ${isPositive ? colors.up : colors.down} font-bold`}>
+                                    {isPositive ? "+" : ""}{currentChange.percentage.toFixed(2)}%
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-2 mt-0.5">
+                                <span className="text-[10px] font-pixel text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-sm font-bold border border-slate-200">KOSPI</span>
+
+                                {/* LIVE Indicator: Soft Teal */}
+                                <div className={`flex items-center gap-1 px-1.5 py-0.5 border rounded-full ${colors.live}`}>
+                                    <div className="w-1.5 h-1.5 bg-[#0D9488] rounded-full animate-pulse"></div>
+                                    <span className="text-[10px] font-pixel uppercase font-bold tracking-wide">Live</span>
                                 </div>
                             </div>
                         </div>
                     </div>
+                </div>
 
-                    <div className="text-right bg-gradient-to-br from-white to-purple-50 px-4 py-2 rounded-xl border-2 border-[#DDD6FE] shadow-lg">
-                        <div className="text-4xl font-pixel font-bold text-[#1E293B] mb-1">
-                            ₩{Math.floor(currentPrice).toLocaleString()}
-                        </div>
-                        <div className={`flex items-center justify-end gap-1 text-lg font-pixel font-bold ${isPositive ? 'text-[#F43F5E]' : 'text-[#3B82F6]'}`}>
-                            {isPositive ? <TrendingUp size={18} /> : <TrendingDown size={18} />}
-                            <span>{isPositive ? "▲" : "▼"} {Math.abs(currentChange.value).toFixed(0)} ({currentChange.percentage.toFixed(2)}%)</span>
-                        </div>
+                <div className="flex flex-col items-end">
+                    <span className={`text-[10px] font-pixel ${colors.neutral} uppercase tracking-widest mb-1`}>Current Price</span>
+                    <div className="text-4xl font-pixel font-bold text-slate-800 tracking-wider tabular-nums">
+                        ₩{Math.floor(currentPrice).toLocaleString()}
                     </div>
                 </div>
             </div>
 
-            {/* Chart Section */}
-            <div className="bg-gradient-to-br from-[#0f172a] to-[#1e293b] rounded-lg border-2 border-[#10B981] p-3 shadow-lg shrink-0" style={{ height: '280px' }}>
-                <div className="flex items-center justify-between mb-2">
-                    <h2 className="font-pixel text-lg text-[#10B981]">{stock.name} - 월간 차트 (MONTHLY CHART)</h2>
-                    <div className="flex items-center gap-1">
-                        <div className="w-1.5 h-1.5 bg-[#22C55E] rounded-full animate-pulse"></div>
-                        <span className="text-xs text-[#10B981] font-pixel">LIVE DATA</span>
-                    </div>
+            {/* 3. Main Chart Area */}
+            <div className="flex-1 min-h-0 relative w-full group bg-slate-50/30 p-4">
+                {/* Chart Header Overlay */}
+                <div className="absolute top-3 left-4 z-10 bg-white/80 px-2 py-1 rounded backdrop-blur-sm border border-slate-100 shadow-sm">
+                    <h3 className={`font-pixel text-xs ${colors.neutral} uppercase tracking-widest flex items-center gap-2`}>
+                        Price Movement <span className={`w-1 h-3 inline-block`} style={{ backgroundColor: colors.chartStroke, opacity: 0.5 }}></span>
+                    </h3>
                 </div>
 
-                <div style={{ width: '100%', height: '240px' }}>
-                    <ResponsiveContainer>
-                        <AreaChart data={chartData} margin={{ top: 5, right: 20, left: 0, bottom: 0 }}>
-                            <defs>
-                                <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#10B981" stopOpacity={0.8} />
-                                    <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                            <XAxis
-                                dataKey="month"
-                                stroke="#64748B"
-                                tick={{ fill: '#94A3B8', fontFamily: 'VT323', fontSize: 12 }}
-                            />
-                            <YAxis
-                                stroke="#10B981"
-                                tick={{ fill: '#10B981', fontFamily: 'VT323', fontSize: 12 }}
-                                tickFormatter={(value) => `₩${(value / 1000).toFixed(0)}K`}
-                            />
-                            <Tooltip
-                                contentStyle={{
-                                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                                    border: '2px solid #10B981',
-                                    borderRadius: '8px',
-                                    fontFamily: 'VT323',
-                                    fontSize: '14px'
-                                }}
-                                labelStyle={{ color: '#94A3B8' }}
-                                itemStyle={{ color: '#10B981' }}
-                                formatter={(value: any) => ['₩' + (Number(value) || 0).toLocaleString(), '가격']}
-                            />
-                            <Area
-                                type="monotone"
-                                dataKey="price"
-                                stroke="#10B981"
-                                strokeWidth={2}
-                                fillOpacity={1}
-                                fill="url(#colorPrice)"
-                            />
-                        </AreaChart>
-                    </ResponsiveContainer>
-                </div>
+                {loading ? (
+                    <div className="w-full h-full flex items-center justify-center">
+                        <div className="text-center">
+                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-800 mx-auto mb-2"></div>
+                            <p className="font-pixel text-sm text-slate-600">Loading chart data...</p>
+                        </div>
+                    </div>
+                ) : chartData.length === 0 ? (
+                    <div className="w-full h-full flex items-center justify-center">
+                        <p className="font-pixel text-sm text-slate-600">No chart data available</p>
+                    </div>
+                ) : (
+                    <div
+                        className="w-full h-full transition-[clip-path] duration-[900ms] ease-out"
+                        style={{
+                            clipPath: isIntroDone ? 'inset(0 0 0 0)' : 'inset(0 100% 0 0)'
+                        }}
+                    >
+                        <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart data={chartData} margin={{ top: 30, right: 30, left: 10, bottom: 10 }}>
+                                <defs>
+                                    <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor={colors.chartFillStart} stopOpacity={0.1} />
+                                        <stop offset="95%" stopColor={colors.chartFillStart} stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" stroke="#CBD5E1" vertical={false} opacity={0.4} />
+                                <XAxis
+                                    dataKey="month"
+                                    stroke="#94A3B8"
+                                    tick={{ fill: '#64748B', fontFamily: 'VT323', fontSize: 12 }}
+                                    tickLine={false}
+                                    axisLine={false}
+                                    dy={10}
+                                    height={40}
+                                    padding={{ left: 20, right: 30 }}
+                                />
+                                <YAxis
+                                    stroke="#94A3B8"
+                                    tick={{ fill: '#64748B', fontFamily: 'VT323', fontSize: 12 }}
+                                    tickFormatter={(value) => `₩${(value / 1000).toFixed(0)}K`}
+                                    tickLine={false}
+                                    axisLine={false}
+                                    domain={[
+                                        (dataMin: number) => Math.floor(dataMin * 0.99),
+                                        (dataMax: number) => Math.ceil(dataMax * 1.01)
+                                    ]}
+                                />
+                                <Tooltip
+                                    contentStyle={{
+                                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                                        borderColor: colors.chartStroke,
+                                        borderRadius: '8px',
+                                        fontFamily: 'VT323',
+                                        fontSize: '14px',
+                                        color: '#1E293B',
+                                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                                    }}
+                                    cursor={{ stroke: colors.chartStroke, strokeWidth: 1, strokeDasharray: '4 4' }}
+                                    itemStyle={{ color: colors.chartStroke }}
+                                    formatter={(value: any) => ['₩' + (Number(value) || 0).toLocaleString(), 'Price']}
+                                />
+                                <Area
+                                    type="monotone"
+                                    dataKey="price"
+                                    stroke={colors.chartStroke}
+                                    strokeWidth={2}
+                                    isAnimationActive={false} /* Disable intro animation for smooth live updates */
+                                    fillOpacity={1}
+                                    fill="url(#colorPrice)"
+                                />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    </div>
+                )}
             </div>
 
-            {/* Trading Section */}
-            <div className="bg-gradient-to-br from-[#FFF1F2] to-[#FCE7F3] rounded-lg border-2 border-[#F472B6] p-3 shadow-lg shrink-0">
-                <h3 className="text-lg font-pixel font-bold text-[#BE185D] mb-2">거래 TRADE</h3>
+            {/* 4. Unified Trade Panel */}
+            <div className="shrink-0 p-3 bg-white z-20">
+                <div className={`
+                    relative rounded-xl border-2 bg-white
+                    shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05),0_2px_4px_-1px_rgba(0,0,0,0.03)]
+                    flex h-28 overflow-hidden transition-all duration-300
+                    ${tradeMode === 'buy'
+                        ? 'border-blue-600 border-l-[6px] shadow-[inset_0_0_0_1px_rgba(37,99,235,0.2)]'
+                        : 'border-red-600 border-r-[6px] shadow-[inset_0_0_0_1px_rgba(220,38,38,0.2)]'
+                    }
+                `}>
+                    {/* Left: Stacked Mode Switches */}
+                    <div className="w-24 flex flex-col border-r border-slate-100">
+                        <button
+                            onClick={() => setTradeMode("buy")}
+                            className={`flex-1 flex items-center justify-center font-pixel text-lg tracking-wider transition-all
+                                ${tradeMode === "buy"
+                                    ? "bg-blue-500 text-white shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] font-bold"
+                                    : "bg-slate-50 text-slate-400 hover:bg-slate-100 font-normal"
+                                }
+                            `}
+                        >
+                            BUY
+                        </button>
+                        <button
+                            onClick={() => setTradeMode("sell")}
+                            className={`flex-1 flex items-center justify-center font-pixel text-lg tracking-wider transition-all border-t border-slate-100
+                                ${tradeMode === "sell"
+                                    ? "bg-red-500 text-white shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] font-bold"
+                                    : "bg-slate-50 text-slate-400 hover:bg-slate-100 font-normal"
+                                }
+                            `}
+                        >
+                            SELL
+                        </button>
+                    </div>
 
-                <div className="grid grid-cols-2 gap-3 mb-3">
-                    {/* Quantity */}
-                    <div>
-                        <label className="block text-sm font-bold text-[#BE185D] font-pixel mb-1">
-                            수량 QUANTITY
-                        </label>
-                        <div className="relative">
-                            <input
-                                type="number"
-                                min="1"
-                                value={quantity}
-                                onChange={(e) => setQuantity(Number(e.target.value))}
-                                className="w-full h-12 px-3 text-2xl font-pixel border-2 border-[#F472B6] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#F472B6]/30 text-right bg-white text-[#831843] shadow-md"
-                            />
+                    {/* Right: Trading Content */}
+                    <div className="flex-1 flex items-center p-4 gap-4">
+
+                        {/* 1. Quantity Block */}
+                        <div className="flex-[2] flex flex-col justify-center px-4 border-r border-slate-100 relative group h-full">
+                            <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Quantity</label>
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type="number"
+                                    min="1"
+
+                                    value={quantity}
+                                    onChange={(e) => {
+                                        let val = Number(e.target.value);
+                                        const max = tradeMode === "buy"
+                                            ? Math.floor(user.balance / currentPrice)
+                                            : currentHolding;
+                                        if (val > max) val = max;
+                                        setQuantity(val);
+                                    }}
+                                    className="w-full bg-transparent text-2xl font-bold text-slate-800 focus:outline-none font-pixel tabular-nums"
+                                />
+                                <button
+                                    onClick={() => {
+                                        const max = tradeMode === "buy"
+                                            ? Math.floor(user.balance / currentPrice)
+                                            : currentHolding;
+                                        setQuantity(Math.max(1, max));
+                                    }}
+                                    className="text-[10px] font-bold bg-slate-100 px-2 py-1 rounded text-slate-500 hover:bg-slate-200 transition-colors"
+                                >
+                                    MAX
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* 2. Estimate Block */}
+                        <div className="flex-[2] flex flex-col justify-center px-4 border-r border-slate-100 h-full">
+                            <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Estimate</label>
+                            <div className="text-2xl font-bold text-slate-800 font-pixel tabular-nums">
+                                {formatKRW(currentPrice * quantity)}
+                            </div>
+                        </div>
+
+                        {/* 3. Info Block */}
+                        <div className="flex-[2] flex flex-col justify-center px-4 text-right h-full gap-0.5">
+                            <div className="flex justify-between items-baseline mb-0.5">
+                                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Holding</span>
+                                <span className={`font-pixel font-bold transition-all tabular-nums
+                                    ${tradeMode === 'sell'
+                                        ? 'text-xl text-red-600'
+                                        : 'text-sm text-slate-400'
+                                    }`}>
+                                    {currentHolding}
+                                </span>
+                            </div>
+                            <div className="flex justify-between items-baseline">
+                                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Balance</span>
+                                <span className={`font-pixel font-bold transition-all tabular-nums
+                                    ${tradeMode === 'buy'
+                                        ? 'text-xl text-blue-600'
+                                        : 'text-sm text-slate-400'
+                                    }`}>
+                                    {formatKRW(user.balance)}
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* 4. Execute Button */}
+                        <div className="w-32 h-full flex items-center pl-2">
                             <button
-                                onClick={() => setQuantity(currentHolding > 0 ? currentHolding : 1)}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-0.5 bg-[#F472B6] hover:bg-[#EC4899] text-white text-xs font-pixel rounded"
+                                onClick={handleExecute}
+                                className={`w-full h-12 rounded-lg font-pixel text-lg font-bold text-white shadow-md transition-all active:scale-95 flex items-center justify-center tracking-wider
+                                    ${tradeMode === 'buy'
+                                        ? 'bg-blue-600 hover:bg-blue-500 shadow-blue-200'
+                                        : 'bg-red-600 hover:bg-red-500 shadow-red-200'
+                                    }
+                                `}
                             >
-                                MAX
+                                EXECUTE
                             </button>
                         </div>
-                        <div className="text-xs text-[#BE185D] font-pixel mt-1">보유: {currentHolding}주</div>
                     </div>
 
-                    {/* Total Price */}
-                    <div>
-                        <label className="block text-sm font-bold text-[#BE185D] font-pixel mb-1">
-                            총액 TOTAL
-                        </label>
-                        <div className="h-12 px-3 flex items-center justify-end text-2xl font-pixel bg-white border-2 border-[#FBCFE8] rounded-lg text-[#831843] shadow-inner">
-                            ₩{Math.floor(currentPrice * quantity).toLocaleString()}
-                        </div>
-                        <div className="text-xs text-[#BE185D] font-pixel mt-1">잔액: ₩{user.balance.toLocaleString()}</div>
-                    </div>
-                </div>
-
-                {/* Trading Buttons */}
-                <div className="grid grid-cols-2 gap-3">
-                    <button
-                        onClick={handleBuy}
-                        className="h-14 bg-gradient-to-br from-[#3B82F6] to-[#2563EB] hover:from-[#2563EB] hover:to-[#1D4ED8] text-white font-pixel text-2xl rounded-lg border-b-4 border-[#1D4ED8] active:border-b-2 active:translate-y-0.5 transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
-                    >
-                        <DollarSign size={20} />
-                        <span>BUY 매수</span>
-                    </button>
-                    <button
-                        onClick={handleSell}
-                        className="h-14 bg-gradient-to-br from-[#F43F5E] to-[#E11D48] hover:from-[#E11D48] hover:to-[#BE123C] text-white font-pixel text-2xl rounded-lg border-b-4 border-[#BE123C] active:border-b-2 active:translate-y-0.5 transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
-                    >
-                        <DollarSign size={20} />
-                        <span>SELL 매도</span>
-                    </button>
-                </div>
-
-                {/* Info */}
-                <div className="mt-2 pt-2 border-t border-[#FBCFE8] flex items-center justify-between text-xs font-pixel text-[#BE185D]">
-                    <div className="flex items-center gap-1">
-                        <div className="w-1.5 h-1.5 bg-[#22C55E] rounded-full animate-pulse"></div>
-                        <span>거래 가능</span>
-                    </div>
-                    <span>평균매입가: ₩{(user.portfolio?.find(p => p.stockId === stock.id)?.averagePrice || 0).toLocaleString()}</span>
                 </div>
             </div>
         </div>

@@ -1,0 +1,30 @@
+stages:
+  - deploy
+
+deploy-job:
+  stage: deploy
+  before_script:
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan $EC2_HOST >> ~/.ssh/known_hosts
+  script:
+    # 1. 소스 코드 및 설정 파일 전송 (빌드 결과물이 아닌 '원재료'를 보냄)
+    # --exclude 옵션을 사용해 무거운 node_modules나 .git은 제외하고 보냅니다.
+    - rsync -avz --exclude='.git' --exclude='node_modules' --exclude='.gradle' ./backend ubuntu@$EC2_HOST:/home/ubuntu/app/
+    - rsync -avz --exclude='.git' --exclude='node_modules' ./frontend ubuntu@$EC2_HOST:/home/ubuntu/app/
+
+    # 2. 공통 설정 파일 전송
+    - scp ./docker-compose.yml ubuntu@$EC2_HOST:/home/ubuntu/app/docker-compose.yml
+    - scp -r ./nginx ubuntu@$EC2_HOST:/home/ubuntu/app/
+    - scp -r ./monitoring ubuntu@$EC2_HOST:/home/ubuntu/app/
+
+    # 3. 서버에서 '풀 도커 빌드' 실행
+    # --build 옵션이 멀티 스테이지 Dockerfile을 읽어 컴파일부터 실행까지 처리합니다.
+    - ssh ubuntu@$EC2_HOST "cd /home/ubuntu/app && sudo docker compose up -d --build"
+
+  rules:
+    # 오직 현재 작업 중인 브랜치 이름이 'master'일 때만 실행
+    - if: $CI_COMMIT_BRANCH == "master"
+      when: always
+    # 그 외 모든 경우(MR, develop 브랜치 등)는 무시
+    - when: never

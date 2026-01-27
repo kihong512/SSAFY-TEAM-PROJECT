@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <title>S14P11B203 Dashboard</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <!-- Stock Detail Modal -->
+    <div class="modal fade" id="stockDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="stockDetailTitle">Stock Detail</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h3 id="detailPrice">0</h3>
+                        <span id="detailChangeRate" class="badge bg-secondary">0%</span>
+                    </div>
+                    <canvas id="stockChart" width="400" height="200"></canvas>
+                    <hr>
+                    <div class="row">
+                        <div class="col-6">
+                            <input type="number" id="modalTradeQuantity" class="form-control" placeholder="Quantity">
+                        </div>
+                        <div class="col-3">
+                            <button class="btn btn-danger w-100" onclick="tradeFromModal('buy')">매수</button>
+                        </div>
+                        <div class="col-3">
+                            <button class="btn btn-primary w-100" onclick="tradeFromModal('sell')">매도</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <!-- Agora RTC SDK -->
+    <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.20.0.js"></script>
+    <style>
+        body {
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+
+        .card {
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-badge {
+            font-size: 0.9em;
+        }
+
+        #chat-messages {
+            height: 300px;
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid #dee2e6;
+            padding: 10px;
+        }
+
+        .log-box {
+            height: 150px;
+            overflow-y: auto;
+            background: #212529;
+            color: #0f0;
+            font-family: monospace;
+            font-size: 0.8em;
+            padding: 10px;
+            margin-top: 20px;
+        }
+
+        /* 스트리밍존 스타일 */
+        #streaming-zone {
+            position: relative;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        #stream-container {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%;
+            /* 16:9 비율 */
+            background: #1a1a1a;
+        }
+
+        #remote-stream,
+        #local-stream {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #local-stream {
+            width: 200px;
+            height: 150px;
+            top: auto;
+            bottom: 10px;
+            right: 10px;
+            left: auto;
+            border: 2px solid #fff;
+            border-radius: 8px;
+            z-index: 10;
+        }
+
+        .live-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: #dc3545;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            z-index: 10;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
+        }
+
+        .stream-info {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            z-index: 10;
+        }
+
+        .stream-placeholder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #888;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container-fluid">
+        <h1 class="mb-4">🚀 백엔드 테스트 대시보드</h1>
+
+        <!-- 1. Authentication & Connection -->
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">👤 인증 (게스트 로그인)</div>
+                    <div class="card-body">
+                        <button class="btn btn-outline-primary w-100 mb-2" onclick="guestLogin()">게스트로 로그인</button>
+                        <div class="mb-2">
+                            <label>토큰:</label>
+                            <input type="text" id="authToken" class="form-control form-control-sm" readonly>
+                        </div>
+                        <hr>
+                        <div class="mb-2">
+                            <label>토큰으로 로그인:</label>
+                            <div class="input-group input-group-sm">
+                                <input type="text" id="manualToken" class="form-control" placeholder="토큰 입력...">
+                                <button class="btn btn-primary" onclick="loginWithToken()">로그인</button>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>User ID: <b id="userId">-</b></span>
+                            <span>닉네임: <b id="nickname">-</b></span>
+                        </div>
+                        <div class="mt-2 text-end">
+                            <small>잔고: <span id="userBalance" class="badge bg-success">0</span></small>
+                        </div>
+                        <hr>
+                        <div class="mb-2">
+                            <label class="form-label small">ROI 조작 (테스트용):</label>
+                            <div class="btn-group w-100" role="group">
+                                <button class="btn btn-sm btn-outline-success" onclick="adjustROI(10)">ROI +10%</button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="adjustROI(-10)">ROI -10%</button>
+                            </div>
+                            <small class="text-muted d-block mt-1">※ 잔액을 ±100만원 조정합니다</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-dark text-white">⚙️ 웹소켓 연결 <span id="gameDateBadge"
+                            class="badge bg-warning text-dark ms-2">날짜: -</span></div>
+                    <div class="card-body text-center">
+                        <h5 id="wsStatus" class="text-secondary">연결 끊김</h5>
+                        <button class="btn btn-success btn-sm" onclick="connectWs()">연결 (Connect)</button>
+                        <button class="btn btn-danger btn-sm" onclick="disconnectWs()">해제 (Disconnect)</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-danger text-white">👮 관리자 게임 제어</div>
+                    <div class="card-body">
+                        <div class="btn-group w-100 mb-2">
+                            <button class="btn btn-success" onclick="adminAction('start')">시작 (Start)</button>
+                            <button class="btn btn-warning" onclick="adminAction('stop')">중지 (Stop)</button>
+                            <button class="btn btn-info" onclick="adminAction('resume')">재개 (Resume)</button>
+                        </div>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text">자동 중지</span>
+                            <input type="date" id="autoStopDate" class="form-control">
+                            <button class="btn btn-secondary" onclick="setAutoStop()">설정</button>
+                        </div>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text">현재 날짜</span>
+                            <input type="date" id="gameDateInput" class="form-control">
+                            <button class="btn btn-warning" onclick="setGameDate()">변경</button>
+                        </div>
+                        <div class="alert alert-secondary p-2 mb-0" id="gameStatusDisplay">상태: 알 수 없음</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- 2. Market Data (Real-time) -->
+            <div class="col-md-5">
+                <div class="card">
+                    <div class="card-header bg-info text-white">📈 실시간 시세 (Live Market)</div>
+                    <div class="card-body p-0">
+                        <table class="table table-striped table-hover mb-0" style="font-size: 0.9em;">
+                            <thead>
+                                <tr>
+                                    <th>코드</th>
+                                    <th>종목명</th>
+                                    <th>가격</th>
+                                    <th>변동률 (%)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="marketTableBody">
+                                <!-- Dynamic Content -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Trade & Wallet -->
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-header bg-success text-white">💰 거래 (Trade)</div>
+                    <div class="card-body">
+                        <div class="mb-2">
+                            <label>Asset ID:</label>
+                            <input type="number" id="tradeAssetId" class="form-control form-control-sm"
+                                placeholder="예: 1">
+                        </div>
+                        <div class="mb-2">
+                            <label>수량 (Quantity):</label>
+                            <input type="number" id="tradeQuantity" class="form-control form-control-sm"
+                                placeholder="수량 입력">
+                        </div>
+                        <div class="btn-group w-100">
+                            <button class="btn btn-primary" onclick="trade('buy')">매수 (Buy)</button>
+                            <button class="btn btn-danger" onclick="trade('sell')">매도 (Sell)</button>
+                        </div>
+                        <hr>
+                        <h6>나의 보유 주식</h6>
+                        <ul id="myHoldings" class="list-group list-group-flush small">
+                            <!-- Loaded via API -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Chat -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">💬 종목 채팅</div>
+                    <div class="card-body">
+                        <div class="input-group mb-2">
+                            <span class="input-group-text">Asset ID</span>
+                            <input type="number" id="chatAssetId" class="form-control" value="1" placeholder="Asset ID">
+                            <button class="btn btn-outline-secondary" onclick="subscribeChat()">입장 (Join)</button>
+                        </div>
+                        <div id="chat-messages" class="mb-2"></div>
+                        <div class="input-group">
+                            <input type="text" id="chatInput" class="form-control" placeholder="메시지 입력...">
+                            <button class="btn btn-primary" onclick="sendMessage()">전송</button>
+                        </div>
+                        <div class="mt-2 text-end">
+                            <button class="btn btn-sm btn-outline-danger" onclick="triggerAiBot()">🔥 AI 분탕봇 소환</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Rankings & Logs -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>🏆 유저 랭킹</span>
+                        <button class="btn btn-sm btn-outline-primary" onclick="refreshRankings()">새로고침</button>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-sm text-center mb-0">
+                            <thead>
+                                <tr>
+                                    <th>순위</th>
+                                    <th>닉네임</th>
+                                    <th>수익률 (ROI)</th>
+                                    <th>총 자산</th>
+                                    <th>액션</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rankingTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="log-box" id="appLogs">
+                    <div>시스템 로그 초기화됨...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. Streaming Zone -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                        <span>📺 스트리밍존</span>
+                        <div>
+                            <span id="streamStatus" class="badge bg-secondary">대기 중</span>
+                            <button id="stopStreamBtn" class="btn btn-sm btn-light ms-2" onclick="stopCurrentStream()"
+                                style="display: none;">종료</button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="streaming-zone">
+                            <div id="stream-container">
+                                <!-- 라이브 배지 -->
+                                <div id="liveBadge" class="live-badge" style="display: none;">🔴 LIVE</div>
+
+                                <!-- 방송자 정보 -->
+                                <div id="streamInfo" class="stream-info" style="display: none;">
+                                    <div><strong id="broadcasterName">-</strong></div>
+                                    <div><small id="viewerCount">시청자 0명</small></div>
+                                </div>
+
+                                <!-- 비디오 스트림 -->
+                                <div id="remote-stream"></div>
+                                <div id="local-stream"></div>
+
+                                <!-- 플레이스홀더 -->
+                                <div id="streamPlaceholder" class="stream-placeholder">
+                                    <h4>📡</h4>
+                                    <p>방송을 시작하거나 시청하려면<br>랭킹에서 버튼을 클릭하세요</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. Lottery Zone -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0">🎰 추첨 (Lottery) - 100장 판매 시 자동 추첨</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <!-- Ticket Purchase -->
+                            <div class="col-md-6">
+                                <div class="card border-primary">
+                                    <div class="card-header bg-primary text-white">
+                                        <strong>🎫 티켓 구매</strong>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="alert alert-info">
+                                            <h6 class="alert-heading">현재 추첨 현황</h6>
+                                            <div class="row text-center mt-3">
+                                                <div class="col-4">
+                                                    <small class="text-muted">총 티켓</small><br>
+                                                    <strong id="totalTickets" class="text-primary fs-4">100</strong>
+                                                </div>
+                                                <div class="col-4">
+                                                    <small class="text-muted">판매됨</small><br>
+                                                    <strong id="soldTickets" class="text-warning fs-4">0</strong>
+                                                </div>
+                                                <div class="col-4">
+                                                    <small class="text-muted">남은 티켓</small><br>
+                                                    <strong id="availableTickets" class="text-success fs-4">100</strong>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label">구매 수량</label>
+                                            <div class="input-group input-group-lg">
+                                                <input type="number" id="ticketQuantity" class="form-control"
+                                                    placeholder="구매할 티켓 수" min="1" max="100" value="1">
+                                                <span class="input-group-text">장</span>
+                                            </div>
+                                            <small class="text-muted">최대 <span id="maxTicketsToBuy">100</span>장까지 구매
+                                                가능</small>
+                                        </div>
+
+                                        <div class="d-grid gap-2">
+                                            <button class="btn btn-success btn-lg" onclick="buyTickets()">
+                                                <strong>💳 티켓 구매하기</strong>
+                                            </button>
+                                            <button class="btn btn-outline-primary" onclick="checkMyTickets()">
+                                                내 티켓 확인
+                                            </button>
+                                        </div>
+
+                                        <div class="mt-3 p-2 bg-light rounded">
+                                            <small class="text-muted">
+                                                <strong>💡 안내:</strong><br>
+                                                • 100장 판매 완료 시 자동 추첨<br>
+                                                • 티켓을 많이 살수록 당첨 확률 UP<br>
+                                                • 로그인 필수
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Winners & Results -->
+                            <div class="col-md-6">
+                                <div class="card border-success">
+                                    <div class="card-header bg-success text-white">
+                                        <strong>🏆 당첨자 & 결과</strong>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="winnersDisplay">
+                                            <h6 class="border-bottom pb-2">최근 당첨자</h6>
+                                            <div id="winnersList" class="list-group"
+                                                style="max-height: 400px; overflow-y: auto;">
+                                                <div class="text-center text-muted py-3">
+                                                    <small>당첨자 정보가 없습니다</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Participants List -->
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="card">
+                                    <div class="card-header bg-info text-white">
+                                        <strong>👥 티켓 구매 현황</strong>
+                                    </div>
+                                    <div class="card-body p-0">
+                                        <div style="max-height: 300px; overflow-y: auto;">
+                                            <table class="table table-striped table-hover mb-0">
+                                                <thead class="table-dark sticky-top">
+                                                    <tr>
+                                                        <th>#</th>
+                                                        <th>닉네임</th>
+                                                        <th>User ID</th>
+                                                        <th>티켓 수</th>
+                                                        <th>ROI (%)</th>
+                                                        <th>구매 시간</th>
+                                                        <th>당첨 여부</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="participantsTableBody">
+                                                    <tr>
+                                                        <td colspan="7" class="text-center text-muted">참가자가 없습니다</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api'; // 필요 시 수정
+        let stompClient = null;
+        let userToken = null;
+        let currentChatSubscription = null;
+        let currentUser = null;
+
+        // --- Agora Streaming Variables ---
+        let agoraClient = null;
+        let localAudioTrack = null;
+        let localVideoTrack = null;
+        let remoteUsers = {};
+        let currentBroadcaster = null;
+        let isBroadcasting = false;
+        let isWatching = false;
+        let heartbeatInterval = null;
+        let streamLogId = null;
+
+        // --- Stock Detail Variables ---
+        let stockChart = null;
+        let currentDetailAssetId = null;
+        let detailSubscription = null;
+
+        // --- Utils ---
+        function log(msg) {
+            const box = document.getElementById('appLogs');
+            const line = document.createElement('div');
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            box.appendChild(line);
+            box.scrollTop = box.scrollHeight;
+            console.log(msg);
+        }
+
+        // WebSocket 추첨 업데이트 핸들러
+        function handleLotteryUpdate(data) {
+            switch (data.type) {
+                case 'TICKET_PURCHASED':
+                    // 티켓 정보 실시간 업데이트
+                    document.getElementById('soldTickets').textContent = data.soldTickets;
+                    document.getElementById('availableTickets').textContent = data.availableTickets;
+                    document.getElementById('maxTicketsToBuy').textContent = data.availableTickets;
+
+                    // 참가자 목록 새로고침
+                    loadParticipants();
+
+                    log(`🎫 실시간 업데이트: ${data.soldTickets}/${data.totalTickets}장 판매`);
+                    break;
+
+                case 'DRAWING_COMPLETED':
+                    // 추첨 완료 알림
+                    alert(`🎉 ${data.roundNumber}회차 추첨 완료!\n\n당첨자: ${data.winnerNickname}\n당첨 번호: ${data.winningTicketNumber}\n상금: ${data.prizeAmount.toLocaleString()}원`);
+
+                    // UI 업데이트
+                    loadWinners();
+                    loadParticipants();
+
+                    // 티켓 정보 초기화 (새 라운드)
+                    document.getElementById('soldTickets').textContent = '0';
+                    document.getElementById('availableTickets').textContent = '100';
+                    document.getElementById('maxTicketsToBuy').textContent = '100';
+
+                    log(`🎯 추첨 완료: ${data.winnerNickname} 당첨!`);
+                    break;
+            }
+        }
+
+        // --- Authentication ---
+        async function guestLogin() {
+            try {
+                const res = await axios.post(`${API_BASE}/users/guest`);
+                const data = res.data;
+                userToken = data.token;
+                currentUser = data; // Save full user info
+
+                document.getElementById('authToken').value = userToken;
+                document.getElementById('userId').innerText = data.id;
+                document.getElementById('nickname').innerText = data.nickname;
+                document.getElementById('userBalance').innerText = data.totalBalance.toLocaleString();
+
+                axios.defaults.headers.common['Authorization'] = `Bearer ${userToken}`;
+                log(`✅ 로그인 성공: ${data.nickname} (ID: ${data.id})`);
+
+                // Refresh initial data
+                fetchGameStatus();
+                refreshRankings();
+                fetchHoldings();
+                refreshActiveLottery(); // 복권 정보 갱신 추가
+
+                // 방송 상태 확인
+                await checkBroadcastStatus(data.nickname);
+
+            } catch (e) {
+                log(`❌ 로그인 실패: ${e.message}`);
+            }
+        }
+
+        // 방송 상태 확인 함수
+        async function checkBroadcastStatus(nickname) {
+            try {
+                const res = await axios.get(`${API_BASE}/broadcast/${nickname}/status`);
+
+                if (res.data.isLive) {
+                    log(`⚠️ 이미 방송 중입니다. 방송 종료 버튼을 표시합니다.`);
+
+                    // 스트리밍존 UI 업데이트
+                    isBroadcasting = true;
+                    currentBroadcaster = nickname;
+
+                    updateStreamUI(true, nickname, res.data.viewerCount || 0);
+                    document.getElementById('stopStreamBtn').style.display = 'inline-block';
+                    document.getElementById('streamStatus').textContent = '방송 중 (재접속)';
+                    document.getElementById('streamStatus').className = 'badge bg-warning';
+
+                    // 플레이스홀더에 메시지 표시
+                    document.getElementById('streamPlaceholder').innerHTML =
+                        '<h4>⚠️</h4><p>이미 방송 중입니다<br>방송을 종료하려면 "종료" 버튼을 클릭하세요</p>';
+                    document.getElementById('streamPlaceholder').style.display = 'block';
+                }
+            } catch (error) {
+                // 방송 중이 아니거나 에러 발생 - 무시
+                log(`ℹ️ 방송 상태 확인: 방송 중이 아님`);
+            }
+        }
+
+
+        async function loginWithToken() {
+            const token = document.getElementById('manualToken').value.trim();
+            if (!token) {
+                alert('토큰을 입력해주세요.');
+                return;
+            }
+
+            try {
+                // 토큰을 헤더에 설정
+                userToken = token;
+                axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+
+                // 사용자 정보 조회
+                const res = await axios.get(`${API_BASE}/users/me`);
+                const data = res.data;
+
+                currentUser = data;
+
+                // 성공하면 토큰이 유효함
+                document.getElementById('authToken').value = userToken;
+                document.getElementById('userId').innerText = data.id;
+                document.getElementById('nickname').innerText = data.nickname;
+                document.getElementById('userBalance').innerText = data.totalBalance.toLocaleString();
+
+                log(`✅ 토큰 로그인 성공: ${data.nickname} (ID: ${data.id})`);
+
+                // Refresh initial data
+                fetchGameStatus();
+                refreshRankings();
+                fetchHoldings();
+                refreshActiveLottery(); // 복권 정보 갱신 추가
+
+                // 방송 상태 확인
+                await checkBroadcastStatus(data.nickname);
+
+            } catch (e) {
+                log(`❌ 토큰 로그인 실패: ${e.response ? e.response.data : e.message}`);
+                alert('유효하지 않은 토큰입니다.');
+                // 실패 시 헤더 초기화
+                userToken = null;
+                currentUser = null;
+                delete axios.defaults.headers.common['Authorization'];
+            }
+        }
+
+
+        // --- ROI Adjustment (테스트용) ---
+        async function adjustROI(percentage) {
+            if (!currentUser || !currentUser.id) {
+                alert('먼저 로그인해주세요.');
+                return;
+            }
+
+            try {
+                log(`💰 ROI ${percentage > 0 ? '+' : ''}${percentage}% 조정 요청`);
+
+                // 백엔드 API 호출
+                const res = await axios.post(`${API_BASE}/users/test/adjust-roi`, null, {
+                    params: { percentage: percentage }
+                });
+
+                const updatedUser = res.data;
+
+                // UI 업데이트
+                currentUser = updatedUser;
+                document.getElementById('userBalance').innerText = updatedUser.totalBalance.toLocaleString();
+
+                log(`✅ ROI 조정 완료: 새 잔액 = ${updatedUser.totalBalance.toLocaleString()}원`);
+
+                // 랭킹 새로고침
+                refreshRankings();
+
+            } catch (error) {
+                log(`❌ ROI 조정 실패: ${error.message}`);
+                alert('ROI 조정에 실패했습니다.');
+            }
+        }
+
+        // --- WebSocket ---
+        let reconnectTimeout = null;
+        function connectWs() {
+            // 연결 상태 체크 (중복 연결 방지)
+            if (stompClient && stompClient.connected) return;
+
+            const socket = new SockJS('http://localhost:8080/ws/ragohaltte');
+            stompClient = Stomp.over(socket);
+            stompClient.debug = null; // 로그 최소화
+
+            stompClient.connect({}, function (frame) {
+                document.getElementById('wsStatus').innerText = '연결됨 🟢';
+                document.getElementById('wsStatus').classList.replace('text-secondary', 'text-success');
+                log(`✅ 웹소켓 연결 성공: ${frame}`);
+
+                // Subscribe to Game Date
+                stompClient.subscribe('/topic/game-date', function (message) {
+                    document.getElementById('gameDateBadge').innerText = '날짜: ' + message.body;
+                });
+
+                // Subscribe to Market Data
+                stompClient.subscribe('/topic/assets', function (message) {
+                    const assets = JSON.parse(message.body);
+                    updateMarketTable(assets);
+                });
+
+                // Subscribe to News (Optional)
+                stompClient.subscribe('/topic/news', function (message) {
+                    log(`📰 뉴스 수신: ${message.body}`);
+                });
+
+                // Subscribe to Lottery Updates (실시간 추첨 업데이트)
+                stompClient.subscribe('/topic/lottery/updates', function (message) {
+                    const data = JSON.parse(message.body);
+                    handleLotteryUpdate(data);
+                });
+
+                log('✅ 추첨 실시간 업데이트 구독 시작');
+
+                // Subscribe to Rankings
+                stompClient.subscribe('/topic/rankings', function (message) {
+                    const rankings = JSON.parse(message.body);
+                    renderRankings(rankings);
+                });
+
+            }, function (error) {
+                log(`❌ 웹소켓 에러(연결 끊김): ${error}`);
+                document.getElementById('wsStatus').innerText = '재연결 대기 🔴';
+                document.getElementById('wsStatus').classList.remove('text-success');
+                document.getElementById('wsStatus').classList.add('text-danger');
+
+                // 3초 후 재연결
+                setTimeout(() => {
+                    log('🔄 웹소켓 재연결 시도...');
+                    connectWs();
+                }, 3000);
+            });
+        }
+
+        function disconnectWs() {
+            if (stompClient !== null) {
+                stompClient.disconnect();
+            }
+            document.getElementById('wsStatus').innerText = '연결 끊김 ⚫';
+            log("웹소켓 연결이 해제되었습니다.");
+        }
+
+        // --- Market ---
+        // --- Market ---
+        function updateMarketTable(assets) {
+            const tbody = document.getElementById('marketTableBody');
+            tbody.innerHTML = '';
+            assets.forEach(asset => {
+                const row = `
+                <tr>
+                    <td>${asset.code}</td>
+                    <td>
+                        ${asset.name} (ID: ${asset.id})
+                        <button class="btn btn-sm btn-outline-info ms-2 py-0" onclick="showStockDetail(${asset.id})">🔍</button>
+                    </td>
+                    <td>${Number(asset.currentPrice).toLocaleString()}</td>
+                    <td class="${asset.changeRate >= 0 ? 'text-danger' : 'text-primary'}">
+                        ${asset.changeRate > 0 ? '+' : ''}${asset.changeRate}%
+                    </td>
+                </tr>
+            `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        // --- Stock Detail & Chart ---
+        async function showStockDetail(assetId) {
+            currentDetailAssetId = assetId;
+            const modal = new bootstrap.Modal(document.getElementById('stockDetailModal'));
+            modal.show();
+
+            try {
+                // 1. Fetch Initial Data (History)
+                // Default: 1d interval, 100 limit
+                const res = await axios.get(`${API_BASE}/stocks/${assetId}?chartInterval=1d&chartLimit=50`);
+                const data = res.data.data;
+                const history = data.chartData ? data.chartData.reverse() : []; // Fix: data.history -> data.chartData
+
+                const asset = data.stockInfo; // Fix: data.asset -> data.stockInfo
+
+                // Update Modal Header
+                document.getElementById('stockDetailTitle').innerText = `${asset.name} (${asset.code})`;
+                document.getElementById('detailPrice').innerText = Number(asset.currentPrice).toLocaleString();
+
+                // 2. Render Chart
+                renderChart(history);
+
+                // 3. Subscribe to Real-time Updates
+                subscribeDetail(assetId);
+
+            } catch (e) {
+                log(`❌ 상세 조회 실패: ${e.message}`);
+            }
+        }
+
+        function renderChart(history) {
+            const ctx = document.getElementById('stockChart').getContext('2d');
+
+            if (stockChart) {
+                stockChart.destroy();
+            }
+
+            const labels = history.map(h => h.marketDate);
+            const data = history.map(h => h.price);
+
+            stockChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Price',
+                        data: data,
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                        borderWidth: 2,
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    animation: false, // Disable animation for performance
+                    scales: {
+                        x: { display: true },
+                        y: { beginAtZero: false } // Auto scale
+                    }
+                }
+            });
+        }
+
+        function subscribeDetail(assetId) {
+            if (!stompClient || !stompClient.connected) return;
+
+            // Unsubscribe previous
+            if (detailSubscription) {
+                detailSubscription.unsubscribe();
+            }
+
+            detailSubscription = stompClient.subscribe(`/topic/assets/${assetId}`, function (message) {
+                const data = JSON.parse(message.body);
+
+                // Update Badge
+                document.getElementById('detailPrice').innerText = Number(data.currentPrice).toLocaleString();
+
+                // Update Chart
+                if (stockChart) {
+                    const newLabel = data.marketDate;
+                    const newPrice = data.currentPrice;
+
+                    // Prevent duplicate if same date
+                    const lastLabel = stockChart.data.labels[stockChart.data.labels.length - 1];
+                    if (lastLabel !== newLabel) {
+                        stockChart.data.labels.push(newLabel);
+                        stockChart.data.datasets[0].data.push(newPrice);
+
+                        // Limit chart size (optional, keep last 50)
+                        if (stockChart.data.labels.length > 50) {
+                            stockChart.data.labels.shift();
+                            stockChart.data.datasets[0].data.shift();
+                        }
+
+                        stockChart.update();
+                    }
+                }
+            });
+        }
+
+        async function tradeFromModal(type) {
+            const quantity = document.getElementById('modalTradeQuantity').value;
+            if (!currentDetailAssetId || !quantity) {
+                alert("수량을 입력해주세요.");
+                return;
+            }
+
+            if (!userToken) { alert("먼저 로그인해주세요."); return; }
+
+            try {
+                const endpoint = `${API_BASE}/trades/${type}`;
+                const res = await axios.post(endpoint, {
+                    assetId: parseInt(currentDetailAssetId),
+                    quantity: parseInt(quantity)
+                });
+                const typeKo = type === 'buy' ? '매수' : '매도';
+                log(`✅ ${typeKo} 성공: ${res.data.assetName} x${res.data.quantity}`);
+
+                // Update Balance
+                document.getElementById('userBalance').innerText = res.data.balanceAfter.toLocaleString();
+
+                // Refresh Holdings
+                fetchHoldings();
+
+                // Close Modal (Optional)
+                // const modal = bootstrap.Modal.getInstance(document.getElementById('stockDetailModal'));
+                // modal.hide();
+
+                // Clear Input
+                document.getElementById('modalTradeQuantity').value = '';
+
+            } catch (e) {
+                log(`❌ 거래 실패: ${e.response ? e.response.data : e.message}`);
+                alert(`거래 실패: ${e.response ? JSON.stringify(e.response.data) : e.message}`);
+            }
+        }
+
+        // --- Chat ---
+        function subscribeChat() {
+            const assetId = document.getElementById('chatAssetId').value;
+            if (!stompClient || !stompClient.connected) {
+                alert("먼저 웹소켓에 연결해주세요!");
+                return;
+            }
+
+            if (currentChatSubscription) {
+                currentChatSubscription.unsubscribe();
+            }
+
+            document.getElementById('chat-messages').innerHTML = '';
+            log(`채팅방 입장: Asset ${assetId}`);
+
+            // Load Previous Messages
+            axios.get(`${API_BASE}/chat/stocks/${assetId}/messages`)
+                .then(res => {
+                    res.data.forEach(displayMessage);
+                });
+
+            currentChatSubscription = stompClient.subscribe(`/topic/chat/${assetId}`, function (message) {
+                displayMessage(JSON.parse(message.body));
+            });
+        }
+
+        function sendMessage() {
+            const assetId = document.getElementById('chatAssetId').value;
+            const input = document.getElementById('chatInput');
+            const content = input.value;
+            if (!content || !userToken) return;
+
+            const msg = {
+                assetId: assetId,
+                userId: currentUser.id,
+                nickname: currentUser.nickname,
+                content: content
+            };
+
+            stompClient.send(`/app/chat/send`, {}, JSON.stringify(msg));
+            input.value = '';
+        }
+
+        async function triggerAiBot() {
+            const assetId = document.getElementById('chatAssetId').value;
+            try {
+                await axios.post(`${API_BASE}/chat/ai-bot/trigger`, { assetId: parseInt(assetId) });
+                log(`🔥 AI 분탕봇 소환 요청 보냄 (Asset ${assetId})`);
+            } catch (e) {
+                log(`❌ AI 봇 요청 실패: ${e.message}`);
+            }
+        }
+
+        function displayMessage(msg) {
+            const div = document.createElement('div');
+            div.className = 'mb-1';
+            const senderName = msg.sender || msg.nickname || '알 수 없음';
+            div.innerHTML = `<strong>${senderName}:</strong> ${msg.content}`;
+            const container = document.getElementById('chat-messages');
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // --- Trade ---
+        async function trade(type) {
+            const assetId = document.getElementById('tradeAssetId').value;
+            const quantity = document.getElementById('tradeQuantity').value;
+
+            if (!userToken) { alert("먼저 로그인해주세요."); return; }
+
+            try {
+                const endpoint = `${API_BASE}/trades/${type}`;
+                const res = await axios.post(endpoint, {
+                    assetId: parseInt(assetId),
+                    quantity: parseInt(quantity)
+                });
+                const typeKo = type === 'buy' ? '매수' : '매도';
+                log(`✅ ${typeKo} 성공: ${res.data.assetName} x${res.data.quantity}`);
+
+                // Update Balance
+                document.getElementById('userBalance').innerText = res.data.balanceAfter.toLocaleString();
+
+                // Refresh Holdings
+                fetchHoldings();
+            } catch (e) {
+                log(`❌ 거래 실패: ${e.response ? e.response.data : e.message}`);
+            }
+        }
+
+        // --- Admin ---
+        async function adminAction(action) {
+            try {
+                await axios.post(`${API_BASE}/admin/game/${action}`);
+                log(`관리자 명령: ${action} 실행됨.`);
+                setTimeout(fetchGameStatus, 500);
+            } catch (e) {
+                log(`❌ 관리자 명령 실패: ${e.message}`);
+            }
+        }
+
+        async function setAutoStop() {
+            const date = document.getElementById('autoStopDate').value;
+            if (!date) return;
+            try {
+                await axios.put(`${API_BASE}/admin/game/auto-stop`, { date: date });
+                log(`관리자: 자동 중지 날짜 설정됨 (${date})`);
+                fetchGameStatus();
+            } catch (e) {
+                log(`❌ 자동 중지 설정 실패`);
+            }
+        }
+
+        async function setGameDate() {
+            const date = document.getElementById('gameDateInput').value;
+            if (!date) return;
+            try {
+                await axios.put(`${API_BASE}/admin/game/date`, { date: date });
+                log(`관리자: 게임 날짜 변경됨 (${date})`);
+                fetchGameStatus();
+            } catch (e) {
+                log(`❌ 날짜 변경 실패: ${e.message}`);
+            }
+        }
+
+        async function fetchGameStatus() {
+            try {
+                const res = await axios.get(`${API_BASE}/admin/game/status`);
+                // Adjust based on actual response format
+                document.getElementById('gameStatusDisplay').innerText = `상태: ${JSON.stringify(res.data)}`;
+            } catch (e) {
+                document.getElementById('gameStatusDisplay').innerText = "상태 조회 실패";
+            }
+        }
+
+        // --- Rankings ---
+        async function refreshRankings() {
+            try {
+                const res = await axios.get(`${API_BASE}/rankings`);
+                const tbody = document.getElementById('rankingTableBody');
+                tbody.innerHTML = '';
+
+                res.data.forEach(rank => {
+                    let actionButton = '';
+
+                    // 1~3위에게만 버튼 표시
+                    if (rank.rank <= 3) {
+                        // 현재 로그인한 유저가 이 랭킹의 유저인지 확인
+                        const isCurrentUser = currentUser && currentUser.nickname === rank.nickname;
+
+                        if (isCurrentUser) {
+                            // 본인이면 방송하기 버튼
+                            actionButton = `<button class="btn btn-sm btn-danger" onclick="startBroadcast('${rank.nickname}')">방송하기</button>`;
+                        } else {
+                            // 다른 사람이면 시청하기 버튼
+                            actionButton = `<button class="btn btn-sm btn-primary" onclick="watchBroadcast('${rank.nickname}')">시청하기</button>`;
+                        }
+                    }
+
+                    const row = `
+                    <tr>
+                        <td>${rank.rank}</td>
+                        <td>${rank.nickname}</td>
+                        <td>${rank.roi}%</td>
+                        <td>${rank.totalBalance.toLocaleString()}</td>
+                        <td>${actionButton}</td>
+                    </tr>
+                `;
+                    tbody.innerHTML += row;
+                });
+            } catch (e) {
+                log(`❌ 랭킹 로드 실패`);
+            }
+        }
+
+        // --- Broadcast Functions ---
+        async function startBroadcast(nickname) {
+            if (!currentUser) {
+                alert('먼저 로그인해주세요.');
+                return;
+            }
+
+            if (isBroadcasting || isWatching) {
+                alert('이미 방송 중이거나 시청 중입니다.');
+                return;
+            }
+
+            try {
+                log(`🎥 방송 시작 요청: ${nickname}`);
+
+                // 1. 백엔드에 방송 시작 요청
+                const response = await axios.post(`${API_BASE}/broadcast/start`, {
+                    userId: currentUser.id,
+                    title: `${nickname}의 실시간 방송`
+                });
+
+                const { appId, channelName, token, uid, streamLogId: logId } = response.data;
+                streamLogId = logId;
+                currentBroadcaster = nickname;
+
+                log(`✅ 방송 정보 획득: 채널=${channelName}, UID=${uid}`);
+
+                // 2. Agora 클라이언트 초기화
+                if (!agoraClient) {
+                    agoraClient = AgoraRTC.createClient({ mode: 'live', codec: 'vp8' });
+                    agoraClient.setClientRole('host');
+                }
+
+                // 3. 채널 입장
+                await agoraClient.join(appId, channelName, token, uid);
+                log(`✅ Agora 채널 입장 성공`);
+
+                // 4. 화면 공유 트랙 생성 (마이크 없음)
+                localVideoTrack = await AgoraRTC.createScreenVideoTrack();
+                log(`✅ 화면 공유 활성화`);
+
+                // 5. 로컬 비디오 표시
+                const localContainer = document.getElementById('local-stream');
+                localVideoTrack.play(localContainer);
+
+                // 6. 트랙 퍼블리시 (비디오만)
+                await agoraClient.publish([localVideoTrack]);
+                log(`✅ 방송 송출 시작`);
+
+                // 7. UI 업데이트
+                isBroadcasting = true;
+                updateStreamUI(true, nickname, 0);
+                document.getElementById('stopStreamBtn').style.display = 'inline-block';
+
+                // 8. Heartbeat 시작 (30초마다)
+                heartbeatInterval = setInterval(() => {
+                    axios.post(`${API_BASE}/broadcast/${nickname}/heartbeat`)
+                        .catch(err => log(`⚠️ Heartbeat 실패`));
+                }, 30000);
+
+                log(`🎉 방송 시작 완료!`);
+
+            } catch (error) {
+                log(`❌ 방송 시작 실패: ${error.message}`);
+                alert(`방송 시작 실패: ${error.message}`);
+                await cleanupStream();
+            }
+        }
+
+        async function watchBroadcast(nickname) {
+            if (!currentUser) {
+                alert('먼저 로그인해주세요.');
+                return;
+            }
+
+            if (isBroadcasting || isWatching) {
+                alert('이미 방송 중이거나 시청 중입니다.');
+                return;
+            }
+
+            try {
+                log(`👀 방송 시청 요청: ${nickname}`);
+
+                // 1. 방송 상태 확인
+                const statusRes = await axios.get(`${API_BASE}/broadcast/${nickname}/status`);
+                console.log('📦 전체 응답 객체:', statusRes);
+                console.log('📦 응답 데이터:', statusRes.data);
+                console.log('📦 응답 상태:', statusRes.status);
+                console.log('📦 응답 헤더:', statusRes.headers);
+                log(`🔍 isLive 값: ${statusRes.data.isLive}, 타입: ${typeof statusRes.data.isLive}`);
+
+                if (!statusRes.data.isLive) {
+                    alert('방송 중이 아닙니다.');
+                    updateStreamUI(false, '', 0, '방송 중이 아닙니다');
+                    return;
+                }
+
+                log(`✅ ${nickname}님이 방송 중입니다`);
+
+                // 2. 방송 정보 및 Agora 토큰 획득
+                const infoRes = await axios.get(`${API_BASE}/broadcast/${nickname}/info`, {
+                    params: { currentUserId: currentUser.id }
+                });
+
+                const { appId, channelName, token, uid } = infoRes.data;
+                currentBroadcaster = nickname;
+
+                log(`✅ 시청 정보 획득: 채널=${channelName}, UID=${uid}`);
+
+                // 3. Agora 클라이언트 초기화
+                if (!agoraClient) {
+                    agoraClient = AgoraRTC.createClient({ mode: 'live', codec: 'vp8' });
+                    agoraClient.setClientRole('audience');
+                }
+
+                // 4. 리모트 사용자 구독 이벤트 설정
+                agoraClient.on('user-published', async (user, mediaType) => {
+                    await agoraClient.subscribe(user, mediaType);
+                    log(`✅ ${mediaType} 스트림 구독 성공`);
+
+                    if (mediaType === 'video') {
+                        const remoteContainer = document.getElementById('remote-stream');
+                        user.videoTrack.play(remoteContainer);
+                    }
+                    if (mediaType === 'audio') {
+                        user.audioTrack.play();
+                    }
+                });
+
+                agoraClient.on('user-unpublished', (user) => {
+                    log(`⚠️ 방송자가 스트림을 중지했습니다`);
+                });
+
+                // 5. 채널 입장
+                await agoraClient.join(appId, channelName, token, uid);
+                log(`✅ Agora 채널 입장 성공 (시청자)`);
+
+                // 6. 시청자 입장 API 호출
+                await axios.post(`${API_BASE}/broadcast/${nickname}/viewer/join`, {}, {
+                    params: { viewerNickname: currentUser.nickname }
+                });
+
+                // 7. UI 업데이트
+                isWatching = true;
+                updateStreamUI(true, nickname, statusRes.data.viewerCount || 0);
+                document.getElementById('stopStreamBtn').style.display = 'inline-block';
+
+                log(`🎉 시청 시작!`);
+
+            } catch (error) {
+                log(`❌ 시청 실패: ${error.message}`);
+                alert(`시청 실패: ${error.message}`);
+                await cleanupStream();
+            }
+        }
+
+        // --- Stream Helper Functions ---
+        function updateStreamUI(isLive, broadcasterName, viewerCount, message = '') {
+            const placeholder = document.getElementById('streamPlaceholder');
+            const liveBadge = document.getElementById('liveBadge');
+            const streamInfo = document.getElementById('streamInfo');
+            const broadcasterNameEl = document.getElementById('broadcasterName');
+            const viewerCountEl = document.getElementById('viewerCount');
+            const streamStatus = document.getElementById('streamStatus');
+
+            if (isLive) {
+                placeholder.style.display = 'none';
+                liveBadge.style.display = 'block';
+                streamInfo.style.display = 'block';
+                broadcasterNameEl.textContent = broadcasterName;
+                viewerCountEl.textContent = `시청자 ${viewerCount}명`;
+                streamStatus.textContent = isBroadcasting ? '방송 중' : '시청 중';
+                streamStatus.className = 'badge bg-danger';
+            } else {
+                placeholder.style.display = 'block';
+                liveBadge.style.display = 'none';
+                streamInfo.style.display = 'none';
+                streamStatus.textContent = '대기 중';
+                streamStatus.className = 'badge bg-secondary';
+
+                if (message) {
+                    placeholder.innerHTML = `<h4>📡</h4><p>${message}</p>`;
+                }
+            }
+        }
+
+        async function cleanupStream() {
+            try {
+                // 로컬 트랙 정리
+                if (localAudioTrack) {
+                    localAudioTrack.stop();
+                    localAudioTrack.close();
+                    localAudioTrack = null;
+                }
+                if (localVideoTrack) {
+                    localVideoTrack.stop();
+                    localVideoTrack.close();
+                    localVideoTrack = null;
+                }
+
+                // Agora 클라이언트 정리
+                if (agoraClient) {
+                    await agoraClient.leave();
+                    agoraClient = null;
+                }
+
+                // Heartbeat 정리
+                if (heartbeatInterval) {
+                    clearInterval(heartbeatInterval);
+                    heartbeatInterval = null;
+                }
+
+                // 컨테이너 비우기
+                document.getElementById('local-stream').innerHTML = '';
+                document.getElementById('remote-stream').innerHTML = '';
+
+                log(`✅ 스트림 리소스 정리 완료`);
+            } catch (error) {
+                log(`⚠️ 스트림 정리 중 오류: ${error.message}`);
+            }
+        }
+
+        async function stopCurrentStream() {
+            try {
+                if (isBroadcasting) {
+                    log(`🛑 방송 중지 요청`);
+
+                    // 백엔드에 방송 종료 알림
+                    await axios.post(`${API_BASE}/broadcast/stop`, {
+                        userId: currentUser.id,
+                        streamLogId: streamLogId,
+                        totalViewers: 0,
+                        peakViewers: 0
+                    });
+
+                    isBroadcasting = false;
+                    log(`✅ 방송 종료 완료`);
+
+                } else if (isWatching) {
+                    log(`🛑 시청 종료 요청`);
+
+                    // 시청자 퇴장 API 호출
+                    await axios.post(`${API_BASE}/broadcast/${currentBroadcaster}/viewer/leave`, {}, {
+                        params: { viewerNickname: currentUser.nickname }
+                    });
+
+                    isWatching = false;
+                    log(`✅ 시청 종료 완료`);
+                }
+
+                // 리소스 정리
+                await cleanupStream();
+
+                // UI 초기화
+                updateStreamUI(false, '', 0, '방송을 시작하거나 시청하려면<br>랭킹에서 버튼을 클릭하세요');
+                document.getElementById('stopStreamBtn').style.display = 'none';
+                currentBroadcaster = null;
+                streamLogId = null;
+
+            } catch (error) {
+                log(`❌ 스트림 종료 실패: ${error.message}`);
+            }
+        }
+
+        // --- Holdings ---
+        async function fetchHoldings() {
+            if (!userToken) return;
+            try {
+                const res = await axios.get(`${API_BASE}/holdings/me`);
+                const list = document.getElementById('myHoldings');
+                list.innerHTML = '';
+
+                if (res.data.length === 0) {
+                    list.innerHTML = '<li class="list-group-item text-muted">보유 주식 없음</li>';
+                    return;
+                }
+
+                res.data.forEach(h => {
+                    const profitClass = h.profitLossRate > 0 ? 'text-danger' : (h.profitLossRate < 0 ? 'text-primary' : 'text-dark');
+                    const li = `
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>${h.assetName}</strong> (${h.assetCode})<br>
+                            <small class="text-muted">평단: ${h.averagePrice.toLocaleString()}원</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-secondary rounded-pill">${h.quantity}주</span><br>
+                            <small class="${profitClass}">${h.profitLossRate.toFixed(2)}%</small>
+                        </div>
+                    </li>
+                    `;
+                    list.innerHTML += li;
+                });
+            } catch (e) {
+                log(`❌ 보유 주식 조회 실패`);
+            }
+        }
+
+        // --- Lottery Functions ---
+
+        // Lottery ticket refresh interval
+        let lotteryTicketInterval = null;
+
+        // Admin: Create Lottery
+        async function createLottery() {
+            const title = document.getElementById('lotteryTitle').value.trim();
+            const winnerCount = parseInt(document.getElementById('lotteryWinnerCount').value);
+            const prize = document.getElementById('lotteryPrize').value.trim();
+            const minRoi = parseFloat(document.getElementById('lotteryMinRoi').value);
+
+            if (!title || !winnerCount || !prize) {
+                alert('모든 필드를 입력해주세요.');
+                return;
+            }
+
+            try {
+                const res = await axios.post(`${API_BASE}/lottery/create`, {
+                    title: title,
+                    winnerCount: winnerCount,
+                    prize: prize,
+                    minRoi: minRoi || 0,
+                    totalTickets: 100  // 기본값 100장, 필요시 UI에서 입력받을 수 있음
+                });
+
+                log(`✅ 추첨 생성 성공: ID=${res.data.id}, 제목=${res.data.title}`);
+                document.getElementById('currentLotteryId').value = res.data.id;
+                document.getElementById('buyLotteryId').value = res.data.id;
+                document.getElementById('viewLotteryId').value = res.data.id;
+
+                // Clear form
+                document.getElementById('lotteryTitle').value = '';
+                document.getElementById('lotteryWinnerCount').value = '';
+                document.getElementById('lotteryPrize').value = '';
+                document.getElementById('lotteryMinRoi').value = '';
+
+                refreshActiveLottery();
+                alert(`추첨이 생성되었습니다! ID: ${res.data.id}`);
+            } catch (e) {
+                log(`❌ 추첨 생성 실패: ${e.response ? e.response.data : e.message}`);
+                alert('추첨 생성에 실패했습니다.');
+            }
+        }
+
+        // Admin: Start Lottery
+        async function startLottery() {
+            const lotteryId = document.getElementById('currentLotteryId').value;
+            if (!lotteryId) {
+                alert('추첨 ID를 입력해주세요.');
+                return;
+            }
+
+            try {
+                await axios.post(`${API_BASE}/lottery/${lotteryId}/start`);
+                log(`✅ 추첨 시작: ID=${lotteryId}`);
+                document.getElementById('lotteryStatus').textContent = '진행 중';
+                document.getElementById('lotteryStatus').className = 'badge bg-success';
+                refreshActiveLottery();
+                startTicketRefresh(lotteryId);  // 실시간 티켓 정보 갱신 시작
+                alert('추첨이 시작되었습니다!');
+            } catch (e) {
+                log(`❌ 추첨 시작 실패: ${e.response ? e.response.data : e.message}`);
+                alert('추첨 시작에 실패했습니다.');
+            }
+        }
+
+        // Admin: Draw Winners
+        async function drawLottery() {
+            const lotteryId = document.getElementById('currentLotteryId').value;
+            if (!lotteryId) {
+                alert('추첨 ID를 입력해주세요.');
+                return;
+            }
+
+            if (!confirm('당첨자를 추첨하시겠습니까?')) {
+                return;
+            }
+
+            try {
+                const res = await axios.post(`${API_BASE}/lottery/${lotteryId}/draw`);
+                log(`✅ 당첨자 추첨 완료: ${res.data.winners.length}명`);
+
+                document.getElementById('lotteryStatus').textContent = '추첨 완료';
+                document.getElementById('lotteryStatus').className = 'badge bg-warning';
+
+                // Display winners
+                displayWinners(res.data.winners);
+                loadParticipants(lotteryId);
+                stopTicketRefresh();  // 티켓 정보 갱신 중지
+
+                alert(`당첨자 ${res.data.winners.length}명이 선정되었습니다!`);
+            } catch (e) {
+                log(`❌ 당첨자 추첨 실패: ${e.response ? e.response.data : e.message}`);
+                alert('당첨자 추첨에 실패했습니다.');
+            }
+        }
+
+        // Admin: End Lottery
+        async function endLottery() {
+            const lotteryId = document.getElementById('currentLotteryId').value;
+            if (!lotteryId) {
+                alert('추첨 ID를 입력해주세요.');
+                return;
+            }
+
+            if (!confirm('추첨을 종료하시겠습니까?')) {
+                return;
+            }
+
+            try {
+                await axios.post(`${API_BASE}/lottery/${lotteryId}/end`);
+                log(`✅ 추첨 종료: ID=${lotteryId}`);
+                document.getElementById('lotteryStatus').textContent = '종료됨';
+                document.getElementById('lotteryStatus').className = 'badge bg-danger';
+                stopTicketRefresh();  // 티켓 정보 갱신 중지
+                alert('추첨이 종료되었습니다.');
+            } catch (e) {
+                log(`❌ 추첨 종료 실패: ${e.response ? e.response.data : e.message}`);
+                alert('추첨 종료에 실패했습니다.');
+            }
+        }
+
+        // Admin: Get Lottery Status
+        async function getLotteryStatus() {
+            const lotteryId = document.getElementById('currentLotteryId').value;
+            if (!lotteryId) {
+                alert('추첨 ID를 입력해주세요.');
+                return;
+            }
+
+            try {
+                const res = await axios.get(`${API_BASE}/lottery/${lotteryId}/status`);
+                const status = res.data;
+
+                log(`📊 추첨 상태: ${JSON.stringify(status)}`);
+
+                // Update status badge
+                const statusMap = {
+                    'CREATED': { text: '생성됨', class: 'bg-secondary' },
+                    'ACTIVE': { text: '진행 중', class: 'bg-success' },
+                    'DRAWN': { text: '추첨 완료', class: 'bg-warning' },
+                    'ENDED': { text: '종료됨', class: 'bg-danger' }
+                };
+
+                const statusInfo = statusMap[status.status] || { text: status.status, class: 'bg-secondary' };
+                document.getElementById('lotteryStatus').textContent = statusInfo.text;
+                document.getElementById('lotteryStatus').className = `badge ${statusInfo.class}`;
+
+                // Update active lottery info
+                updateActiveLotteryInfo(status);
+
+                // Load participants
+                loadParticipants(lotteryId);
+
+                alert(`상태: ${statusInfo.text}\n총 티켓: ${status.totalTickets}장\n판매: ${status.soldTickets}장\n남은 티켓: ${status.availableTickets}장`);
+            } catch (e) {
+                log(`❌ 추첨 상태 조회 실패: ${e.response ? e.response.data : e.message}`);
+                alert('추첨 상태 조회에 실패했습니다.');
+            }
+        }
+
+        // User: Buy Tickets (티켓 구매)
+        async function buyTickets() {
+            if (!currentUser) {
+                alert('먼저 로그인해주세요.');
+                return;
+            }
+
+            const quantity = parseInt(document.getElementById('ticketQuantity').value);
+
+            if (!quantity || quantity < 1) {
+                alert('구매 수량을 입력해주세요.');
+                return;
+            }
+
+            try {
+                log(`🎫 티켓 구매 요청: ${quantity}장`);
+
+                const res = await axios.post(`${API_BASE}/lottery/buy-tickets`, {
+                    ticketCount: quantity
+                }, {
+                    headers: { 'Authorization': `Bearer ${userToken}` }
+                });
+
+                log(`✅ 티켓 구매 성공: ${res.data.ticketCount}장`);
+
+                // Refresh ticket info and participants
+                await refreshActiveLottery();
+                loadParticipants();
+
+                alert(`${res.data.ticketCount}장 구매 완료!`);
+
+                // Reset quantity input
+                document.getElementById('ticketQuantity').value = '1';
+
+            } catch (e) {
+                const errorData = e.response?.data;
+                const errorCode = errorData?.error;
+
+                if (errorCode === 'SOLD_OUT') {
+                    log(`❌ 티켓 매진`);
+                    alert('죄송합니다. 티켓이 모두 매진되었습니다.');
+                } else if (errorCode === 'INSUFFICIENT_TICKETS') {
+                    const available = errorData.availableTickets || 0;
+                    log(`❌ 티켓 부족: 남은 티켓 ${available}장`);
+                    alert(`남은 티켓보다 많이 구매할 수 없습니다.\n현재 남은 티켓: ${available}장`);
+
+                    // Update max tickets
+                    document.getElementById('maxTicketsToBuy').textContent = available;
+                    document.getElementById('ticketQuantity').max = available;
+
+                    // Refresh ticket info
+                    await refreshActiveLottery();
+                } else if (errorCode === 'ROI_NOT_MET') {
+                    log(`❌ ROI 조건 미달`);
+                    alert(`ROI 조건을 충족하지 못했습니다.\n필요 ROI: ${errorData.requiredRoi}%\n현재 ROI: ${errorData.currentRoi}%`);
+                } else {
+                    const errorMsg = errorData?.message || e.message;
+                    log(`❌ 티켓 구매 실패: ${errorMsg}`);
+                    alert(`티켓 구매 실패: ${errorMsg}`);
+                }
+            }
+        }
+
+        // User: Check My Tickets (내 티켓 확인)
+        async function checkMyTickets() {
+            if (!currentUser) {
+                alert('먼저 로그인해주세요.');
+                return;
+            }
+
+            try {
+                const res = await axios.get(`${API_BASE}/lottery/my-tickets`, {
+                    headers: { 'Authorization': `Bearer ${userToken}` }
+                });
+                const data = res.data;
+
+                if (data.myTicketCount > 0) {
+                    alert(`현재 라운드 보유 티켓: ${data.myTicketCount}장\n라운드: ${data.currentRoundNumber}회차`);
+                    log(`✅ 티켓 확인: ${data.myTicketCount}장 보유`);
+                } else {
+                    alert('현재 라운드에서 구매한 티켓이 없습니다.');
+                    log(`ℹ️ 티켓 미보유`);
+                }
+            } catch (e) {
+                log(`❌ 티켓 확인 실패: ${e.response ? e.response.data : e.message}`);
+                alert('티켓 확인에 실패했습니다.');
+            }
+        }
+
+        // User: Get My Lottery Wins (마이페이지용 - 내 당첨 내역)
+        async function getMyLotteryWins() {
+            if (!currentUser) {
+                alert('먼저 로그인해주세요.');
+                return;
+            }
+
+            try {
+                const res = await axios.get(`${API_BASE}/lottery/my-wins`);
+                const wins = res.data;
+
+                if (wins.length === 0) {
+                    alert('당첨 내역이 없습니다.');
+                    log(`ℹ️ 당첨 내역 없음`);
+                    return;
+                }
+
+                let message = `🏆 당첨 내역 (총 ${wins.length}회)\n\n`;
+                wins.forEach((win, index) => {
+                    message += `${index + 1}. ${win.title}\n`;
+                    message += `   상품: ${win.prize}\n`;
+                    message += `   당첨일: ${new Date(win.wonAt).toLocaleDateString()}\n`;
+                    message += `   순위: ${win.rank}등\n\n`;
+                });
+
+                alert(message);
+                log(`✅ 당첨 내역 조회: ${wins.length}회`);
+            } catch (e) {
+                log(`❌ 당첨 내역 조회 실패: ${e.response ? e.response.data : e.message}`);
+                alert('당첨 내역 조회에 실패했습니다.');
+            }
+        }
+
+        // User: Get My Lottery Participations (마이페이지용 - 내 참가 내역)
+        async function getMyLotteryParticipations() {
+            if (!currentUser) {
+                alert('먼저 로그인해주세요.');
+                return;
+            }
+
+            try {
+                const res = await axios.get(`${API_BASE}/lottery/my-participations`);
+                const participations = res.data;
+
+                if (participations.length === 0) {
+                    alert('참가 내역이 없습니다.');
+                    log(`ℹ️ 참가 내역 없음`);
+                    return;
+                }
+
+                let message = `🎫 참가 내역 (총 ${participations.length}회)\n\n`;
+                participations.forEach((p, index) => {
+                    message += `${index + 1}. ${p.title}\n`;
+                    message += `   티켓 수: ${p.ticketCount}장\n`;
+                    message += `   참가일: ${new Date(p.participatedAt).toLocaleDateString()}\n`;
+                    message += `   결과: ${p.isWinner ? '🎉 당첨' : p.status === 'ENDED' ? '미당첨' : '진행 중'}\n\n`;
+                });
+
+                alert(message);
+                log(`✅ 참가 내역 조회: ${participations.length}회`);
+            } catch (e) {
+                log(`❌ 참가 내역 조회 실패: ${e.response ? e.response.data : e.message}`);
+                alert('참가 내역 조회에 실패했습니다.');
+            }
+        }
+
+        // Refresh Active Lottery Info
+        async function refreshActiveLottery() {
+            try {
+                log('🔄 [Frontend Debug] Fetching lottery info...');
+                const res = await axios.get(`${API_BASE}/lottery/current`);
+                log(`📥 [Frontend Debug] Raw Response: ${JSON.stringify(res.data)}`);
+
+                if (res.data && res.data.roundNumber) {
+                    updateActiveLotteryInfo(res.data);
+
+                    // ID 값 설정 (roundNumber 사용)
+                    // Note: buyLotteryId 같은 요소가 있다면 여기서 설정
+
+                    // Load participants (explicit call)
+                    log(`🔄 [Frontend] Calling loadParticipants for round ${res.data.roundNumber}`);
+                    loadParticipants(res.data.roundNumber);
+
+                    log(`✅ 활성 추첨 정보 갱신: ${res.data.roundNumber}회차`);
+                } else {
+                    // No active lottery
+                    const safeUpdate = (id, value) => {
+                        const el = document.getElementById(id);
+                        if (el) el.textContent = value;
+                    };
+
+                    safeUpdate('activeLotteryTitle', '활성 추첨 없음');
+                    safeUpdate('activeLotteryPrize', '-');
+                    safeUpdate('activeLotteryWinners', '-');
+                    safeUpdate('activeLotteryMinRoi', '-');
+                    safeUpdate('totalTickets', '-');
+                    safeUpdate('soldTickets', '-');
+                    safeUpdate('availableTickets', '-');
+                    safeUpdate('maxTicketsToBuy', '-');
+                    log(`ℹ️ 현재 활성 추첨이 없습니다.`);
+                }
+            } catch (e) {
+                log(`❌ 활성 추첨 조회 실패: ${e.response ? e.response.data : e.message}`);
+            }
+        }
+
+        // Update Active Lottery Info Display
+        function updateActiveLotteryInfo(lottery) {
+            // [Safe Update] 요소가 존재할 때만 업데이트하도록 변경 (오류 방지)
+            const safeUpdate = (id, value) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = value;
+            };
+
+            safeUpdate('activeLotteryTitle', `${lottery.roundNumber}회차 복권` || '-');
+            safeUpdate('activeLotteryPrize', lottery.prizeAmount ? lottery.prizeAmount.toLocaleString() + '원' : '0원');
+            safeUpdate('activeLotteryWinners', '추첨 전');
+            safeUpdate('activeLotteryMinRoi', '50%');
+
+            // Update ticket info
+            const totalTickets = lottery.totalTickets || 0;
+            const soldTickets = lottery.soldTickets || 0;
+            const availableTickets = lottery.ticketsRemaining || (totalTickets - soldTickets);
+
+            // 중요: 티켓 정보는 반드시 업데이트되어야 함 (사용자가 주로 보는 정보)
+            safeUpdate('totalTickets', totalTickets);
+            safeUpdate('soldTickets', soldTickets);
+            safeUpdate('availableTickets', availableTickets);
+            safeUpdate('maxTicketsToBuy', availableTickets);
+
+            const qtyInput = document.getElementById('ticketQuantity');
+            if (qtyInput) qtyInput.max = availableTickets;
+        }
+
+        // Refresh Ticket Info (실시간 티켓 정보 갱신)
+        async function refreshTicketInfo() {
+            try {
+                // Use current active lottery endpoint
+                const res = await axios.get(`${API_BASE}/lottery/current`);
+                const data = res.data;
+
+                if (data && data.roundNumber) {
+                    const totalTickets = data.totalTickets || 0;
+                    const soldTickets = data.soldTickets || 0;
+                    const availableTickets = data.ticketsRemaining || (totalTickets - soldTickets);
+
+                    document.getElementById('totalTickets').textContent = totalTickets;
+                    document.getElementById('soldTickets').textContent = soldTickets;
+                    document.getElementById('availableTickets').textContent = availableTickets;
+                    document.getElementById('maxTicketsToBuy').textContent = availableTickets;
+                    document.getElementById('ticketQuantity').max = availableTickets;
+                }
+            } catch (e) {
+                // Silent fail for refresh
+                console.error('티켓 정보 갱신 실패:', e);
+            }
+        }
+
+        // Start Ticket Refresh Interval (1초마다 갱신)
+        function startTicketRefresh(lotteryId) {
+            stopTicketRefresh();  // 기존 interval 정리
+
+            lotteryTicketInterval = setInterval(() => {
+                refreshTicketInfo(lotteryId);
+            }, 1000);  // 1초마다 갱신
+
+            log(`🔄 실시간 티켓 정보 갱신 시작 (1초 간격)`);
+        }
+
+        // Stop Ticket Refresh Interval
+        function stopTicketRefresh() {
+            if (lotteryTicketInterval) {
+                clearInterval(lotteryTicketInterval);
+                lotteryTicketInterval = null;
+                log(`⏹️ 실시간 티켓 정보 갱신 중지`);
+            }
+        }
+
+        // View Lottery Winners
+        async function viewLotteryWinners() {
+            const lotteryId = document.getElementById('viewLotteryId').value;
+            if (!lotteryId) {
+                alert('추첨 ID를 입력해주세요.');
+                return;
+            }
+
+            try {
+                const res = await axios.get(`${API_BASE}/lottery/${lotteryId}/winners`);
+                displayWinners(res.data);
+                log(`✅ 당첨자 조회 성공: ${res.data.length}명`);
+            } catch (e) {
+                log(`❌ 당첨자 조회 실패: ${e.response ? e.response.data : e.message}`);
+                alert('당첨자 조회에 실패했습니다.');
+            }
+        }
+
+        // Load Winners (for WebSocket handler)
+        async function loadWinners() {
+            try {
+                const res = await axios.get(`${API_BASE}/lottery/winners?limit=10`);
+                const winners = res.data.winners;
+                displayWinners(winners);
+                log(`✅ 당첨자 목록 로드: ${winners.length}명`);
+            } catch (e) {
+                log(`❌ 당첨자 목록 로드 실패: ${e.response ? e.response.data : e.message}`);
+            }
+        }
+
+        // Display Winners
+        function displayWinners(winners) {
+            const container = document.getElementById('winnersList');
+
+            if (!winners || winners.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted py-3"><small>당첨자가 없습니다</small></div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            winners.forEach((winner, index) => {
+                const item = document.createElement('div');
+                item.className = 'list-group-item list-group-item-action';
+                item.innerHTML = `
+                    <div class="d-flex w-100 justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">🏆 ${index + 1}등: ${winner.nickname || winner.userName}</h6>
+                            <small class="text-muted">User ID: ${winner.userId}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-success">당첨</span><br>
+                            <small class="text-muted">ROI: ${winner.roi || '-'}%</small>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // Load Participants
+        async function loadParticipants(lotteryId) {
+            console.log("🔥 [Frontend] loadParticipants function started!"); // FORCE LOG
+
+            // Note: 현재 백엔드는 활성 라운드 참가자만 조회 가능하므로 ID 파라미터는 URL에 사용하지 않음
+            try {
+                log('🔄 [Frontend Debug] Fetching participants...');
+                const res = await axios.get(`${API_BASE}/lottery/participants`);
+                log(`📥 [Frontend Debug] Participants Response: ${JSON.stringify(res.data)}`);
+
+                // Response DTO 구조: { currentRoundNumber, totalParticipants, participants: [...] }
+                const list = res.data.participants;
+                const totalCount = res.data.totalParticipants;
+
+                const tbody = document.getElementById('participantsTableBody');
+
+                if (!list || list.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">참가자가 없습니다</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = '';
+                list.forEach((p, index) => {
+                    const row = document.createElement('tr');
+                    const winnerBadge = p.isWinner ? '<span class="badge bg-warning">🎉 당첨</span>' : '<span class="badge bg-secondary">-</span>';
+                    const ticketCount = p.ticketCount || 1;  // 티켓 수
+
+                    row.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td><strong>${p.nickname || p.userName}</strong></td>
+                        <td>${p.userId}</td>
+                        <td><span class="badge bg-info">${ticketCount}장</span></td>
+                        <td>${p.roi ? p.roi.toFixed(2) : '-'}%</td>
+                        <td><small>${p.participatedAt ? new Date(p.participatedAt).toLocaleString() : '-'}</small></td>
+                        <td>${winnerBadge}</td>
+                    `;
+
+                    tbody.appendChild(row);
+                });
+
+                log(`✅ 참가자 목록 로드: ${participants.length}명`);
+            } catch (e) {
+                log(`❌ 참가자 목록 로드 실패: ${e.response ? e.response.data : e.message}`);
+            }
+        }
+
+        // Load Lottery History
+        async function loadLotteryHistory() {
+            try {
+                const res = await axios.get(`${API_BASE}/lottery/history`);
+                const history = res.data;
+
+                const container = document.getElementById('lotteryHistory');
+
+                if (!history || history.length === 0) {
+                    container.innerHTML = '<div class="text-center text-muted py-2"><small>추첨 내역이 없습니다</small></div>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                history.forEach(lottery => {
+                    const item = document.createElement('div');
+                    item.className = 'card mb-2';
+
+                    const statusBadge = lottery.status === 'ENDED' ? 'bg-danger' :
+                        lottery.status === 'DRAWN' ? 'bg-warning' :
+                            lottery.status === 'ACTIVE' ? 'bg-success' : 'bg-secondary';
+
+                    item.innerHTML = `
+                        <div class="card-body p-2">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">${lottery.title}</h6>
+                                    <small class="text-muted">ID: ${lottery.id} | 참가자: ${lottery.participantCount || 0}명</small>
+                                </div>
+                                <span class="badge ${statusBadge}">${lottery.status}</span>
+                            </div>
+                            <div class="mt-1">
+                                <small>상품: ${lottery.prize}</small><br>
+                                <small>당첨자 수: ${lottery.winnerCount}명</small>
+                            </div>
+                            <div class="mt-2">
+                                <button class="btn btn-sm btn-outline-primary" onclick="viewLotteryDetails(${lottery.id})">상세보기</button>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(item);
+                });
+
+                log(`✅ 추첨 히스토리 로드: ${history.length}개`);
+            } catch (e) {
+                log(`❌ 추첨 히스토리 로드 실패: ${e.response ? e.response.data : e.message}`);
+            }
+        }
+
+        // View Lottery Details
+        async function viewLotteryDetails(lotteryId) {
+            document.getElementById('viewLotteryId').value = lotteryId;
+            document.getElementById('currentLotteryId').value = lotteryId;
+            document.getElementById('participateLotteryId').value = lotteryId;
+
+            await getLotteryStatus();
+            await viewLotteryWinners();
+        }
+
+        // Init
+        setInterval(fetchGameStatus, 5000); // 5초마다 상태 갱신
+        function renderRankings(rankings) {
+            const tbody = document.getElementById('rankingTableBody');
+            tbody.innerHTML = '';
+
+            rankings.forEach(rank => {
+                let actionButton = '';
+
+                // 1~3위에게만 버튼 표시
+                if (rank.rank <= 3) {
+                    const isCurrentUser = currentUser && currentUser.nickname === rank.nickname;
+
+                    if (isCurrentUser) {
+                        if (rank.isLive) {
+                            actionButton = `<button class="btn btn-sm btn-secondary" onclick="stopBroadcast()">방송종료</button>`;
+                        } else {
+                            actionButton = `<button class="btn btn-sm btn-danger" onclick="startBroadcast('${rank.nickname}')">방송하기</button>`;
+                        }
+                    } else if (rank.isLive) {
+                        actionButton = `<button class="btn btn-sm btn-primary" onclick="watchBroadcast('${rank.nickname}')">시청하기</button>`;
+                    }
+                }
+
+                const row = `
+                <tr>
+                    <td>${rank.rank}</td>
+                    <td>${rank.nickname}</td>
+                    <td>${rank.roi}%</td>
+                    <td>${rank.totalBalance.toLocaleString()}</td>
+                    <td>${actionButton}</td>
+                </tr>
+            `;
+                tbody.innerHTML += row;
+            });
+        }
+    </script>
+
+</body>
+
+</html>
