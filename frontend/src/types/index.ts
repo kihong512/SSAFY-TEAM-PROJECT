@@ -18,6 +18,7 @@ export interface User {
     portfolio: PortfolioItem[];
     transactions: Transaction[];
     bankruptcyCount: number;
+    isStreaming?: boolean;
 }
 
 export interface PortfolioItem {

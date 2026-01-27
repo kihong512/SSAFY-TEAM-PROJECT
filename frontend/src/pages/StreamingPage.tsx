@@ -21,7 +21,7 @@ export function StreamingPage() {
 
     // Broadcaster State
     const isBroadcaster = location.state?.isBroadcaster || false;
-    const [isBroadcasting, setIsBroadcasting] = useState(false);
+    const [isBroadcasting, setIsBroadcasting] = useState(user.isStreaming || false);
     const [showConfirm, setShowConfirm] = useState(false);
     const [streamLogId, setStreamLogId] = useState<number | null>(null);
 
