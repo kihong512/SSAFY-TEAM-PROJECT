@@ -116,6 +116,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
                     role: fetchedUser.role,
                     totalBalance: fetchedUser.totalBalance || prev.totalBalance,
                     balance: fetchedUser.totalBalance || prev.balance,
+                    roi: fetchedUser.roi,
+                    rank: fetchedUser.rank,
+                    isStreaming: fetchedUser.isStreaming,
                     token: token
                 }));
 
