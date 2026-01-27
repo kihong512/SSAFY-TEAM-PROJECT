@@ -52,7 +52,7 @@ public class GameScheduler {
         ));
     }
 
-    @javax.annotation.PostConstruct
+    @jakarta.annotation.PostConstruct
     public void init() {
         startGame(); // Auto-start on boot for development/demo
     }
