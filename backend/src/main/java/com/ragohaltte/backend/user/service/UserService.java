@@ -70,7 +70,9 @@ public class UserService {
     }
 
     public UserResponse getMyInfo(CustomUserDetails userDetails) {
-        User user = userDetails.getUser();
+        // Fetch fresh user data from DB to ensure real-time balance/rank updates
+        User user = userRepository.findById(userDetails.getUser().getId())
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
         return buildUserResponse(user, null);
     }
 
@@ -95,7 +97,7 @@ public class UserService {
 
     private UserResponse buildUserResponse(User user, String token) {
         BigDecimal roi = calculateROI(user.getTotalBalance());
-        long rank = userRepository.countByTotalBalanceGreaterThan(user.getTotalBalance()) + 1;
+        long rank = userRepository.countByTotalBalanceGreaterThanAndIsDeletedFalse(user.getTotalBalance()) + 1;
 
         return UserResponse.builder()
                 .id(user.getId())
@@ -107,6 +109,10 @@ public class UserService {
                 .isStreaming(user.getIsStreaming())
                 .token(token)
                 .build();
+        
+        log.info("🔍 UserResponse built for {}: ROI={}, Rank={}, Balance={}", 
+                user.getNickname(), response.getRoi(), response.getRank(), response.getTotalBalance());
+        return response;
     }
 
     private BigDecimal calculateROI(BigDecimal currentBalance) {

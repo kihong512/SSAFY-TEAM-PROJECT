@@ -43,7 +43,7 @@ export const updateProfile = async (data: UpdateProfileRequest): Promise<User> =
 // Map backend response to Frontend User type
 // Note: Backend might return fewer fields than our detailed specific User type (which has portfolio, etc).
 // We might need to fetch portfolio separately or simple default initialization.
-const mapUserResponse = (data: UserResponse): User => {
+const mapUserResponse = (data: UserResponse & { roi?: number; rank?: number; isStreaming?: boolean; }): User => {
     return {
         id: data.id,
         nickname: data.nickname,
@@ -52,16 +52,17 @@ const mapUserResponse = (data: UserResponse): User => {
         balance: data.totalBalance, // Map to frontend 'balance'
         token: data.token,
         // Defaults for frontend exclusive fields
-        rank: 0,
+        rank: data.rank || 0,
         class: 'BRONZE',
         level: 1,
         xp: 0,
         maxXp: 100,
         lotteryWinnings: 0,
         totalWinningsReceived: 0,
-        roi: 0,
+        roi: data.roi || 0,
         portfolio: [],
         transactions: [],
-        bankruptcyCount: 0
+        bankruptcyCount: 0,
+        isStreaming: data.isStreaming
     };
 };
