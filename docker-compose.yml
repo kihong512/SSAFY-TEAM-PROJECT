@@ -26,11 +26,9 @@ services:
       dockerfile: Dockerfile
     container_name: backend
     volumes:
-      # 호스트의 시크릿 파일을 컨테이너 내부의 /app/application-secret.yml로 매핑
-      - ./backend/application-secret.yml:/app/application-secret.yml
+      - ./application-secret.yml:/app/application-secret.yml
     environment:
       - SPRING_PROFILES_ACTIVE=prod
-      # 빌드된 JAR가 이 파일을 읽도록 설정 (기존 설정 유지)
       - SPRING_CONFIG_IMPORT=file:/app/application-secret.yml
     depends_on:
       - db

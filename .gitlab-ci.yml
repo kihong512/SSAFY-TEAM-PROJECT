@@ -17,7 +17,6 @@ deploy-job:
     - scp ./docker-compose.yml ubuntu@$EC2_HOST:/home/ubuntu/app/docker-compose.yml
     - scp -r ./nginx ubuntu@$EC2_HOST:/home/ubuntu/app/
     - scp -r ./monitoring ubuntu@$EC2_HOST:/home/ubuntu/app/
-    - scp ./application-secret.yml ubuntu@$EC2_HOST:/home/ubuntu/app/backend/application-secret.yml
 
     # 3. 서버에서 '풀 도커 빌드' 실행
     # --build 옵션이 멀티 스테이지 Dockerfile을 읽어 컴파일부터 실행까지 처리합니다.
