@@ -8,10 +8,10 @@ RUN gradle build -x test --parallel --continue > /dev/null 2>&1 || true
 
 # 전체 소스 코드 복사 후 실제 빌드 진행
 COPY . .
-RUN gradle clean bootJar
+RUN gradle clean bootJar -x test
 
 # --- Stage 2: Run (실행 전용 홀) ---
-FROM openjdk:17-slim
+FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 
 # 빌드 스테이지에서 생성된 jar 파일만 가져오기
