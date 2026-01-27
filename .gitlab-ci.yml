@@ -4,12 +4,22 @@ stages:
 
 build-job:
   stage: build
+  cache:
+    key:
+      files:
+        - frontend/package-lock.json
+    paths:
+      - frontend/node_modules/
   script:
     - cd backend
     - /home/ubuntu/.sdkman/candidates/gradle/current/bin/gradle clean build -x test
+    - cd ../frontend
+    - npm ci
+    - npx vite build
   artifacts:
     paths:
       - backend/build/libs/*.jar
+      - frontend/dist/
     expire_in: 1 hour
 
 deploy-job:
@@ -18,14 +28,28 @@ deploy-job:
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - ssh-keyscan $EC2_HOST >> ~/.ssh/known_hosts
+    - ssh ubuntu@$EC2_HOST "mkdir -p /home/ubuntu/app/backend /home/ubuntu/app/frontend/dist /home/ubuntu/app/nginx /home/ubuntu/app/monitoring/grafana-config"
   script:
-    # 1. 파일을 서버로 전송 (이 줄 바로 아래의 '-' 시작 위치를 확인하세요)
+    # 1. 파일을 서버로 전송
+    # 1-1. 백엔드 빌드 파일 및 Dockerfile
     - scp ./backend/build/libs/*.jar ubuntu@$EC2_HOST:/home/ubuntu/app/backend/app.jar
-    - scp ./docker-compose.yml ubuntu@$EC2_HOST:/home/ubuntu/app/
+    - scp ./backend/Dockerfile ubuntu@$EC2_HOST:/home/ubuntu/app/backend/Dockerfile
+    # 1-2. 프론트엔드 파일 및 Dockerfile
+    - scp -r ./frontend/dist/* ubuntu@$EC2_HOST:/home/ubuntu/app/frontend/dist/
+    - scp ./frontend/Dockerfile ubuntu@$EC2_HOST:/home/ubuntu/app/frontend/Dockerfile
+    - scp ./frontend/nginx.conf ubuntu@$EC2_HOST:/home/ubuntu/app/frontend/nginx.conf
+    # 1-3. docker-compose.yml
+    - scp ./docker-compose.yml ubuntu@$EC2_HOST:/home/ubuntu/app/docker-compose.yml
+    # 1-4. nginx
+    - scp ./nginx/default.conf ubuntu@$EC2_HOST:/home/ubuntu/app/nginx/default.conf
+    # 1-5. monitoring
+    - scp ./monitoring/prometheus.yml ubuntu@$EC2_HOST:/home/ubuntu/app/monitoring/prometheus.yml
+    - scp ./monitoring/grafana-config/grafana.ini ubuntu@$EC2_HOST:/home/ubuntu/app/monitoring/grafana-config/grafana.ini
 
     # 2. 서버에서 설정 파일 교체 및 Nginx 재시작
     - ssh ubuntu@$EC2_HOST "cd /home/ubuntu/app &&
-      sudo docker compose up -d --build"
+      sudo docker compose up -d --build
+      && sudo docker restart nginx"
 
   rules:
     # 오직 현재 작업 중인 브랜치 이름이 'master'일 때만 실행
