@@ -109,6 +109,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         if (token) {
             try {
                 const fetchedUser = await getMyInfo(token);
+                console.log("🔍 getMyInfo Response:", fetchedUser); // DEBUG: Check if ROI is present
                 setUser(prev => ({
                     ...prev,
                     id: fetchedUser.id,

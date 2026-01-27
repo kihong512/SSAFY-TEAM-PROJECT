@@ -12,5 +12,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
     boolean existsByGuestIdentifier(String guestIdentifier);
 
-    long countByTotalBalanceGreaterThan(java.math.BigDecimal totalBalance);
+    long countByTotalBalanceGreaterThanAndIsDeletedFalse(java.math.BigDecimal totalBalance);
 }
