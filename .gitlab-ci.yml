@@ -47,7 +47,8 @@ deploy-job:
 
     # 2. 서버에서 설정 파일 교체 및 Nginx 재시작
     - ssh ubuntu@$EC2_HOST "cd /home/ubuntu/app &&
-      sudo docker compose up -d --build"
+      sudo docker compose up -d --build
+      && sudo docker restart nginx"
 
   rules:
     # 오직 현재 작업 중인 브랜치 이름이 'master'일 때만 실행
