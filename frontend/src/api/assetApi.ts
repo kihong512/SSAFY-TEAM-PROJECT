@@ -26,17 +26,13 @@ export interface StockDetail {
         changeRate: number;
     };
     chartData: Array<{
-        date: string;
-        open: number;
-        high: number;
-        low: number;
-        close: number;
-        volume: number;
+        marketDate: string; // LocalDate from backend
+        price: number;      // BigDecimal from backend
     }>;
-    relatedNews: Array<{
-        id: number;
+    latestNews: Array<{
+        newsId: number;
         title: string;
-        content: string;
+        fluctuationRate: number;
         marketDate: string;
     }>;
 }
