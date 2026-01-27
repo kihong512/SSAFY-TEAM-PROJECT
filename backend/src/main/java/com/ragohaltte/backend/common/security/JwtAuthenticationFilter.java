@@ -28,9 +28,10 @@ public class JwtAuthenticationFilter extends GenericFilterBean {
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
         } catch (Exception e) {
-            // 토큰은 유효하지만 DB에 유저가 없는 경우 (서버 재시작으로 H2 데이터 날아감 등)
-            // 인증 컨텍스트를 설정하지 않고 진행 -> 401 Unauthorized 처리됨
-            request.setAttribute("exception", e);
+            // 토큰이 만료되었거나 유효하지 않은 경우, 에러를 로그에 남기고 다음 필터로 진행
+            // 이를 통해 permitAll()로 설정된 엔드포인트(예: 게스트 로그인)에 접근 가능하게 함
+            logger.error("유효하지 않은 토큰입니다. (익명 사용자로 처리됨): " + e.getMessage());
+            SecurityContextHolder.clearContext();
         }
         chain.doFilter(request, response);
     }
