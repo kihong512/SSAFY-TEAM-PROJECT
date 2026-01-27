@@ -228,12 +228,20 @@ export function AdminDashboard() {
         try {
             if (currentNotice.id) {
                 // Update
-                await axiosClient.put(`/notices/${currentNotice.id}`, { ...currentNotice, content: currentNotice.title });
+                await axiosClient.put(`/notices/${currentNotice.id}`, {
+                    title: currentNotice.title,
+                    content: currentNotice.content,
+                    isActive: currentNotice.isActive
+                });
                 toast.success("공지사항 수정 완료");
                 addLog(`📢 공지 수정됨: ${currentNotice.title}`);
             } else {
                 // Create
-                await axiosClient.post(`/notices`, { ...currentNotice, content: currentNotice.title });
+                await axiosClient.post(`/notices`, {
+                    title: currentNotice.title,
+                    content: currentNotice.content,
+                    isActive: true
+                });
                 toast.success("공지사항 등록 완료");
                 addLog(`📢 새 공지 등록됨: ${currentNotice.title}`);
             }
