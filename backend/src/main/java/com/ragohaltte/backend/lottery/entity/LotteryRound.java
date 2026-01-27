@@ -126,4 +126,11 @@ public class LotteryRound extends BaseTimeEntity {
         this.currentSequence = actualCount;
         this.prizeAmount = this.totalPool.multiply(PRIZE_RATE); // 상금 재계산
     }
+
+    /**
+     * 총 Pool 금액 설정 (Self-Correction 용)
+     */
+    public void setTotalPool(BigDecimal totalPool) {
+        this.totalPool = totalPool;
+    }
 }

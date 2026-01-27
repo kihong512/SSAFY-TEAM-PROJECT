@@ -36,7 +36,7 @@ public class LotteryServiceImpl implements LotteryService {
 
         // 복권 시스템 상수
         private static final int DEFAULT_TARGET_SEQUENCE = 100; // 라운드당 목표 티켓 수
-        private static final BigDecimal DEFAULT_UNIT_PRICE = BigDecimal.valueOf(1_000_000); // 티켓 가격 (100만원)
+        private static final BigDecimal DEFAULT_UNIT_PRICE = BigDecimal.valueOf(1_000); // 티켓 가격 (1,000원) - 테스트용 인하
         private static final BigDecimal PRIZE_RATE = BigDecimal.valueOf(0.5); // 상금 비율 (50%)
 
         private final LotteryTicketRepository lotteryTicketRepository;
@@ -54,64 +54,99 @@ public class LotteryServiceImpl implements LotteryService {
                 User user = userRepository.findById(userId)
                                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
 
-                // 2. 현재 활성 라운드 조회 (없으면 생성) - 비관적 락 사용
-                log.info("🔍 [DEBUG] 구매 시작: 사용자 ID={}", userId);
-                LotteryRound currentRound = getOrCreateActiveRoundWithLock();
-                log.info("🔍 [DEBUG] 현재 라운드 조회 완료: {}회차", currentRound.getRoundNumber());
-
-                // 3. 유효성 검사
-                validatePurchase(user, currentRound, request.getTicketCount());
-
-                // 4. 총 구매 비용 계산
-                BigDecimal totalCost = currentRound.getUnitPrice()
-                                .multiply(BigDecimal.valueOf(request.getTicketCount()));
-
-                // 5. 사용자 잔액 차감
-                user.withdraw(totalCost);
-
-                // 6. 티켓 생성
-                List<LotteryTicket> purchasedTickets = new ArrayList<>();
-                for (int i = 0; i < request.getTicketCount(); i++) {
-                        LotteryTicket ticket = createTicket(user, currentRound);
-                        purchasedTickets.add(ticket);
-                        lotteryTicketRepository.save(ticket);
-
-                        // 라운드 상태 업데이트
-                        currentRound.getTickets().add(ticket); // [중요] 양방향 관계 유지 (OrphanRemoval 방지)
-                        currentRound.increaseSequence();
-                        currentRound.addToPool(currentRound.getUnitPrice());
+                int requestedCount = request.getTicketCount();
+                if (requestedCount <= 0) {
+                        throw new IllegalArgumentException("구매 수량은 1장 이상이어야 합니다.");
                 }
 
-                // 변경된 라운드 정보 명시적 저장 및 반영 (판매량 업데이트)
-                lotteryRoundRepository.saveAndFlush(currentRound);
-                log.info("✅ 라운드 정보 업데이트 및 FLUSH 완료: {}회차, 판매량={}", currentRound.getRoundNumber(),
-                                currentRound.getCurrentSequence());
+                // 전체 필요 금액 검증 (가격 변동이 없으므로 단순 계산)
+                // 주의: 라운드가 변경되어도 현재 로직상 가격은 상수로 고정(1000원)이므로 미리 체크 가능
+                BigDecimal estimatedTotalCost = DEFAULT_UNIT_PRICE.multiply(BigDecimal.valueOf(requestedCount));
+                if (user.getTotalBalance().compareTo(estimatedTotalCost) < 0) {
+                        throw new IllegalArgumentException("INSUFFICIENT_BALANCE");
+                }
 
-                // 7. 구매 로그 저장
-                savePurchaseLog(user, currentRound, request.getTicketCount(), totalCost);
+                List<LotteryTicket> allPurchasedTickets = new ArrayList<>();
+                int remainingToBuy = requestedCount;
+                BigDecimal actualTotalCost = BigDecimal.ZERO;
+                LotteryRound lastRound = null;
+                boolean drawingTriggeredAny = false;
+                LotteryBuyResponse.DrawingResult lastDrawingResult = null;
 
-                // 8. WebSocket 브로드캐스트 - 티켓 구매 알림
-                broadcastTicketUpdate(currentRound);
+                // 순차 구매 루프 (잔여 수량이 없을 때까지 반복)
+                while (remainingToBuy > 0) {
+                        // A. 현재 활성 라운드 조회 (없으면 생성)
+                        LotteryRound currentRound = getOrCreateActiveRoundWithLock();
+                        lastRound = currentRound;
 
-                // 9. 100장 달성 시 추첨
-                boolean drawingTriggered = false;
-                LotteryBuyResponse.DrawingResult drawingResult = null;
+                        // B. 해당 라운드에서 구매 가능한 수량 계산
+                        int availableInRound = currentRound.getTargetSequence() - currentRound.getCurrentSequence();
+                        int buyInThisRound = Math.min(remainingToBuy, availableInRound);
 
-                if (currentRound.getCurrentSequence() >= currentRound.getTargetSequence()) {
-                        drawingResult = performDrawing(currentRound, userId);
-                        drawingTriggered = true;
+                        // [안전장치] 만약 라운드가 꽉 찼는데 추첨이 안된 상태라면 (available=0), 강제로 추첨 시도 혹은 예외 처리
+                        // getOrCreateActiveRoundWithLock이 이미 winnerTicketId==null인 것을 가져오므로,
+                        // 꽉 찼으면(current == target) finish 처리되지 않은 좀비 라운드일 수 있음.
+                        if (buyInThisRound <= 0) {
+                                // 이미 꽉 찬 라운드를 가져왔다면, 추첨을 수행하고 다음 루프로 넘겨야 함
+                                log.warn("⚠️ 꽉 찬 라운드({})가 발견되었습니다. 강제 추첨을 시도합니다.", currentRound.getRoundNumber());
+                                performDrawingAndSave(currentRound, userId); // 추첨 수행
+                                continue; // 다음 루프에서 새 라운드를 가져오도록 함
+                        }
+
+                        // C. 비용 계산 및 차감
+                        BigDecimal batchCost = currentRound.getUnitPrice().multiply(BigDecimal.valueOf(buyInThisRound));
+                        user.withdraw(batchCost);
+                        actualTotalCost = actualTotalCost.add(batchCost);
+
+                        // D. 티켓 생성 및 저장
+                        for (int i = 0; i < buyInThisRound; i++) {
+                                LotteryTicket ticket = createTicket(user, currentRound);
+                                allPurchasedTickets.add(ticket);
+                                lotteryTicketRepository.save(ticket);
+
+                                // 라운드 엔티티 업데이트
+                                currentRound.getTickets().add(ticket);
+                                currentRound.increaseSequence();
+                                currentRound.addToPool(currentRound.getUnitPrice());
+                        }
+
+                        // E. 라운드 상태 저장 (중간 저장)
+                        lotteryRoundRepository.saveAndFlush(currentRound);
+
+                        // F. 로그 및 알림
+                        savePurchaseLog(user, currentRound, buyInThisRound, batchCost);
+                        broadcastTicketUpdate(currentRound);
+
+                        // G. 추첨 조건 달성 확인
+                        if (currentRound.getCurrentSequence() >= currentRound.getTargetSequence()) {
+                                lastDrawingResult = performDrawingAndSave(currentRound, userId);
+                                drawingTriggeredAny = true;
+                                // 추첨 후에는 saveAndFlush가 performDrawingAndSave 내부에서 수행됨
+                        }
+
+                        // H. 남은 수량 갱신
+                        remainingToBuy -= buyInThisRound;
                 }
 
                 // 10. 응답 생성
                 return LotteryBuyResponse.builder()
-                                .purchasedTickets(convertToDto(purchasedTickets))
-                                .ticketCount(request.getTicketCount())
-                                .totalCost(totalCost)
+                                .purchasedTickets(convertToDto(allPurchasedTickets))
+                                .ticketCount(requestedCount)
+                                .totalCost(actualTotalCost)
                                 .balance(user.getTotalBalance())
-                                .currentRound(buildCurrentRoundDto(currentRound))
-                                .drawingTriggered(drawingTriggered)
-                                .drawingResult(drawingResult)
+                                .currentRound(buildCurrentRoundDto(lastRound)) // 마지막으로 참여한 라운드 정보
+                                .drawingTriggered(drawingTriggeredAny)
+                                .drawingResult(lastDrawingResult)
                                 .build();
+        }
+
+        /**
+         * 추첨 수행 및 라운드 상태 즉시 저장 (Helper)
+         */
+        private LotteryBuyResponse.DrawingResult performDrawingAndSave(LotteryRound round, Long currentUserId) {
+                LotteryBuyResponse.DrawingResult result = performDrawing(round, currentUserId);
+                lotteryRoundRepository.saveAndFlush(round); // [CRITICAL] 추첨 상태 즉시 반영
+                return result;
         }
 
         @Override
@@ -295,24 +330,6 @@ public class LotteryServiceImpl implements LotteryService {
                 return lotteryRoundRepository.save(newRound);
         }
 
-        private void validatePurchase(User user, LotteryRound round, Integer ticketCount) {
-                // 잔액 확인
-                BigDecimal totalCost = round.getUnitPrice().multiply(BigDecimal.valueOf(ticketCount));
-                log.info("💰 구매 검증: 사용자={}, 잔액={}, 필요금액={}, 티켓수={}",
-                                user.getNickname(), user.getTotalBalance(), totalCost, ticketCount);
-
-                if (user.getTotalBalance().compareTo(totalCost) < 0) {
-                        log.error("❌ 잔액 부족: 사용자 잔액={}, 필요 금액={}", user.getTotalBalance(), totalCost);
-                        throw new IllegalArgumentException("INSUFFICIENT_BALANCE");
-                }
-
-                // 남은 티켓 수 확인
-                int remainingTickets = round.getTargetSequence() - round.getCurrentSequence();
-                if (ticketCount > remainingTickets) {
-                        throw new IllegalArgumentException("EXCEEDS_ROUND_LIMIT");
-                }
-        }
-
         private LotteryTicket createTicket(User user, LotteryRound round) {
                 return LotteryTicket.builder()
                                 .user(user)
@@ -350,10 +367,13 @@ public class LotteryServiceImpl implements LotteryService {
                 winningTicket.setWinner();
                 User winner = winningTicket.getUser();
 
-                // 4. 상금 계산 (50%)
-                BigDecimal prizeAmount = round.getTotalPool()
-                                .multiply(PRIZE_RATE);
-                BigDecimal burnAmount = round.getTotalPool().subtract(prizeAmount);
+                // 4. 상금 계산 (실제 판매된 티켓 금액의 합산 기준)
+                BigDecimal actualTotalPool = lotteryTicketRepository.sumPurchasePriceByRound(round);
+                BigDecimal prizeAmount = actualTotalPool.multiply(PRIZE_RATE);
+                BigDecimal burnAmount = actualTotalPool.subtract(prizeAmount);
+
+                // 라운드 정보에 실제 합산 금액 반영 (Self-Correction)
+                round.setTotalPool(actualTotalPool); // Setter 필요 (Entity에 추가해야 함) 또는 Reflection/Builder
 
                 // 5. 상금 지급
                 winner.deposit(prizeAmount);
