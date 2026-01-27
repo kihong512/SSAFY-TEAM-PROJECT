@@ -3,13 +3,13 @@ package com.ragohaltte.backend.notice.entity;
 import com.ragohaltte.backend.common.entity.BaseTimeEntity;
 import com.ragohaltte.backend.user.entity.User;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
+@Builder
 @Table(name = "notices")
 public class Notice extends BaseTimeEntity {
 
@@ -26,5 +26,21 @@ public class Notice extends BaseTimeEntity {
     @Column(columnDefinition = "TEXT", nullable = false)
     private String content;
 
-    private Boolean isActive;
+    @Builder.Default
+    private Boolean isActive = true;
+    
+    // 비즈니스 메서드
+    public void update(String title, String content) {
+        this.title = title;
+        this.content = content;
+    }
+    
+    public void deactivate() {
+        this.isActive = false;
+    }
+    
+    public void activate() {
+        this.isActive = true;
+    }
 }
+
