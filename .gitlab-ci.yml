@@ -37,6 +37,7 @@ deploy-job:
     # 1-2. 프론트엔드 파일 및 Dockerfile
     - scp -r ./frontend/dist/* ubuntu@$EC2_HOST:/home/ubuntu/app/frontend/dist/
     - scp ./frontend/Dockerfile ubuntu@$EC2_HOST:/home/ubuntu/app/frontend/Dockerfile
+    - scp ./frontend/nginx.conf ubuntu@$EC2_HOST:/home/ubuntu/app/frontend/nginx.conf
     # 1-3. docker-compose.yml
     - scp ./docker-compose.yml ubuntu@$EC2_HOST:/home/ubuntu/app/docker-compose.yml
     # 1-4. nginx
