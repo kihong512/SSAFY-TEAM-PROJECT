@@ -10,7 +10,11 @@ interface UserResponse {
 }
 
 export const guestLogin = async (): Promise<User> => {
-    const response = await axiosClient.post<UserResponse>('/users/guest');
+    const response = await axiosClient.post<UserResponse>('/users/guest', {}, {
+        headers: {
+            Authorization: ''
+        }
+    });
     return mapUserResponse(response.data);
 };
 
