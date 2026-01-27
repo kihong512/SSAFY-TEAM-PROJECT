@@ -55,7 +55,10 @@ public class NoticeService {
      */
     @Transactional
     public NoticeResponse createNotice(NoticeRequest request, Long authorId) {
-        User author = userRepository.findById(authorId).orElse(null);
+        User author = null;
+        if (authorId != null) {
+            author = userRepository.findById(authorId).orElse(null);
+        }
         
         Notice notice = Notice.builder()
                 .title(request.getTitle())
