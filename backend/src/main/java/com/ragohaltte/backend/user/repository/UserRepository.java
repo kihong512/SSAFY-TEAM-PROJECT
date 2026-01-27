@@ -13,3 +13,4 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByGuestIdentifier(String guestIdentifier);
 
     long countByTotalBalanceGreaterThan(java.math.BigDecimal totalBalance);
+}
