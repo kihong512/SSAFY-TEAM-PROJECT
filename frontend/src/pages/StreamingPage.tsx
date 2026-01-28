@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import AgoraRTC, { type IAgoraRTCClient } from "agora-rtc-sdk-ng";
 import { NewsFeed } from "../components/NewsFeed";
 import { RetroCard } from "../components/ui/RetroCard";
@@ -12,7 +12,7 @@ import { broadcastApi } from "../api/broadcastApi";
 export function StreamingPage() {
     const { userId } = useParams<{ userId: string }>();
     const navigate = useNavigate();
-    const location = useLocation();
+
     const decodedUserId = userId ? decodeURIComponent(userId) : "User";
     const { stocks, isMarketOpen } = useMarket();
     const { user } = useUser();
@@ -22,8 +22,7 @@ export function StreamingPage() {
         startBroadcast: startGlobalBroadcast,
         stopBroadcast: stopGlobalBroadcast,
         isBroadcasting: isGlobalBroadcasting,
-        localVideoTrack,
-        streamLogId: globalStreamLogId
+        localVideoTrack
     } = useBroadcast();
 
     // Numeric ID for API calls

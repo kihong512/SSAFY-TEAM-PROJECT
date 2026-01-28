@@ -95,7 +95,7 @@ public class GameScheduler {
         return status;
     }
 
-    @Scheduled(fixedRate = 60000) // Changed to 60 seconds to reduce load
+    @Scheduled(fixedRate = 26000) // Changed to 26 seconds per user request
     public void proceedGameTime() {
         if (!isRunning.get()) {
             return;
