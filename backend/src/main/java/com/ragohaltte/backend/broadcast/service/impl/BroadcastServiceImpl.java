@@ -11,6 +11,7 @@ import com.ragohaltte.backend.broadcast.entity.BroadcastState;
 import com.ragohaltte.backend.broadcast.entity.StreamLog;
 import com.ragohaltte.backend.broadcast.repository.StreamLogRepository;
 import com.ragohaltte.backend.broadcast.service.BroadcastService;
+import com.ragohaltte.backend.lottery.service.LotteryService;
 import com.ragohaltte.backend.user.entity.User;
 import com.ragohaltte.backend.user.repository.UserRepository;
 import io.agora.media.RtcTokenBuilder;
@@ -35,6 +36,7 @@ public class BroadcastServiceImpl implements BroadcastService {
     private final UserRepository userRepository;
     private final RedisTemplate<String, BroadcastState> redisTemplate;
     private final org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
+    private final LotteryService lotteryService;
 
     @Value("${agora.app-id}")
     private String appId;
@@ -91,9 +93,8 @@ public class BroadcastServiceImpl implements BroadcastService {
             userRepository.save(user);
         }
 
-        // 5. 채널 정보 생성
-
-        String channelName = generateChannelName(nickname);
+        // 5. 채널 정보 생성 (Agora 정책: 한글 불가 -> UserId 사용)
+        String channelName = generateChannelName(String.valueOf(user.getId()));
         int uid = generateUid();
 
         AgoraTokenRequest tokenRequest = new AgoraTokenRequest(channelName, uid, true);
@@ -157,7 +158,13 @@ public class BroadcastServiceImpl implements BroadcastService {
         StreamLog streamLog = streamLogRepository.findById(request.getStreamLogId())
                 .orElseThrow(() -> new IllegalArgumentException("방송 로그를 찾을 수 없습니다."));
 
-        // 2. User 조회
+        // 2. 중복 처리 방지 (이미 종료된 방송)
+        if (streamLog.getEndTime() != null) {
+            log.warn("⚠️ 이미 종료된 방송입니다. streamLogId={}", request.getStreamLogId());
+            return;
+        }
+
+        // 3. User 조회
         User user = streamLog.getUser();
         if (user == null) {
             throw new IllegalStateException("방송과 연결된 사용자를 찾을 수 없습니다.");
@@ -166,27 +173,30 @@ public class BroadcastServiceImpl implements BroadcastService {
         LocalDateTime endTime = LocalDateTime.now();
         long durationSeconds = Duration.between(streamLog.getStartTime(), endTime).getSeconds();
 
-        // 3. StreamLog 업데이트
+        // 4. 보상 지급
+        BigDecimal reward = calculateAndGiveReward(user, durationSeconds);
+
+        // 5. StreamLog 업데이트
         streamLog.updateEndInfo(
                 endTime,
                 durationSeconds,
                 request.getTotalViewers(),
                 request.getPeakViewers(),
-                request.getTotalBoostEarned());
+                reward);
 
         streamLogRepository.save(streamLog);
 
-        // 4. User 방송 종료 처리
+        // 6. User 방송 종료 처리
         user.endStream(durationSeconds);
         userRepository.save(user);
 
-        // 5. BroadcastState 제거
+        // 7. BroadcastState 제거
         String nickname = user.getNickname();
         String redisKey = REDIS_KEY_PREFIX + nickname;
         redisTemplate.delete(redisKey);
         stringRedisTemplate.delete(VIEWERS_KEY_PREFIX + nickname);
 
-        log.info("✅ 방송 종료: {} (userId: {}, 방송시간: {}초)", nickname, user.getId(), durationSeconds);
+        log.info("✅ 방송 종료: {} (userId: {}, 방송시간: {}초, 보상: {}장)", nickname, user.getId(), durationSeconds, reward);
     }
 
     @Override
@@ -376,6 +386,13 @@ public class BroadcastServiceImpl implements BroadcastService {
             return;
         }
 
+        // 랭킹 권한 체크
+        User user = userRepository.findByNickname(nickname).orElse(null);
+        if (user != null && !Boolean.TRUE.equals(user.getCanStream())) {
+            log.warn("⛔ 방송 권한 상실 (랭킹 하락 등): {}", nickname);
+            throw new IllegalStateException("BROADCAST_PERMISSION_REVOKED");
+        }
+
         // lastHeartbeatTime 갱신
         state = state.toBuilder()
                 .lastHeartbeatTime(System.currentTimeMillis())
@@ -426,26 +443,29 @@ public class BroadcastServiceImpl implements BroadcastService {
                     StreamLog streamLog = streamLogRepository.findById(state.getStreamLogId())
                             .orElse(null);
 
-                    if (streamLog != null) {
+                    if (streamLog != null && streamLog.getEndTime() == null) {
                         LocalDateTime endTime = LocalDateTime.now();
                         long durationSeconds = Duration.between(streamLog.getStartTime(), endTime).getSeconds();
 
-                        // StreamLog 업데이트
+                        // User 방송 종료 및 보상 처리
+                        User user = streamLog.getUser();
+                        BigDecimal reward = calculateAndGiveReward(user, durationSeconds);
+
+                        // StreamLog 업데이트 (보상 기록)
                         streamLog.updateEndInfo(
                                 endTime,
                                 durationSeconds,
                                 state.getViewerCount(),
                                 state.getPeakViewers(),
-                                BigDecimal.ZERO);
+                                reward);
 
                         streamLogRepository.save(streamLog);
 
-                        // User 방송 종료 처리
-                        User user = streamLog.getUser();
                         if (user != null) {
                             user.endStream(durationSeconds);
                             userRepository.save(user);
-                            log.info("✅ User 방송 시간 업데이트: {} ({}초 추가)", user.getNickname(), durationSeconds);
+                            log.info("✅ User 방송 시간 및 보상 업데이트: {} ({}초, {}장)", user.getNickname(), durationSeconds,
+                                    reward);
                         }
                     }
 
@@ -462,6 +482,29 @@ public class BroadcastServiceImpl implements BroadcastService {
     }
 
     // ========== Private Helper Methods ==========
+
+    /**
+     * 방송 보상 계산 및 지급
+     * - 1초당 1.6원 (약 1분당 100원)
+     */
+    /**
+     * 방송 보상 계산 및 지급
+     * - 60초마다 복권 1장 구매 (무료 지급)
+     * - 0초~59초: 0장
+     */
+    private BigDecimal calculateAndGiveReward(User user, long durationSeconds) {
+        if (user == null || durationSeconds < 60)
+            return BigDecimal.ZERO;
+
+        int ticketCount = (int) (durationSeconds / 60);
+
+        if (ticketCount > 0) {
+            lotteryService.issueRewardTickets(user.getId(), ticketCount);
+        }
+
+        // Return number of tickets as BigDecimal for logging
+        return BigDecimal.valueOf(ticketCount);
+    }
 
     private String generateChannelName(String nickname) {
         return nickname + "-" + System.currentTimeMillis();

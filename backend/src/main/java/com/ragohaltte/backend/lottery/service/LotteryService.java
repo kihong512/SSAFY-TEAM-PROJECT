@@ -91,4 +91,14 @@ public interface LotteryService {
      * @return 내 참가 내역
      */
     LotteryMyParticipationsResponse getMyParticipations(Long userId);
+
+    /**
+     * 방송 보상용 무료 티켓 발급
+     * - 잔액 차감 없이 티켓 발급
+     * - 상금 풀에는 시스템 자금으로 금액 추가
+     *
+     * @param userId 사용자 ID
+     * @param count  발급할 티켓 수
+     */
+    void issueRewardTickets(Long userId, int count);
 }
