@@ -48,7 +48,7 @@ public class RankingService {
             // 2. Fetch All Holdings & Group by UserId
             List<Holding> allHoldings = holdingRepository.findAll();
             java.util.Map<Long, List<Holding>> holdingsMap = allHoldings.stream()
-                .collect(Collectors.groupingBy(h -> h.getUser().getId()));
+                    .collect(Collectors.groupingBy(h -> h.getUser().getId()));
             log.info("Fetched {} holdings", allHoldings.size());
 
             // 3. Fetch All Prices for Current Date & Map by AssetId
@@ -60,11 +60,10 @@ public class RankingService {
 
             List<PriceHistory> distinctPrices = priceHistoryRepository.findAllByMarketDate(effectiveDate);
             java.util.Map<Long, BigDecimal> priceMap = distinctPrices.stream()
-                .collect(Collectors.toMap(
-                    p -> p.getAsset().getId(),
-                    PriceHistory::getPrice,
-                    (existing, replacement) -> existing
-                ));
+                    .collect(Collectors.toMap(
+                            p -> p.getAsset().getId(),
+                            PriceHistory::getPrice,
+                            (existing, replacement) -> existing));
             log.info("Fetched {} prices for date {}", distinctPrices.size(), effectiveDate);
 
             // ROI 계산 및 정렬
@@ -73,27 +72,28 @@ public class RankingService {
 
             // 1. Calculate Assets & ROI for all users FIRST (O(N))
             List<RankingResponse> unsortedRankings = users.stream()
-                .filter(user -> !Boolean.TRUE.equals(user.getIsDeleted()))
-                .filter(user -> {
-                    if (user.getRole() == UserRole.ADMIN) {
-                        log.info(">>>> Filtered out ADMIN user from ranking: {}", user.getNickname());
-                        return false;
-                    }
-                    return true;
-                })
-                .map(user -> {
-                    BigDecimal totalAssets = calculateTotalAssetsRefined(user, holdingsMap, priceMap, verificationDate);
-                    BigDecimal roi = calculateROI(totalAssets);
-                    
-                    return RankingResponse.builder()
-                        .nickname(user.getNickname())
-                        .roi(roi)
-                        .totalBalance(totalAssets)
-                        .isLive(user.getIsStreaming() != null && user.getIsStreaming())
-                        .build();
-                })
-                .collect(Collectors.toList());
-                
+                    .filter(user -> !Boolean.TRUE.equals(user.getIsDeleted()))
+                    .filter(user -> {
+                        if (user.getRole() == UserRole.ADMIN) {
+                            log.info(">>>> Filtered out ADMIN user from ranking: {}", user.getNickname());
+                            return false;
+                        }
+                        return true;
+                    })
+                    .map(user -> {
+                        BigDecimal totalAssets = calculateTotalAssetsRefined(user, holdingsMap, priceMap,
+                                verificationDate);
+                        BigDecimal roi = calculateROI(totalAssets);
+
+                        return RankingResponse.builder()
+                                .nickname(user.getNickname())
+                                .roi(roi)
+                                .totalBalance(totalAssets)
+                                .isLive(user.getIsStreaming() != null && user.getIsStreaming())
+                                .build();
+                    })
+                    .collect(Collectors.toList());
+
             // 2. Sort in Memory (O(N log N))
             unsortedRankings.sort((r1, r2) -> r2.getRoi().compareTo(r1.getRoi()));
 
@@ -121,20 +121,86 @@ public class RankingService {
 
         BigDecimal profit = currentBalance.subtract(INITIAL_BALANCE);
         BigDecimal roi = profit.divide(INITIAL_BALANCE, 4, RoundingMode.HALF_UP)
-            .multiply(new BigDecimal("100"));
+                .multiply(new BigDecimal("100"));
 
         return roi.setScale(1, RoundingMode.HALF_UP);
     }
 
     /**
+     * 전체 유저의 방송 권한 업데이트 (Scheduled)
+     * - ROI 상위 3명: canStream = true
+     * - 그 외: canStream = false
+     */
+    /**
+     * 전체 유저의 방송 권한 업데이트 (Scheduled)
+     * - ROI 상위 3명: canStream = true
+     * - 그 외: canStream = false
+     */
+    @Transactional
+    public void updateUserStreamingPermissions() {
+        log.info("Starting streaming permission update...");
+        try {
+            // 1. Data Preparation (Same as getAllRankings)
+            List<User> users = userRepository.findAll();
+            LocalDate currentGameDate = getCurrentGameDate();
+
+            List<Holding> allHoldings = holdingRepository.findAll();
+            java.util.Map<Long, List<Holding>> holdingsMap = allHoldings.stream()
+                    .collect(Collectors.groupingBy(h -> h.getUser().getId()));
+
+            LocalDate foundDate = priceHistoryRepository.findLatestMarketDateBefore(currentGameDate);
+            if (foundDate == null)
+                foundDate = currentGameDate;
+            final LocalDate effectiveDate = foundDate;
+
+            List<PriceHistory> distinctPrices = priceHistoryRepository.findAllByMarketDate(effectiveDate);
+            java.util.Map<Long, BigDecimal> priceMap = distinctPrices.stream()
+                    .collect(Collectors.toMap(
+                            p -> p.getAsset().getId(),
+                            PriceHistory::getPrice,
+                            (p1, p2) -> p1 // Duplicate handler
+                    ));
+
+            // 2. Sort by Total Asset ROI
+            List<User> sortedUsers = users.stream()
+                    .filter(user -> !Boolean.TRUE.equals(user.getIsDeleted()))
+                    .sorted((u1, u2) -> {
+                        BigDecimal assets1 = calculateTotalAssetsRefined(u1, holdingsMap, priceMap, effectiveDate);
+                        BigDecimal assets2 = calculateTotalAssetsRefined(u2, holdingsMap, priceMap, effectiveDate);
+
+                        BigDecimal roi1 = calculateROI(assets1);
+                        BigDecimal roi2 = calculateROI(assets2);
+
+                        return roi2.compareTo(roi1); // Descending
+                    })
+                    .collect(Collectors.toList());
+
+            // 3. Grant Permissions (Top 3 Only)
+            for (int i = 0; i < sortedUsers.size(); i++) {
+                User user = sortedUsers.get(i);
+                boolean canStream = (i < 3); // 0, 1, 2위만 true
+
+                // Only update if changed (optimization)
+                if (user.getCanStream() == null || user.getCanStream() != canStream) {
+                    user.updateCanStream(canStream);
+                }
+            }
+            log.info("Updated streaming permissions for {} users.", sortedUsers.size());
+
+        } catch (Exception e) {
+            log.error("Failed to update streaming permissions", e);
+        }
+    }
+
+    /**
      * Optimized Total Asset Calculation
      */
-    private BigDecimal calculateTotalAssetsRefined(User user, 
-                                                   java.util.Map<Long, List<Holding>> holdingsMap,
-                                                   java.util.Map<Long, BigDecimal> priceMap,
-                                                   LocalDate currentDate) {
+    private BigDecimal calculateTotalAssetsRefined(User user,
+            java.util.Map<Long, List<Holding>> holdingsMap,
+            java.util.Map<Long, BigDecimal> priceMap,
+            LocalDate currentDate) {
         BigDecimal cash = user.getTotalBalance();
-        
+
         List<Holding> userHoldings = holdingsMap.get(user.getId());
         BigDecimal stockValue = BigDecimal.ZERO;
 
@@ -142,17 +208,18 @@ public class RankingService {
             for (Holding holding : userHoldings) {
                 if (holding.getQuantity().compareTo(BigDecimal.ZERO) > 0) {
                     BigDecimal price = priceMap.get(holding.getAsset().getId());
-                    
-                    // Fallback if price is missing in bulk fetch (rare, e.g., halted stock or data gap)
+
+                    // Fallback if price is missing in bulk fetch (rare, e.g., halted stock or data
+                    // gap)
                     if (price == null) {
                         price = getCurrentPrice(holding.getAsset(), currentDate);
                     }
-                    
+
                     stockValue = stockValue.add(price.multiply(holding.getQuantity()));
                 }
             }
         }
-        
+
         return cash.add(stockValue);
     }
 
@@ -161,12 +228,13 @@ public class RankingService {
      */
     private BigDecimal getCurrentPrice(Asset asset, LocalDate date) {
         return priceHistoryRepository.findByAssetAndMarketDate(asset, date)
-            .map(PriceHistory::getPrice)
-            .orElseGet(() -> {
-                List<PriceHistory> latest = priceHistoryRepository
-                    .findLatestByAssetBeforeDate(asset, date, org.springframework.data.domain.PageRequest.of(0, 1));
-                return latest.isEmpty() ? BigDecimal.ZERO : latest.get(0).getPrice();
-            });
+                .map(PriceHistory::getPrice)
+                .orElseGet(() -> {
+                    List<PriceHistory> latest = priceHistoryRepository
+                            .findLatestByAssetBeforeDate(asset, date,
+                                    org.springframework.data.domain.PageRequest.of(0, 1));
+                    return latest.isEmpty() ? BigDecimal.ZERO : latest.get(0).getPrice();
+                });
     }
 
     /**

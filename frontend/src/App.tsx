@@ -15,6 +15,7 @@ import "./styles/fonts.css";
 
 import { MarketProvider } from "./context/MarketContext";
 import { UserProvider, useUser } from "./context/UserContext";
+import { BroadcastProvider } from "./context/BroadcastContext";
 
 // Wrapper to provide user context to components that still use props (or refactor them)
 function AppRoutes() {
@@ -86,7 +87,9 @@ export default function App() {
   return (
     <MarketProvider>
       <UserProvider>
-        <AppRoutes />
+        <BroadcastProvider>
+          <AppRoutes />
+        </BroadcastProvider>
       </UserProvider>
     </MarketProvider>
   );

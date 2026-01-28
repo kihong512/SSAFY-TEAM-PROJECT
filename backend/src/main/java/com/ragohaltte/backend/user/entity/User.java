@@ -17,7 +17,8 @@ import java.time.LocalDateTime;
 @Table(name = "users")
 public class User extends BaseTimeEntity {
 
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(nullable = false, unique = true, length = 50)
@@ -33,10 +34,10 @@ public class User extends BaseTimeEntity {
 
     @Column(length = 50)
     private String guestIdentifier;
-    
+
     @Column(unique = true, length = 100)
     private String email;
-    
+
     private Boolean emailVerified;
 
     @Column(precision = 20, scale = 2, nullable = false)
@@ -47,7 +48,7 @@ public class User extends BaseTimeEntity {
 
     private Integer currentRank;
     private Boolean canStream;
-    
+
     // Streaming stats
     private Long totalStreamTimeSeconds;
     private Boolean isStreaming;
@@ -77,7 +78,8 @@ public class User extends BaseTimeEntity {
     }
 
     public void withdraw(BigDecimal amount) {
-        if (this.totalBalance.compareTo(amount) < 0) throw new IllegalArgumentException("잔액 부족");
+        if (this.totalBalance.compareTo(amount) < 0)
+            throw new IllegalArgumentException("잔액 부족");
         this.totalBalance = this.totalBalance.subtract(amount);
     }
 
@@ -97,16 +99,16 @@ public class User extends BaseTimeEntity {
     public void updateBalance(BigDecimal newBalance) {
         this.totalBalance = newBalance;
     }
-    
+
     public void setEmail(String email) {
         this.email = email;
     }
-    
+
     public void verifyEmail(String email) {
         this.email = email;
         this.emailVerified = true;
     }
-    
+
     public void upgradeToRegularUser(String loginId, String encodedPassword, String nickname) {
         if (this.role != UserRole.GUEST) {
             throw new IllegalStateException("Only GUEST users can be upgraded");
@@ -114,20 +116,23 @@ public class User extends BaseTimeEntity {
         if (!Boolean.TRUE.equals(this.emailVerified)) {
             throw new IllegalStateException("Email must be verified first");
         }
-        
+
         this.loginId = loginId;
         this.password = encodedPassword;
         this.nickname = nickname;
         this.role = UserRole.USER;
         this.guestIdentifier = null; // 게스트 식별자 제거
     }
-    
+
     public void updateNickname(String nickname) {
         this.nickname = nickname;
     }
-    
+
     public void updatePassword(String encodedPassword) {
         this.password = encodedPassword;
     }
-}
 
+    public void updateCanStream(boolean canStream) {
+        this.canStream = canStream;
+    }
+}

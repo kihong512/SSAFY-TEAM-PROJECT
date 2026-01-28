@@ -21,11 +21,15 @@ public class RankingScheduler {
     @Scheduled(fixedRate = 3000) // 3 seconds
     public void broadcastRankings() {
         try {
+            // 1. 랭킹 브로드캐스팅 (WebSocket)
             List<RankingResponse> rankings = rankingService.getAllRankings();
             messagingTemplate.convertAndSend("/topic/rankings", rankings);
-            // log.debug("Broadcasted {} rankings", rankings.size()); // Uncomment for excessive debugging
+
+            // 2. 방송 권한 업데이트 (Top 3)
+            rankingService.updateUserStreamingPermissions();
+
         } catch (Exception e) {
-            log.error("Failed to broadcast rankings", e);
+            log.error("Failed to broadcast rankings or update permissions", e);
         }
     }
 }

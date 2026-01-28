@@ -58,7 +58,10 @@ public class BroadcastController {
 
         } catch (IllegalStateException e) {
             log.error("❌ 방송 시작 실패: {}", e.getMessage());
-            return ResponseEntity.status(409).build(); // 409 Conflict (이미 방송 중)
+            if (e.getMessage() != null && e.getMessage().contains("방송 권한")) {
+                return ResponseEntity.status(403).build(); // 403 Forbidden (권한 없음)
+            }
+            return ResponseEntity.status(409).build(); // 409 Conflict (기타 상태 오류)
 
         } catch (IllegalArgumentException e) {
             log.error("❌ 잘못된 요청: {}", e.getMessage());
@@ -170,6 +173,14 @@ public class BroadcastController {
         try {
             broadcastService.updateHeartbeat(nickname);
             return ResponseEntity.ok().build();
+
+        } catch (IllegalStateException e) {
+            if ("BROADCAST_PERMISSION_REVOKED".equals(e.getMessage())) {
+                log.warn("⛔ Heartbeat 거부 - 권한 없음: {}", nickname);
+                return ResponseEntity.status(403).build(); // 403 Forbidden
+            }
+            log.warn("❌ Heartbeat 실패: {}", e.getMessage());
+            return ResponseEntity.badRequest().build();
 
         } catch (Exception e) {
             log.error("❌ Heartbeat 갱신 실패: {}", nickname, e);
