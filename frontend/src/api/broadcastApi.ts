@@ -57,7 +57,8 @@ export const broadcastApi = {
      * @param currentUserId The current user's numeric ID (optional)
      */
     getBroadcastInfo: async (nickname: string, currentUserId?: number) => {
-        const response = await axiosClient.get<BroadcastInfoResponse>(`${BASE_PATH}/${nickname}/info`, {
+        const encodedNickname = encodeURIComponent(nickname);
+        const response = await axiosClient.get<BroadcastInfoResponse>(`${BASE_PATH}/${encodedNickname}/info`, {
             params: { currentUserId }
         });
         return response.data;
@@ -82,7 +83,8 @@ export const broadcastApi = {
      * Get simple status of a broadcast.
      */
     getBroadcastStatus: async (nickname: string) => {
-        const response = await axiosClient.get<BroadcastStatusResponse>(`${BASE_PATH}/${nickname}/status`);
+        const encodedNickname = encodeURIComponent(nickname);
+        const response = await axiosClient.get<BroadcastStatusResponse>(`${BASE_PATH}/${encodedNickname}/status`);
         return response.data;
     },
 
@@ -90,7 +92,8 @@ export const broadcastApi = {
      * Viewer joins the broadcast (increments viewer count).
      */
     joinViewer: async (nickname: string, viewerNickname: string) => {
-        await axiosClient.post(`${BASE_PATH}/${nickname}/viewer/join`, {}, {
+        const encodedNickname = encodeURIComponent(nickname);
+        await axiosClient.post(`${BASE_PATH}/${encodedNickname}/viewer/join`, {}, {
             params: { viewerNickname }
         });
     },
@@ -99,7 +102,8 @@ export const broadcastApi = {
      * Viewer leaves the broadcast (decrements viewer count).
      */
     leaveViewer: async (nickname: string, viewerNickname: string) => {
-        await axiosClient.post(`${BASE_PATH}/${nickname}/viewer/leave`, {}, {
+        const encodedNickname = encodeURIComponent(nickname);
+        await axiosClient.post(`${BASE_PATH}/${encodedNickname}/viewer/leave`, {}, {
             params: { viewerNickname }
         });
     },
@@ -109,6 +113,7 @@ export const broadcastApi = {
      * Should be called every 30 seconds while broadcasting.
      */
     sendHeartbeat: async (nickname: string) => {
-        await axiosClient.post(`${BASE_PATH}/${nickname}/heartbeat`, {});
+        const encodedNickname = encodeURIComponent(nickname);
+        await axiosClient.post(`${BASE_PATH}/${encodedNickname}/heartbeat`, {});
     }
 };

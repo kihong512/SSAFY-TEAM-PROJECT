@@ -27,6 +27,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.stream.Collectors;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Slf4j
 @Service
@@ -520,6 +522,69 @@ public class LotteryServiceImpl implements LotteryService {
 
         @Override
         @Transactional
+        public void issueRewardTickets(Long userId, int count) {
+                if (count <= 0)
+                        return;
+
+                User user = userRepository.findById(userId)
+                                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+
+                int remainingToBuy = count;
+
+                // 순차 구매 루프 (무료 발급)
+                while (remainingToBuy > 0) {
+                        LotteryRound currentRound = getOrCreateActiveRoundWithLock();
+
+                        int availableInRound = currentRound.getTargetSequence() - currentRound.getCurrentSequence();
+                        int buyInThisRound = Math.min(remainingToBuy, availableInRound);
+
+                        // [Safety] Full Round
+                        if (buyInThisRound <= 0) {
+                                performDrawingAndSave(currentRound, userId);
+                                continue;
+                        }
+
+                        // [Reward] No money deduction from user
+                        // System covers the cost into the pool
+                        BigDecimal batchCost = currentRound.getUnitPrice().multiply(BigDecimal.valueOf(buyInThisRound));
+                        // user.withdraw(batchCost); // <-- SKIPPED for Reward
+
+                        // 티켓 생성 및 저장
+                        for (int i = 0; i < buyInThisRound; i++) {
+                                LotteryTicket ticket = createTicket(user, currentRound);
+                                lotteryTicketRepository.save(ticket);
+
+                                currentRound.getTickets().add(ticket);
+                                currentRound.increaseSequence();
+                                currentRound.addToPool(currentRound.getUnitPrice()); // Pool Increases!
+                        }
+
+                        lotteryRoundRepository.saveAndFlush(currentRound);
+
+                        // Log as REWARD instead of PURCHASE? (Using Custom Log or PURCHASE with 0
+                        // cost?)
+                        // Or maybe separate LogType? For now, re-use PURCHASE but indicate it's a
+                        // reward in remarks?
+                        // LotteryLog entity doesn't have remarks.
+                        // Let's log it as PURCHASE but with 0 prizeAmount (cost) in log creation if
+                        // desired,
+                        // but savePurchaseLog uses priceAmount = totalCost.negate().
+                        // Let's log 0 cost for user.
+                        savePurchaseLog(user, currentRound, buyInThisRound, BigDecimal.ZERO);
+                        broadcastTicketUpdate(currentRound);
+
+                        // 추첨 조건 달성 확인
+                        if (currentRound.getCurrentSequence() >= currentRound.getTargetSequence()) {
+                                performDrawingAndSave(currentRound, userId);
+                        }
+
+                        remainingToBuy -= buyInThisRound;
+                }
+                log.info("🎁 Granted {} reward tickets to user {}", count, user.getNickname());
+        }
+
+        @Override
+        @Transactional
         public LotteryParticipantsResponse getParticipants() {
                 // 현재 활성 라운드 조회
                 LotteryRound currentRound = getOrCreateActiveRound();
@@ -737,20 +802,39 @@ public class LotteryServiceImpl implements LotteryService {
          * 추첨 완료 시 WebSocket 메시지 브로드캐스트
          */
         private void broadcastDrawingCompleted(LotteryRound round, LotteryTicket winningTicket, User winner) {
-                try {
-                        java.util.Map<String, Object> message = new java.util.HashMap<>();
-                        message.put("type", "DRAWING_COMPLETED");
-                        message.put("roundNumber", round.getRoundNumber());
-                        message.put("winningTicketNumber", winningTicket.getTicketNumber());
-                        message.put("winnerNickname", maskNickname(winner.getNickname()));
-                        message.put("prizeAmount", round.getPrizeAmount());
-                        message.put("ticketPrice", round.getUnitPrice()); // 실시간 가격 반영
+                // 메시지 데이터 미리 생성 (Lazy Loading 방지 및 데이터 캡처)
+                java.util.Map<String, Object> message = new java.util.HashMap<>();
+                message.put("type", "DRAWING_COMPLETED");
+                message.put("roundNumber", round.getRoundNumber());
+                message.put("winningTicketNumber", winningTicket.getTicketNumber());
+                message.put("winnerNickname", maskNickname(winner.getNickname()));
+                message.put("prizeAmount", round.getPrizeAmount());
+                message.put("ticketPrice", round.getUnitPrice());
 
-                        messagingTemplate.convertAndSend("/topic/lottery/updates", message);
-                        log.info("📡 WebSocket 브로드캐스트: 추첨 완료 ({}회차, 당첨자: {})",
-                                        round.getRoundNumber(), winner.getNickname());
-                } catch (Exception e) {
-                        log.error("WebSocket 브로드캐스트 실패: {}", e.getMessage());
+                // 실제 전송 작업을 수행하는 Runnable
+                Runnable sendTask = () -> {
+                        try {
+                                messagingTemplate.convertAndSend("/topic/lottery/updates", message);
+                                log.info("📡 WebSocket 브로드캐스트: 추첨 완료 ({}회차, 당첨자: {})",
+                                                round.getRoundNumber(), winner.getNickname());
+                        } catch (Exception e) {
+                                log.error("WebSocket 브로드캐스트 실패: {}", e.getMessage());
+                        }
+                };
+
+                // 트랜잭션 활성화 여부 확인 후 분기 처리
+                if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                                @Override
+                                public void afterCommit() {
+                                        sendTask.run();
+                                }
+                        });
+                        log.info("⏳ 추첨 알림 발송이 트랜잭션 커밋 이후로 예약되었습니다.");
+                } else {
+                        // 트랜잭션이 없으면 즉시 발송 (방어 로직)
+                        sendTask.run();
+                        log.info("🚀 트랜잭션이 없어 추첨 알림을 즉시 발송했습니다.");
                 }
         }
 }
