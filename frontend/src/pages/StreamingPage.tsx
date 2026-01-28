@@ -13,7 +13,7 @@ export function StreamingPage() {
     const navigate = useNavigate();
     const location = useLocation();
     const decodedUserId = userId ? decodeURIComponent(userId) : "User";
-    const { stocks } = useMarket();
+    const { stocks, isMarketOpen } = useMarket();
     const { user } = useUser();
 
     // Numeric ID for API calls
@@ -479,9 +479,15 @@ export function StreamingPage() {
                                 </div>
                                 <div className="flex flex-col items-end">
                                     <span className="font-pixel text-base">{stock.price.toLocaleString()}</span>
-                                    <span className={`font-pixel text-sm ${stock.change >= 0 ? "text-red-500" : "text-blue-500"}`}>
-                                        {stock.change}%
-                                    </span>
+                                    {isMarketOpen ? (
+                                        <span className={`font-pixel text-sm ${stock.change >= 0 ? "text-red-500" : "text-blue-500"}`}>
+                                            {stock.change}%
+                                        </span>
+                                    ) : (
+                                        <span className="font-pixel text-[10px] bg-gray-100 text-gray-500 px-1 rounded border border-gray-200 whitespace-nowrap">
+                                            CLOSED
+                                        </span>
+                                    )}
                                 </div>
                             </div>
                         ))}

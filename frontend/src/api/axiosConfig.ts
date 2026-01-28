@@ -4,7 +4,7 @@ const apiBaseUrl = '/api';
 
 const axiosClient = axios.create({
     baseURL: apiBaseUrl,
-    timeout: 10000,
+    timeout: 30000,
     headers: {
         'Content-Type': 'application/json',
     }

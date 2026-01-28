@@ -28,7 +28,7 @@ interface MyPageProps {
 export function MyPage({ onBankruptcy }: MyPageProps) {
     const navigate = useNavigate();
     const { user, claimPrize, linkAccount, updateUserInfo, sendVerificationCode, verifyEmail, logout } = useUser();
-    const { stocks } = useMarket();
+    const { stocks, gameDate } = useMarket();
 
     const [chartView, setChartView] = useState<"roi" | "rank">("roi");
     const [isBankruptcyOpen, setIsBankruptcyOpen] = useState(false);
@@ -54,47 +54,59 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     const [tradeHistory, setTradeHistory] = useState<TradeHistory[]>([]);
     const [loading, setLoading] = useState(true);
 
+    const loadSnapshots = async () => {
+        try {
+            const data = await fetchMySnapshots();
+            setSnapshots(data);
+        } catch (error) {
+            console.error("Failed to load snapshots", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const loadLotteryWinnings = async () => {
+        try {
+            const { lotteryApi } = await import("../api/lotteryApi");
+            const data = await lotteryApi.getUnclaimedPrizes();
+            setLocalUnclaimedAmount(data.totalUnclaimedAmount);
+        } catch (error) {
+            console.error("Failed to load lottery winnings", error);
+        }
+    };
+
+    const loadTradeHistory = async () => {
+        try {
+            const data = await fetchTradeHistory(100);
+            setTradeHistory(data);
+        } catch (error) {
+            console.error("Failed to load trade history", error);
+        }
+    };
+
+    // Initial Load & User Change
     useEffect(() => {
         if (!user.id) return;
 
-        // Initial setup for forms
         setEditNickname(user.nickname);
         setLinkNickname(user.nickname);
-
-        const loadSnapshots = async () => {
-            try {
-                const data = await fetchMySnapshots();
-                setSnapshots(data);
-            } catch (error) {
-                console.error("Failed to load snapshots", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        const loadLotteryWinnings = async () => {
-            try {
-                const { lotteryApi } = await import("../api/lotteryApi");
-                const data = await lotteryApi.getUnclaimedPrizes();
-                setLocalUnclaimedAmount(data.totalUnclaimedAmount);
-            } catch (error) {
-                console.error("Failed to load lottery winnings", error);
-            }
-        };
-
-        const loadTradeHistory = async () => {
-            try {
-                const data = await fetchTradeHistory(100);
-                setTradeHistory(data);
-            } catch (error) {
-                console.error("Failed to load trade history", error);
-            }
-        };
 
         loadSnapshots();
         loadLotteryWinnings();
         loadTradeHistory();
     }, [user]);
+
+    // Game Date Listener for Auto-Refresh Snapshots
+    // Check if month changed (e.g. 1st day of month)
+    useEffect(() => {
+        if (gameDate.getDate() === 1) {
+            console.log("📅 New Month Detected! Refreshing Snapshots...");
+            // Add a small delay to ensure backend has processed it
+            setTimeout(() => {
+                loadSnapshots();
+            }, 1000);
+        }
+    }, [gameDate]);
 
     // Helper to get stock details
     const getStock = (id: string) => stocks.find(s => s.id === id);
@@ -287,7 +299,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                     <Trophy size={12} /> RANK
                                 </button>
                             </div>
-                            <div className="flex-1 bg-white p-2 min-h-0" style={{ minHeight: '200px' }}>
+                            <div className="h-full bg-white p-2 min-h-[200px]">
                                 {loading ? (
                                     <div className="h-full flex items-center justify-center text-gray-400 font-pixel">
                                         LOADING...
@@ -298,10 +310,13 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                     </div>
                                 ) : (
                                     <ResponsiveContainer width="100%" height="100%">
-                                        <LineChart data={snapshots.map(s => ({
-                                            name: s.month.substring(2), // "2023-05" -> "23-05"
-                                            value: chartView === "roi" ? Number(s.profitRate) : s.rank
-                                        }))}>
+                                        <LineChart
+                                            data={snapshots.map(s => ({
+                                                name: s.month ? s.month.substring(2) : '??',
+                                                value: chartView === "roi" ? Number(s.profitRate ?? 0) : (s.rank ?? 0)
+                                            }))}
+                                            margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+                                        >
                                             <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                                             <XAxis dataKey="name" tick={{ fontSize: 10, fontFamily: 'var(--font-pixel)' }} />
                                             <YAxis tick={{ fontSize: 10, fontFamily: 'var(--font-pixel)' }} reversed={chartView === "rank"} />
@@ -426,6 +441,9 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         </RetroCard>
                     </div>
                 </div>
+
+
+
             </div>
 
             {/* Bankruptcy Confirmation Modal */}

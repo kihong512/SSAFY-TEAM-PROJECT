@@ -29,4 +29,7 @@ public interface PriceHistoryRepository extends JpaRepository<PriceHistory, Long
     // Find the latest price for an asset before or on a specific date
     @Query("SELECT p FROM PriceHistory p WHERE p.asset = :asset AND p.marketDate <= :date ORDER BY p.marketDate DESC")
     List<PriceHistory> findLatestByAssetBeforeDate(Asset asset, LocalDate date, Pageable pageable);
+
+    @Query("SELECT MAX(p.marketDate) FROM PriceHistory p WHERE p.marketDate <= :date")
+    LocalDate findLatestMarketDateBefore(LocalDate date);
 }

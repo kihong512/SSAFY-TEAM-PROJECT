@@ -2,6 +2,8 @@ import axiosClient from './axiosConfig';
 
 export interface Snapshot {
     month: string;          // "2023-05"
+    cashBalance: number;
+    stockValue: number;
     totalAssets: number;
     profitRate: number;     // ROI %
     rank: number;

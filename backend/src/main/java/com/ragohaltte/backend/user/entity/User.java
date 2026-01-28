@@ -52,7 +52,7 @@ public class User extends BaseTimeEntity {
     private Long totalStreamTimeSeconds;
     private Boolean isStreaming;
 
-    private Boolean isDeleted;
+    private Boolean isDeleted = false;
     private LocalDateTime lastLoginAt;
 
     @Builder
