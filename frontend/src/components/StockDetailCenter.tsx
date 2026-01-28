@@ -5,6 +5,7 @@ import { fetchStockDetail } from "../api/assetApi";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { useMarket } from "../context/MarketContext";
 import {
     XAxis,
     YAxis,
@@ -23,6 +24,7 @@ interface StockDetailCenterProps {
 
 export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterProps) {
     const navigate = useNavigate();
+    const { isMarketOpen } = useMarket();
     const [quantity, setQuantity] = useState<number>(1);
     const [tradeMode, setTradeMode] = useState<"buy" | "sell">("buy");
 
@@ -187,18 +189,32 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                         <div className="flex flex-col">
                             <div className="flex items-baseline gap-2">
                                 <h1 className="text-2xl font-bold text-slate-800 font-pixel tracking-wide">{stock.name}</h1>
-                                <span className={`font-pixel text-sm ${isPositive ? colors.up : colors.down} font-bold`}>
-                                    {isPositive ? "+" : ""}{currentChange.percentage.toFixed(2)}%
-                                </span>
+
+                                {isMarketOpen ? (
+                                    <span className={`font-pixel text-sm ${isPositive ? colors.up : colors.down} font-bold`}>
+                                        {isPositive ? "+" : ""}{currentChange.percentage.toFixed(2)}%
+                                    </span>
+                                ) : (
+                                    <span className={`font-pixel text-xs ${colors.neutral} font-bold bg-slate-100 px-1.5 py-0.5 rounded`}>
+                                        MARKET CLOSED
+                                    </span>
+                                )}
                             </div>
                             <div className="flex items-center gap-2 mt-0.5">
                                 <span className="text-[10px] font-pixel text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-sm font-bold border border-slate-200">KOSPI</span>
 
-                                {/* LIVE Indicator: Soft Teal */}
-                                <div className={`flex items-center gap-1 px-1.5 py-0.5 border rounded-full ${colors.live}`}>
-                                    <div className="w-1.5 h-1.5 bg-[#0D9488] rounded-full animate-pulse"></div>
-                                    <span className="text-[10px] font-pixel uppercase font-bold tracking-wide">Live</span>
-                                </div>
+                                {/* LIVE Indicator */}
+                                {isMarketOpen ? (
+                                    <div className={`flex items-center gap-1 px-1.5 py-0.5 border rounded-full ${colors.live}`}>
+                                        <div className="w-1.5 h-1.5 bg-[#0D9488] rounded-full animate-pulse"></div>
+                                        <span className="text-[10px] font-pixel uppercase font-bold tracking-wide">Live</span>
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center gap-1 px-1.5 py-0.5 border border-slate-200 bg-slate-50 rounded-full text-slate-400">
+                                        <div className="w-1.5 h-1.5 bg-slate-400 rounded-full"></div>
+                                        <span className="text-[10px] font-pixel uppercase font-bold tracking-wide">Closed</span>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>

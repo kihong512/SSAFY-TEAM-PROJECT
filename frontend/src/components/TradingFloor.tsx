@@ -13,7 +13,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
     const [activeTab, setActiveTab] = useState<"exchange" | "my">("exchange");
 
     // Consume shared market data
-    const { stocks: liveStocks } = useMarket();
+    const { stocks: liveStocks, isMarketOpen } = useMarket();
     const { user } = useUser();
 
     const portfolioStockIds = new Set(user.portfolio?.map(p => p.stockId) || []);
@@ -118,13 +118,25 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                             {stock.price.toLocaleString()}
                                         </div>
 
-                                        <div className={`text-right font-pixel text-sm ${stock.change >= 0 ? "text-[#059669]" : "text-[#E11D48]"}`}>
-                                            {stock.change >= 0 ? "▲" : "▼"} {stock.changeAmount ? Math.abs(stock.changeAmount).toLocaleString() : "0"}
-                                        </div>
+                                        {isMarketOpen ? (
+                                            <>
+                                                <div className={`text-right font-pixel text-sm ${stock.change >= 0 ? "text-[#059669]" : "text-[#E11D48]"}`}>
+                                                    {stock.change >= 0 ? "▲" : "▼"} {stock.changeAmount ? Math.abs(stock.changeAmount).toLocaleString() : "0"}
+                                                </div>
 
-                                        <div className={`text-right font-pixel text-sm ${stock.change >= 0 ? "text-[#059669]" : "text-[#E11D48]"}`}>
-                                            {stock.change >= 0 ? "+" : ""}{stock.change ? stock.change.toFixed(2) : "0.00"}%
-                                        </div>
+                                                <div className={`text-right font-pixel text-sm ${stock.change >= 0 ? "text-[#059669]" : "text-[#E11D48]"}`}>
+                                                    {stock.change >= 0 ? "+" : ""}{stock.change ? stock.change.toFixed(2) : "0.00"}%
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <div className="col-span-2 flex items-center justify-end">
+                                                    <span className="font-pixel text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded border border-slate-200 uppercase tracking-wide">
+                                                        MARKET CLOSED
+                                                    </span>
+                                                </div>
+                                            </>
+                                        )}
                                     </div>
                                 ))}
                             </div>
@@ -144,9 +156,15 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                             ₩{stock.price.toLocaleString()}
                                         </div>
 
-                                        <div className={`w-full text-center font-pixel border py-1 rounded-none ${stock.change >= 0 ? "bg-[#D1FAE5] border-[#059669] text-[#059669]" : "bg-[#FFE4E6] border-[#E11D48] text-[#E11D48]"}`}>
-                                            {stock.change >= 0 ? "+" : ""}{stock.change}%
-                                        </div>
+                                        {isMarketOpen ? (
+                                            <div className={`w-full text-center font-pixel border py-1 rounded-none ${stock.change >= 0 ? "bg-[#D1FAE5] border-[#059669] text-[#059669]" : "bg-[#FFE4E6] border-[#E11D48] text-[#E11D48]"}`}>
+                                                {stock.change >= 0 ? "+" : ""}{stock.change}%
+                                            </div>
+                                        ) : (
+                                            <div className="w-full text-center font-pixel border py-1 rounded-none bg-slate-100 border-slate-300 text-slate-500 text-sm">
+                                                MARKET CLOSED
+                                            </div>
+                                        )}
                                     </div>
                                 ))}
                             </div>

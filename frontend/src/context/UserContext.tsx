@@ -109,6 +109,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         if (token) {
             try {
                 const fetchedUser = await getMyInfo(token);
+                console.log("🔍 getMyInfo Response:", fetchedUser); // DEBUG: Check if ROI is present
                 setUser(prev => ({
                     ...prev,
                     id: fetchedUser.id,
@@ -251,6 +252,35 @@ export function UserProvider({ children }: { children: ReactNode }) {
             }
         };
     }, [isLoggedIn]);
+
+    // Real-time ROI Updates (WebSocket)
+    useEffect(() => {
+        const client = stompClientRef.current;
+        if (!client || !client.connected || !user.id) return;
+
+        console.log("💰 Subscribing to real-time ROI updates for user:", user.id);
+
+        const subscription = client.subscribe(`/user/queue/info`, (message) => {
+            try {
+                const updatedUser = JSON.parse(message.body);
+                console.log("🔄 Real-time ROI update received:", updatedUser);
+
+                setUser(prev => ({
+                    ...prev,
+                    balance: updatedUser.totalBalance,
+                    totalBalance: updatedUser.totalBalance,
+                    roi: updatedUser.roi,
+                    rank: updatedUser.rank
+                }));
+            } catch (e) {
+                console.error("Failed to parse ROI update:", e);
+            }
+        });
+
+        return () => {
+            subscription.unsubscribe();
+        };
+    }, [user.id, stompClientRef.current?.connected, isLoggedIn]);
 
     const login = async (nickname: string) => {
         try {

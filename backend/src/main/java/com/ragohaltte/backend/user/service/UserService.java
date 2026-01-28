@@ -1,27 +1,54 @@
 package com.ragohaltte.backend.user.service;
 
+import com.ragohaltte.backend.common.scheduler.GameScheduler;
 import com.ragohaltte.backend.common.security.CustomUserDetails;
 import com.ragohaltte.backend.common.security.JwtTokenProvider;
+import com.ragohaltte.backend.holding.entity.Holding;
+import com.ragohaltte.backend.holding.repository.HoldingRepository;
+import com.ragohaltte.backend.price.entity.PriceHistory;
+import com.ragohaltte.backend.price.repository.PriceHistoryRepository;
+import com.ragohaltte.backend.asset.entity.Asset;
 import com.ragohaltte.backend.user.dto.UserResponse;
 import com.ragohaltte.backend.user.entity.User;
 import com.ragohaltte.backend.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class UserService {
 
     private final UserRepository userRepository;
     private final JwtTokenProvider jwtTokenProvider;
+    private final HoldingRepository holdingRepository;
+    private final PriceHistoryRepository priceHistoryRepository;
+    private final GameScheduler gameScheduler;
+
+    // Manual constructor to apply @Lazy
+    public UserService(
+        UserRepository userRepository,
+        JwtTokenProvider jwtTokenProvider,
+        HoldingRepository holdingRepository,
+        PriceHistoryRepository priceHistoryRepository,
+        @Lazy GameScheduler gameScheduler
+    ) {
+        this.userRepository = userRepository;
+        this.jwtTokenProvider = jwtTokenProvider;
+        this.holdingRepository = holdingRepository;
+        this.priceHistoryRepository = priceHistoryRepository;
+        this.gameScheduler = gameScheduler;
+    }
 
     private static final BigDecimal INITIAL_BALANCE = new BigDecimal("10000000"); // 초기 자금 1천만원
 
@@ -70,7 +97,9 @@ public class UserService {
     }
 
     public UserResponse getMyInfo(CustomUserDetails userDetails) {
-        User user = userDetails.getUser();
+        // Fetch fresh user data from DB to ensure real-time balance/rank updates
+        User user = userRepository.findById(userDetails.getUser().getId())
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
         return buildUserResponse(user, null);
     }
 
@@ -93,11 +122,12 @@ public class UserService {
         return buildUserResponse(user, null);
     }
 
-    private UserResponse buildUserResponse(User user, String token) {
-        BigDecimal roi = calculateROI(user.getTotalBalance());
-        long rank = userRepository.countByTotalBalanceGreaterThan(user.getTotalBalance()) + 1;
+    public UserResponse buildUserResponse(User user, String token) {
+        BigDecimal totalAssets = calculateTotalAssets(user);
+        BigDecimal roi = calculateROI(totalAssets);
+        long rank = userRepository.countByTotalBalanceGreaterThanAndIsDeletedFalse(user.getTotalBalance()) + 1;
 
-        return UserResponse.builder()
+        UserResponse response = UserResponse.builder()
                 .id(user.getId())
                 .nickname(user.getNickname())
                 .role(user.getRole())
@@ -107,6 +137,10 @@ public class UserService {
                 .isStreaming(user.getIsStreaming())
                 .token(token)
                 .build();
+        
+        log.debug("🔍 UserResponse built for {}: ROI={}, Rank={}, TotalAssets={}", 
+                user.getNickname(), response.getRoi(), response.getRank(), totalAssets);
+        return response;
     }
 
     private BigDecimal calculateROI(BigDecimal currentBalance) {
@@ -147,6 +181,47 @@ public class UserService {
 
         userRepository.save(user);
         return buildUserResponse(user, null);
+    }
+
+    /**
+     * 총 자산 계산 (현금 + 주식 평가액)
+     */
+    private BigDecimal calculateTotalAssets(User user) {
+        BigDecimal cash = user.getTotalBalance();
+        BigDecimal stockValue = calculateStockValue(user);
+        return cash.add(stockValue);
+    }
+
+    /**
+     * 주식 평가액 계산
+     */
+    private BigDecimal calculateStockValue(User user) {
+        List<Holding> holdings = holdingRepository.findByUser(user);
+        LocalDate currentGameDate = gameScheduler.getCurrentGameDate();
+        
+        BigDecimal totalStockValue = BigDecimal.ZERO;
+        for (Holding holding : holdings) {
+            if (holding.getQuantity().compareTo(BigDecimal.ZERO) > 0) {
+                BigDecimal currentPrice = getCurrentPrice(holding.getAsset(), currentGameDate);
+                totalStockValue = totalStockValue.add(
+                    currentPrice.multiply(holding.getQuantity())
+                );
+            }
+        }
+        return totalStockValue;
+    }
+
+    /**
+     * 특정 날짜의 주식 가격 조회 (없으면 직전 가격)
+     */
+    private BigDecimal getCurrentPrice(Asset asset, LocalDate date) {
+        return priceHistoryRepository.findByAssetAndMarketDate(asset, date)
+            .map(PriceHistory::getPrice)
+            .orElseGet(() -> {
+                List<PriceHistory> latest = priceHistoryRepository
+                    .findLatestByAssetBeforeDate(asset, date, PageRequest.of(0, 1));
+                return latest.isEmpty() ? BigDecimal.ZERO : latest.get(0).getPrice();
+            });
     }
 }
 

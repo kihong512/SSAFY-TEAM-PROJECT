@@ -51,7 +51,7 @@ function AppRoutes() {
           <div className="relative z-10 flex flex-col h-screen max-w-[1400px] mx-auto w-full p-2 md:p-4 gap-2">
 
             {/* 상단 헤더 */}
-            <Header user={user} />
+            <Header />
 
             {/* 메인 콘텐츠 영역 */}
             <div className="flex-1 overflow-y-auto custom-scrollbar pb-16 pt-1 flex flex-col gap-2">

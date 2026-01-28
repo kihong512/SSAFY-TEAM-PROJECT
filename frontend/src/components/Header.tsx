@@ -2,16 +2,12 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import type { User } from "../types";
 import { Heart, Battery, Ticket, Trophy, Info as InfoIcon, Plus, Minus } from "lucide-react";
 import { Footer } from "./Footer";
 import { GameClock } from "./GameClock";
 import { useUser } from "../context/UserContext";
+import { useMarket } from "../context/MarketContext";
 import logoImage from "../assets/images/logo.png";
-
-interface HeaderProps {
-    user: User;
-}
 
 const getClassInfo = (rank: number) => {
     if (rank <= 10) return { label: "WHALE", color: "text-[#FFD700] drop-shadow-[0_0_8px_rgba(255,215,0,0.6)]" };
@@ -20,19 +16,30 @@ const getClassInfo = (rank: number) => {
     return { label: "CHALLENGER", color: "text-[#FF69B4] drop-shadow-[0_0_5px_rgba(255,105,180,0.5)]" };
 };
 
-export function Header({ user }: HeaderProps) {
+export function Header() {
     const navigate = useNavigate();
-    const { buyLottery, stompClient, refreshUser } = useUser(); // stompClient & refreshUser 가져오기
+    const { user, buyLottery, stompClient, refreshUser } = useUser();
+    const { gameDate } = useMarket();
     const [showTooltip, setShowTooltip] = useState(false);
     const [ticketQuantity, setTicketQuantity] = useState(1);
+
+    // Calculate Day Count (Mock Start: 2023-01-01)
+    const startDate = new Date('2023-01-01');
+    const dayCount = gameDate ? Math.floor((gameDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1 : 1;
 
     // Lottery State
     const [currentRound, setCurrentRound] = useState<number>(1);
     const [ticketPrice, setTicketPrice] = useState<number>(1000); // Default 1,000원
     const [ticketPriceDisplay, setTicketPriceDisplay] = useState<string>("1,000₩");
 
-    const classInfo = getClassInfo(user.rank);
-    const isPositiveRoi = user.roi >= 0;
+    // Safety check for user
+    const rank = user?.rank || 0;
+    const roi = user?.roi || 0;
+    const balance = user?.balance || 0;
+    const nickname = user?.nickname || "Guest";
+
+    const classInfo = getClassInfo(rank);
+    const isPositiveRoi = roi >= 0;
 
     // Fetch Lottery Info Function (Reusable)
     const fetchLotteryInfo = async () => {
@@ -54,6 +61,7 @@ export function Header({ user }: HeaderProps) {
     // Initial Fetch
     useEffect(() => {
         fetchLotteryInfo();
+        refreshUser(); // Ensure fresh data on mount
     }, []);
 
     // Subscribe to Real-time Updates (WebSocket)
@@ -109,11 +117,10 @@ export function Header({ user }: HeaderProps) {
         // Use the dynamic ticketPrice
         const success = await buyLottery(ticketQuantity, ticketPrice);
         if (success) {
-            if (success) {
-                toast.success(`${ticketQuantity}장의 티켓 구매 완료! 🎟️`);
-                setTicketQuantity(1); // Reset
-                fetchLotteryInfo(); // Refresh immediate state
-            }
+            toast.success(`${ticketQuantity}장의 티켓 구매 완료! 🎟️`);
+            setTicketQuantity(1); // Reset
+            fetchLotteryInfo(); // Refresh immediate state
+            refreshUser(); // Force update user balance
         }
     };
 
@@ -164,7 +171,7 @@ export function Header({ user }: HeaderProps) {
                                     <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">RANK</span>
                                     <div className="flex items-center gap-0.5 md:gap-1">
                                         <Trophy className="w-2.5 h-2.5 md:w-4 md:h-4 text-[#FFD700] fill-[#FFD700] drop-shadow-[0_2px_2px_rgba(0,0,0,0.2)]" />
-                                        <span className="font-pixel text-xs md:text-2xl text-[#333]">#{user.rank}</span>
+                                        <span className="font-pixel text-xs md:text-2xl text-[#333]">#{rank}</span>
                                     </div>
                                 </div>
 
@@ -184,7 +191,7 @@ export function Header({ user }: HeaderProps) {
                                 <div className="flex flex-col items-center justify-center min-w-0 flex-1 px-1">
                                     <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">PLAYER</span>
                                     <span className="font-rounded font-bold text-gray-800 text-xs md:text-lg truncate leading-tight w-full text-center">
-                                        {user.nickname}
+                                        {nickname}
                                     </span>
                                 </div>
 
@@ -193,7 +200,7 @@ export function Header({ user }: HeaderProps) {
                                 {/* Balance (Expands) */}
                                 <div className="flex flex-col items-center justify-center shrink-0 flex-1 px-1">
                                     <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">BALANCE</span>
-                                    <span className="font-pixel text-xs md:text-xl text-[#333] whitespace-nowrap">₩{user.balance.toLocaleString()}</span>
+                                    <span className="font-pixel text-xs md:text-xl text-[#333] whitespace-nowrap">₩{balance.toLocaleString()}</span>
                                 </div>
 
                                 <div className="h-3 md:h-8 w-[1px] bg-gray-200 shrink-0" />
@@ -203,7 +210,7 @@ export function Header({ user }: HeaderProps) {
                                     <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">ROI</span>
                                     <div className={`flex px-1.5 md:px-2 py-0.5 md:py-1 rounded-lg items-center gap-1 border shadow-sm ${isPositiveRoi ? "bg-red-500 border-red-400" : "bg-blue-500 border-blue-400"} text-white transition-colors`}>
                                         {isPositiveRoi ? <Heart size={10} className="fill-white animate-pulse md:w-3 md:h-3" /> : <Battery size={10} className="md:w-3 md:h-3" />}
-                                        <span className="font-pixel text-xs md:text-base leading-none">{user.roi}%</span>
+                                        <span className="font-pixel text-xs md:text-base leading-none">{roi}%</span>
                                     </div>
                                 </div>
 
@@ -290,7 +297,7 @@ export function Header({ user }: HeaderProps) {
 
                         {/* Compact Clock for smaller screens? or just hide. User's 'Proportional' request suggests keeping it if possible */}
                         <div className="hidden md:block shrink-0 origin-right">
-                            <GameClock startDate={new Date('1999-01-01')} dayCount={154} />
+                            <GameClock startDate={gameDate} dayCount={dayCount} />
                         </div>
                     </div>
                 </div>
