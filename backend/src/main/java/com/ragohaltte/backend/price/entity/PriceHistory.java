@@ -13,7 +13,10 @@ import java.time.LocalDateTime;
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@Table(name = "price_history")
+@Table(name = "price_history", indexes = {
+    @Index(name = "idx_price_history_market_date", columnList = "marketDate"),
+    @Index(name = "idx_price_history_asset_id", columnList = "asset_id")
+})
 public class PriceHistory {
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)

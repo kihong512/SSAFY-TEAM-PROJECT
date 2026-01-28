@@ -13,13 +13,33 @@ export interface LiveStock extends Stock {
 interface MarketContextType {
   stocks: LiveStock[];
   refreshStocks: () => Promise<void>;
+  gameDate: Date;
+  isMarketOpen: boolean;
 }
 
 const MarketContext = createContext<MarketContextType | undefined>(undefined);
 
 export function MarketProvider({ children }: { children: React.ReactNode }) {
   console.log("📊 MarketProvider 초기화 시작");
-  const [liveStocks, setLiveStocks] = useState<LiveStock[]>([]);
+  // Game Date State (Global)
+  const [gameDate, setGameDate] = useState<Date>(new Date('2023-01-01'));
+
+  // Initialize stocks from localStorage cache
+  const [liveStocks, setLiveStocks] = useState<LiveStock[]>(() => {
+    const cached = localStorage.getItem('cached_stocks');
+    if (cached) {
+      try {
+        const parsedStocks = JSON.parse(cached);
+        console.log("📦 Using cached stocks:", parsedStocks.length, "items");
+        return parsedStocks;
+      } catch (e) {
+        console.error("Failed to parse cached stocks", e);
+        return [];
+      }
+    }
+    return [];
+  });
+
   const stompClientRef = useRef<Client | null>(null);
   const isLoadingRef = useRef(false); // 로딩 중복 방지
 
@@ -39,6 +59,9 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
       console.log("📈 종목 로딩 완료:", stocks.length, "개");
       const initialLiveStocks = stocks.map(s => ({ ...s, trend: 'neutral' as const }));
       setLiveStocks(initialLiveStocks);
+
+      // Save to localStorage
+      localStorage.setItem('cached_stocks', JSON.stringify(initialLiveStocks));
     } finally {
       isLoadingRef.current = false;
     }
@@ -60,7 +83,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
       onConnect: () => {
         console.log("✅ Market WebSocket Connected!");
 
-        // Subscribe to /topic/assets for real-time stock updates
+        // 1. Subscribe to /topic/assets for real-time stock updates
         client.subscribe('/topic/assets', (message) => {
           try {
             const assets = JSON.parse(message.body);
@@ -103,10 +126,24 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
                 }
               });
 
+              // Update localStorage with latest data
+              localStorage.setItem('cached_stocks', JSON.stringify(updatedStocks));
+
               return updatedStocks;
             });
           } catch (e) {
             console.error("Failed to parse stock update", e);
+          }
+        });
+
+        // 2. Subscribe to /topic/game-date
+        client.subscribe('/topic/game-date', (message) => {
+          try {
+            const dateStr = message.body; // "2023-01-02"
+            // console.log("📅 Game Date Received:", dateStr);
+            setGameDate(new Date(dateStr));
+          } catch (e) {
+            console.error("Failed to parse game date", e);
           }
         });
       },
@@ -126,8 +163,18 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const [isMarketOpen, setIsMarketOpen] = useState(true);
+
+  // Check if market is open whenever gameDate changes
+  useEffect(() => {
+    const day = gameDate.getDay();
+    // 0: Sunday, 6: Saturday
+    const isWeekend = day === 0 || day === 6;
+    setIsMarketOpen(!isWeekend);
+  }, [gameDate]);
+
   return (
-    <MarketContext.Provider value={{ stocks: liveStocks, refreshStocks: loadStocks }}>
+    <MarketContext.Provider value={{ stocks: liveStocks, refreshStocks: loadStocks, gameDate, isMarketOpen }}>
       {children}
     </MarketContext.Provider>
   );

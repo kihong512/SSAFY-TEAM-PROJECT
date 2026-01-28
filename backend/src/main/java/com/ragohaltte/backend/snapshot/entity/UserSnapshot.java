@@ -3,9 +3,7 @@ package com.ragohaltte.backend.snapshot.entity;
 import com.ragohaltte.backend.common.entity.BaseTimeEntity;
 import com.ragohaltte.backend.user.entity.User;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -13,6 +11,8 @@ import java.time.LocalDate;
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
+@Builder
 @Table(name = "user_snapshots",
        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "month_count"}))
 public class UserSnapshot extends BaseTimeEntity {
@@ -27,9 +27,16 @@ public class UserSnapshot extends BaseTimeEntity {
     @Column(nullable = false)
     private LocalDate monthCount; // 2023-05-01 convention for YYYY-MM
 
+    @Column(precision = 19, scale = 2)
     private BigDecimal cashBalance;
+    
+    @Column(precision = 19, scale = 2)
     private BigDecimal stockValue;
+    
+    @Column(precision = 19, scale = 2)
     private BigDecimal totalAssets;
+    
+    @Column(precision = 10, scale = 4)
     private BigDecimal monthlyProfitRate;
     @Column(name = "ranking")
     private Integer rank;

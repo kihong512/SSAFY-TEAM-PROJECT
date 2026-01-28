@@ -6,6 +6,7 @@ import { Heart, Battery, Ticket, Trophy, Info as InfoIcon, Plus, Minus } from "l
 import { Footer } from "./Footer";
 import { GameClock } from "./GameClock";
 import { useUser } from "../context/UserContext";
+import { useMarket } from "../context/MarketContext";
 import logoImage from "../assets/images/logo.png";
 
 const getClassInfo = (rank: number) => {
@@ -17,9 +18,14 @@ const getClassInfo = (rank: number) => {
 
 export function Header() {
     const navigate = useNavigate();
-    const { user, buyLottery, stompClient, refreshUser } = useUser(); // Get user from context
+    const { user, buyLottery, stompClient, refreshUser } = useUser();
+    const { gameDate } = useMarket();
     const [showTooltip, setShowTooltip] = useState(false);
     const [ticketQuantity, setTicketQuantity] = useState(1);
+
+    // Calculate Day Count (Mock Start: 2023-01-01)
+    const startDate = new Date('2023-01-01');
+    const dayCount = gameDate ? Math.floor((gameDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1 : 1;
 
     // Lottery State
     const [currentRound, setCurrentRound] = useState<number>(1);
@@ -291,7 +297,7 @@ export function Header() {
 
                         {/* Compact Clock for smaller screens? or just hide. User's 'Proportional' request suggests keeping it if possible */}
                         <div className="hidden md:block shrink-0 origin-right">
-                            <GameClock startDate={new Date('1999-01-01')} dayCount={154} />
+                            <GameClock startDate={gameDate} dayCount={dayCount} />
                         </div>
                     </div>
                 </div>

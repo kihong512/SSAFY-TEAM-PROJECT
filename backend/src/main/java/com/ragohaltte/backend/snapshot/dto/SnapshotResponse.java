@@ -9,6 +9,8 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class SnapshotResponse {
     private String month;           // "2023-05"
+    private BigDecimal cashBalance;
+    private BigDecimal stockValue;
     private BigDecimal totalAssets;
     private BigDecimal profitRate;  // ROI %
     private Integer rank;

@@ -1,12 +1,18 @@
 package com.ragohaltte.backend.common.scheduler;
 
-import com.ragohaltte.backend.asset.dto.AssetResponse;
 import com.ragohaltte.backend.asset.entity.Asset;
 import com.ragohaltte.backend.asset.repository.AssetRepository;
 import com.ragohaltte.backend.news.entity.News;
 import com.ragohaltte.backend.news.repository.NewsRepository;
 import com.ragohaltte.backend.price.entity.PriceHistory;
 import com.ragohaltte.backend.price.repository.PriceHistoryRepository;
+import com.ragohaltte.backend.snapshot.service.SnapshotService;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -16,13 +22,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
-import java.util.HashMap;
-import java.util.Optional;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 @Slf4j
 @Component
@@ -35,12 +34,15 @@ public class GameScheduler {
     private final AssetRepository assetRepository;
     private final RedisTemplate<String, Object> redisTemplate;
     private final SimpMessagingTemplate messagingTemplate;
+    private final SnapshotService snapshotService;
+    private final com.ragohaltte.backend.user.service.UserService userService;
+    private final com.ragohaltte.backend.user.repository.UserRepository userRepository;
 
     private static final String GAME_DATE_KEY = "GAME:CURRENT_DATE";
     private static final String ASSET_PRICE_KEY_PREFIX = "asset:price:";
     private static final LocalDate START_DATE = LocalDate.of(2023, 1, 1); // Mock Start Date
 
-    private AtomicBoolean isRunning = new AtomicBoolean(false);
+    private java.util.concurrent.atomic.AtomicBoolean isRunning = new java.util.concurrent.atomic.AtomicBoolean(false);
     private LocalDate autoStopDate = null;
 
     public void startGame() {
@@ -54,7 +56,7 @@ public class GameScheduler {
 
     @jakarta.annotation.PostConstruct
     public void init() {
-        startGame(); // Auto-start on boot for development/demo
+        // startGame(); // Auto-start disabled for debugging performance issues
     }
 
     public void stopGame() {
@@ -62,13 +64,15 @@ public class GameScheduler {
         log.info("Game Stopped/Paused");
         messagingTemplate.convertAndSend("/topic/game-status", Map.of(
             "isPlaying", false,
-            "gameDate", getCurrentGameDate()
+            "gameDate", getCurrentGameDate().toString()
         ));
     }
 
-    private String getCurrentGameDate() {
+
+    public LocalDate getCurrentGameDate() {
         Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
-        return dateObj != null ? dateObj.toString() : START_DATE.toString();
+        String dateStr = dateObj != null ? dateObj.toString() : START_DATE.toString();
+        return LocalDate.parse(dateStr);
     }
 
     public void setAutoStopDate(LocalDate date) {
@@ -85,16 +89,13 @@ public class GameScheduler {
         Map<String, Object> status = new HashMap<>();
         status.put("isPlaying", isRunning.get()); // Key matching frontend
         status.put("autoStopDate", autoStopDate);
-        
-        Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
-        status.put("currentDate", dateObj != null ? dateObj.toString() : START_DATE.toString());
-        status.put("gameDate", dateObj != null ? dateObj.toString() : START_DATE.toString()); // Compat
-        
+
+        // Include the current game date
+        status.put("gameDate", getCurrentGameDate().toString());
         return status;
     }
 
-    @Scheduled(fixedRate = 7000) // 7 seconds = 1 Day
-    @Transactional
+    @Scheduled(fixedRate = 60000) // Changed to 60 seconds to reduce load
     public void proceedGameTime() {
         if (!isRunning.get()) {
             return;
@@ -103,18 +104,32 @@ public class GameScheduler {
         // 1. Get Current Game Date from Redis
         Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
         LocalDate currentDate = START_DATE;
-        
+
         if (dateObj != null) {
             currentDate = LocalDate.parse(dateObj.toString());
-            
+
             // Check Auto Stop
-            if (autoStopDate != null && (currentDate.isEqual(autoStopDate) || currentDate.isAfter(autoStopDate))) {
+            if (autoStopDate != null && (currentDate.isEqual(autoStopDate) || currentDate.isAfter(
+                autoStopDate))) {
                 stopGame();
                 log.info("Game Auto-Stopped at date: {}", currentDate);
                 return;
             }
-            
+
             currentDate = currentDate.plusDays(1);
+
+            // 4. Create Monthly Snapshot if 1st day of month
+            // 날짜가 하루 증가했으므로, 증가한 날짜(currentDate)가 1일이면 지난 달에 대한 결산이 아닌
+            // '이번 달 시작 시점'의 자산 상태를 저장.
+            // 요구사항: 한 달마다 스냅샷을 찍어 유저들 기록을 보여줌.
+            // 매월 1일에 스냅샷을 찍으면 됨.
+            if (currentDate.getDayOfMonth() == 1) {
+                try {
+                    snapshotService.createMonthlySnapshots(currentDate);
+                } catch (Exception e) {
+                    log.error("Failed to create monthly snapshots: {}", e.getMessage());
+                }
+            }
         }
 
         // 2. Save Next Date to Redis
@@ -127,58 +142,60 @@ public class GameScheduler {
         // 3. Fetch and Broadcast All Listed Assets with Latest Prices
         LocalDate previousDate = currentDate.minusDays(1);
         final LocalDate finalCurrentDate = currentDate; // For lambda
-        
+
         // Get all assets
         List<Asset> allAssets = assetRepository.findAll();
-        
+
         if (!allAssets.isEmpty()) {
             java.util.List<Map<String, Object>> assetList = new java.util.ArrayList<>();
-            
+
             for (Asset asset : allAssets) {
                 // Check if asset has listingDate and is not listed yet
-                if (asset.getListingDate() != null && asset.getListingDate().isAfter(finalCurrentDate)) {
+                if (asset.getListingDate() != null && asset.getListingDate()
+                    .isAfter(finalCurrentDate)) {
                     // Skip assets not yet listed
                     continue;
                 }
-                
+
                 // Try to get current date price first
                 Optional<PriceHistory> currentPrice = priceHistoryRepository
                     .findByAssetAndMarketDate(asset, currentDate);
-                
+
                 PriceHistory price;
                 if (currentPrice.isPresent()) {
                     price = currentPrice.get();
                 } else {
                     // If no data for current date, get the latest available price
                     List<PriceHistory> latestPrices = priceHistoryRepository
-                        .findLatestByAssetBeforeDate(asset, finalCurrentDate, 
+                        .findLatestByAssetBeforeDate(asset, finalCurrentDate,
                             org.springframework.data.domain.PageRequest.of(0, 1));
                     price = latestPrices.isEmpty() ? null : latestPrices.get(0);
                 }
-                
+
                 // Skip if no price data at all (not yet listed or no historical data)
                 if (price == null) {
                     continue;
                 }
-                
+
                 // Calculate change rate and change amount
                 PriceHistory previousPrice = priceHistoryRepository
                     .findByAssetAndMarketDate(asset, previousDate)
                     .orElse(null);
-                
+
                 double changeRate = 0.0;
                 long changeAmount = 0;
-                
+
                 if (previousPrice != null) {
-                    java.math.BigDecimal priceDiff = price.getPrice().subtract(previousPrice.getPrice());
+                    java.math.BigDecimal priceDiff = price.getPrice()
+                        .subtract(previousPrice.getPrice());
                     changeAmount = priceDiff.longValue();
-                    
+
                     changeRate = priceDiff
                         .divide(previousPrice.getPrice(), 4, java.math.RoundingMode.HALF_UP)
                         .multiply(java.math.BigDecimal.valueOf(100))
                         .doubleValue();
                 }
-                
+
                 // Build data
                 Map<String, Object> data = new HashMap<>();
                 data.put("assetId", asset.getId());
@@ -189,7 +206,7 @@ public class GameScheduler {
                 data.put("changeAmount", changeAmount);
                 data.put("timestamp", java.time.LocalDateTime.now().toString());
                 data.put("marketDate", price.getMarketDate().toString());
-                
+
                 // Update Redis Cache
                 String key = ASSET_PRICE_KEY_PREFIX + asset.getId();
                 redisTemplate.opsForValue().set(key, data, 10, TimeUnit.SECONDS);
@@ -200,11 +217,13 @@ public class GameScheduler {
                 // Broadcast Individual Price
                 messagingTemplate.convertAndSend("/topic/assets/" + asset.getId(), data);
             }
-            
-            // Broadcast All Assets
+
+            // 6. Broadcast All Assets
             messagingTemplate.convertAndSend("/topic/assets", assetList);
-            
-            log.info("Broadcasted {} listed assets with latest prices.", assetList.size());
+            log.info(">>>> Broadcasted {} assets.", assetList.size());
+
+            // 7. Real-time User ROI Broadcast
+            broadcastUserROI();
         }
 
         // 4. Fetch News for this Date
@@ -216,10 +235,44 @@ public class GameScheduler {
                 newsData.put("newsId", news.getId());
                 newsData.put("title", news.getTitle());
                 newsData.put("marketDate", currentDate.toString());
-                
-                messagingTemplate.convertAndSend("/topic/news", newsData); // Broadcast to global news topic
+
+                messagingTemplate.convertAndSend("/topic/news",
+                    newsData); // Broadcast to global news topic
             }
             log.info("Broadcasted {} news items.", newsList.size());
+        }
+    }
+
+    /**
+     * 모든 유저의 ROI를 계산하여 WebSocket으로 개별 전송
+     */
+    private void broadcastUserROI() {
+        try {
+            List<com.ragohaltte.backend.user.entity.User> users = userRepository.findAll();
+            int count = 0;
+
+            for (com.ragohaltte.backend.user.entity.User user : users) {
+                if (Boolean.TRUE.equals(user.getIsDeleted())) continue;
+
+                try {
+                    com.ragohaltte.backend.user.dto.UserResponse response =
+                        userService.buildUserResponse(user, null);
+
+                    // Send to specific user
+                    messagingTemplate.convertAndSendToUser(
+                        user.getId().toString(),
+                        "/queue/info",
+                        response
+                    );
+                    count++;
+                } catch (Exception e) {
+                    log.warn("Failed to broadcast ROI for user {}: {}", user.getId(), e.getMessage());
+                }
+            }
+
+            log.debug("📊 Broadcasted ROI to {} users", count);
+        } catch (Exception e) {
+            log.error("Failed to broadcast user ROI: {}", e.getMessage());
         }
     }
 }
