@@ -51,28 +51,28 @@ export function LoginPage() {
     };
 
     return (
-        <div className="min-h-screen bg-[#e0e0e0] flex items-center justify-center p-4">
+        <div className="min-h-screen bg-gradient-to-br from-[#FFF0EB] via-[#FFF8F3] to-[#F7E7DC] flex items-center justify-center p-4">
             <div className="absolute top-4 left-4">
                 <Button
                     variant="ghost"
                     onClick={() => navigate("/")}
-                    className="font-pixel text-gray-600 hover:text-black"
+                    className="font-pixel text-[#B5838D] hover:text-[#E5989B]"
                 >
                     <ArrowLeft className="mr-2 h-4 w-4" /> BACK
                 </Button>
             </div>
 
-            <RetroCard className="w-full max-w-md p-8 bg-[#f0f0f0]">
+            <RetroCard className="w-full max-w-md p-8 bg-white/90 border-2 border-[#E5989B]">
                 <div className="text-center mb-8">
-                    <h1 className="text-3xl font-black font-mono tracking-tighter mb-2">LOGIN</h1>
-                    <p className="text-gray-500 font-pixel text-xs">WELCOME BACK, TRADER</p>
+                    <h1 className="text-3xl font-black font-mono tracking-tighter mb-2 text-[#5D4E6D]">LOGIN</h1>
+                    <p className="text-[#B5838D] font-pixel text-xs">WELCOME BACK, TRADER</p>
                 </div>
 
                 <form onSubmit={handleFormSubmit} className="space-y-6">
                     <div className="space-y-2">
-                        <Label className="font-pixel text-xs text-gray-500">EMAIL (LOGIN ID)</Label>
+                        <Label className="font-pixel text-xs text-[#B5838D]">EMAIL (LOGIN ID)</Label>
                         <div className="relative">
-                            <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                            <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#E5989B]" />
                             <Input
                                 type="text"
                                 value={email}
@@ -85,9 +85,9 @@ export function LoginPage() {
                     </div>
 
                     <div className="space-y-2">
-                        <Label className="font-pixel text-xs text-gray-500">PASSWORD</Label>
+                        <Label className="font-pixel text-xs text-[#B5838D]">PASSWORD</Label>
                         <div className="relative">
-                            <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                            <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#E5989B]" />
                             <Input
                                 type="password"
                                 value={password}
@@ -101,7 +101,7 @@ export function LoginPage() {
 
                     <Button
                         type="submit"
-                        className="w-full h-12 font-pixel text-lg bg-black hover:bg-gray-800 text-white shadow-[4px_4px_0_rgba(0,0,0,0.2)] active:shadow-none active:translate-y-[2px] transition-all"
+                        className="w-full h-12 font-pixel text-lg bg-gradient-to-r from-[#FFB4A2] to-[#E5989B] hover:from-[#E5989B] hover:to-[#FFB4A2] text-white shadow-[4px_4px_0_rgba(229,152,155,0.3)] active:shadow-none active:translate-y-[2px] transition-all border-0"
                         disabled={loading}
                     >
                         {loading ? "LOGGING IN..." : "LOGIN"}
@@ -109,8 +109,8 @@ export function LoginPage() {
                 </form>
 
                 <div className="mt-6 text-center">
-                    <p className="text-xs font-pixel text-gray-500">
-                        Don't have an account? <span className="text-blue-600 cursor-pointer hover:underline" onClick={() => navigate("/")}>Play as Guest</span>
+                    <p className="text-xs font-pixel text-[#B5838D]">
+                        Don't have an account? <span className="text-[#E5989B] cursor-pointer hover:underline" onClick={() => navigate("/")}>Play as Guest</span>
                     </p>
                 </div>
             </RetroCard>

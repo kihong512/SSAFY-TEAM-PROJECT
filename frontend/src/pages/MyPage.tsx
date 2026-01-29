@@ -3,11 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { fetchMySnapshots, type Snapshot } from "../api/snapshotApi";
-import { fetchTradeHistory, type TradeHistory } from "../api/tradeApi";
 import type { User } from "../types";
 import { RetroCard } from "../components/ui/RetroCard";
 import { Button } from "../components/ui/button";
-import { ArrowLeft, TrendingUp, Trophy, AlertTriangle, User as UserIcon, Settings, Coins, Wallet, Share2Icon } from "lucide-react";
+import { ArrowLeft, TrendingUp, AlertTriangle, Settings, Coins, Wallet, Link, Plus } from "lucide-react";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip } from 'recharts';
 import {
     Dialog,
@@ -19,6 +18,7 @@ import {
 } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
+import { lotteryApi, type LotteryMyTicket } from "../api/lotteryApi";
 
 interface MyPageProps {
     user: User;
@@ -28,15 +28,19 @@ interface MyPageProps {
 export function MyPage({ onBankruptcy }: MyPageProps) {
     const navigate = useNavigate();
     const { user, claimPrize, linkAccount, updateUserInfo, sendVerificationCode, verifyEmail, logout } = useUser();
-    const { stocks, gameDate } = useMarket();
+    const { stocks } = useMarket();
 
     const [chartView, setChartView] = useState<"roi" | "rank">("roi");
+    const [portfolioView, setPortfolioView] = useState<"holdings" | "history">("holdings");
     const [isBankruptcyOpen, setIsBankruptcyOpen] = useState(false);
     const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
     const [isLinkAccountOpen, setIsLinkAccountOpen] = useState(false);
 
     // Lottery State
     const [localUnclaimedAmount, setLocalUnclaimedAmount] = useState(0);
+    const [myTickets, setMyTickets] = useState<LotteryMyTicket[]>([]);
+
+
 
     // Form States
     const [linkEmail, setLinkEmail] = useState("");
@@ -51,64 +55,47 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     const [isEditUnlocked, setIsEditUnlocked] = useState(false);
 
     const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
-    const [tradeHistory, setTradeHistory] = useState<TradeHistory[]>([]);
+
     const [loading, setLoading] = useState(true);
 
-    const loadSnapshots = async () => {
-        try {
-            const data = await fetchMySnapshots();
-            setSnapshots(data);
-        } catch (error) {
-            console.error("Failed to load snapshots", error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const loadLotteryWinnings = async () => {
-        try {
-            const { lotteryApi } = await import("../api/lotteryApi");
-            const data = await lotteryApi.getUnclaimedPrizes();
-            setLocalUnclaimedAmount(data.totalUnclaimedAmount);
-        } catch (error) {
-            console.error("Failed to load lottery winnings", error);
-        }
-    };
-
-    const loadTradeHistory = async () => {
-        try {
-            const data = await fetchTradeHistory(100);
-            setTradeHistory(data);
-        } catch (error) {
-            console.error("Failed to load trade history", error);
-        }
-    };
-
-    // Initial Load & User Change
     useEffect(() => {
         if (!user.id) return;
 
         setEditNickname(user.nickname);
         setLinkNickname(user.nickname);
 
+        const loadSnapshots = async () => {
+            try {
+                const data = await fetchMySnapshots();
+                setSnapshots(data);
+            } catch (error) {
+                console.error("Failed to load snapshots", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        const loadLotteryData = async () => {
+            try {
+                // Winnings
+                const winningsData = await lotteryApi.getUnclaimedPrizes();
+                setLocalUnclaimedAmount(winningsData.totalUnclaimedAmount);
+
+                // History
+                const ticketsData = await lotteryApi.getMyTickets();
+                setMyTickets(ticketsData.tickets);
+
+
+
+            } catch (error) {
+                console.error("Failed to load lottery data", error);
+            }
+        };
+
         loadSnapshots();
-        loadLotteryWinnings();
-        loadTradeHistory();
+        loadLotteryData();
     }, [user]);
 
-    // Game Date Listener for Auto-Refresh Snapshots
-    // Check if month changed (e.g. 1st day of month)
-    useEffect(() => {
-        if (gameDate.getDate() === 1) {
-            console.log("📅 New Month Detected! Refreshing Snapshots...");
-            // Add a small delay to ensure backend has processed it
-            setTimeout(() => {
-                loadSnapshots();
-            }, 1000);
-        }
-    }, [gameDate]);
-
-    // Helper to get stock details
     const getStock = (id: string) => stocks.find(s => s.id === id);
 
     const handleClaim = async () => {
@@ -122,21 +109,16 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         if (linkStep === "email") {
             if (!linkEmail) return;
             const success = await sendVerificationCode(linkEmail);
-            if (success) {
-                setLinkStep("verify");
-            }
+            if (success) setLinkStep("verify");
         } else if (linkStep === "verify") {
             if (!linkCode) return;
             const success = await verifyEmail(linkEmail, linkCode);
-            if (success) {
-                setLinkStep("setup");
-            }
+            if (success) setLinkStep("setup");
         } else if (linkStep === "setup") {
             if (!linkNickname || !linkPassword) {
                 alert("Please fill in all fields");
                 return;
             }
-            // Use email as loginId
             const success = await linkAccount({
                 loginId: linkEmail,
                 password: linkPassword,
@@ -147,14 +129,11 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     };
 
     const handleUnlockEdit = async () => {
-        if (editCurrentPassword) {
-            // Mock validation:
-            if (editCurrentPassword.length > 0) {
-                setIsEditUnlocked(true);
-                setEditNickname(user.nickname); // Pre-fill
-            } else {
-                alert("Password required");
-            }
+        if (editCurrentPassword && editCurrentPassword.length > 0) {
+            setIsEditUnlocked(true);
+            setEditNickname(user.nickname);
+        } else {
+            alert("Password required");
         }
     };
 
@@ -171,470 +150,509 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         }
     };
 
+    const totalProfit = user.balance - 10000000; // Assuming initial 10m
+    const profitRate = (totalProfit / 10000000) * 100;
+
+
     return (
-        <div className="flex flex-col h-full gap-4 pb-2">
+        <div className="flex flex-col h-full gap-6 pb-4 overflow-y-auto custom-scrollbar px-4 relative">
 
-            {/* Header Area (Back Button + UserProfile) */}
-            <div className="flex gap-4 shrink-0 h-16">
-                <Button
-                    onClick={() => navigate("/")}
-                    className="h-full aspect-square bg-white border-2 border-black shadow-[4px_4px_0_#000] rounded-lg hover:translate-y-[1px] hover:shadow-[2px_2px_0_#000] active:translate-y-[2px] active:shadow-none transition-all flex items-center justify-center p-0"
-                >
-                    <ArrowLeft size={24} className="text-[#1E293B]" />
-                    <span className="text-[#1E293B] font-bold ml-1">BACK</span>
-                </Button>
+            {/* Header: Back Button & Title & Balance & Actions */}
+            <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-6 shrink-0 mt-2 border-b border-cyan-500/20 pb-6">
+                <div className="flex items-center gap-4">
+                    <Button
+                        onClick={() => navigate("/")}
+                        className="font-pixel bg-[#0F172A] hover:bg-[#1E293B] text-cyan-400 border border-cyan-500/50 shadow-[0_0_10px_rgba(34,211,238,0.2)] px-4 py-2 rounded transition-all hover:scale-105 uppercase tracking-wide font-bold flex items-center gap-2"
+                    >
+                        <ArrowLeft className="w-4 h-4" />
+                        BACK
+                    </Button>
+                    <h1 className="text-4xl md:text-5xl font-black font-pixel text-[#FCD34D] drop-shadow-[0_0_15px_rgba(252,211,77,0.5)] tracking-widest uppercase">
+                        THE VAULT
+                    </h1>
+                </div>
 
-                <div className="flex-1 flex items-center justify-between bg-white border-2 border-black px-4 py-2 shadow-[4px_4px_0_#000] rounded-lg h-full">
-                    <div className="flex justify-start items-center gap-3">
-                        <div className="w-10 h-10 bg-gradient-to-br from-[#F472B6] to-[#DB2777] border-[2px] border-black flex items-center justify-center rounded-full shadow-sm">
-                            <UserIcon size={20} className="text-white" />
+                {/* Right Side: Balance + Actions */}
+                <div className="flex flex-col md:flex-row items-end md:items-center gap-6 w-full xl:w-auto">
+                    {/* Balance Info */}
+                    <div className="flex flex-col items-end bg-[#020617] border border-[#22D3EE]/30 rounded-lg px-6 py-2 shadow-[0_0_20px_rgba(34,211,238,0.1)] relative overflow-hidden group">
+                        <div className="absolute inset-0 bg-[linear-gradient(rgba(34,211,238,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(34,211,238,0.05)_1px,transparent_1px)] bg-[size:10px_10px] pointer-events-none"></div>
+                        <div className="flex items-baseline gap-3 relative z-10">
+                            <span className="text-[#22D3EE] font-pixel tracking-[0.2em] text-3xl font-bold uppercase">TOTAL</span>
+                            <span className="text-5xl md:text-4xl font-black font-pixel text-white tracking-widest tabular-nums drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]">
+                                ₩{user.balance.toLocaleString()}
+                            </span>
                         </div>
-                        <div className="flex flex-col justify-center">
-                            <div className="flex items-center gap-2">
-                                <h1 className="font-rounded font-bold text-lg text-[#1E293B] leading-none">{user.nickname}</h1>
-                                <span className="font-pixel text-[10px] bg-cyan-200 text-cyan-900 px-1.5 py-[1px] border border-black rounded-full leading-none font-bold uppercase">{user.class}</span>
-                            </div>
-                            <div className="font-pixel text-[10px] text-[#64748B] mt-0.5">
-                                RANK #{user.rank} • BALANCE: ₩{user.balance.toLocaleString()}
-                            </div>
+                        <div className={`font-pixel text-xs tracking-wide font-bold relative z-10 ${profitRate >= 0 ? 'text-[#F87171]' : 'text-[#60A5FA]'}`}>
+                            {totalProfit > 0 ? '+' : ''}₩{totalProfit.toLocaleString()} ({profitRate.toFixed(1)}%)
                         </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                        {user.role === 'GUEST' && (
-                            <Button
-                                variant="default"
-                                size="sm"
-                                className="h-8 font-pixel mr-2 bg-gradient-to-r from-green-400 to-emerald-500 border-2 border-emerald-700 shadow-[2px_2px_0_#065f46]"
-                                onClick={() => setIsLinkAccountOpen(true)}
-                            >
-                                <Share2Icon className="w-3 h-3 mr-1.5" /> CONNECT
-                            </Button>
-                        )}
 
+                    {/* Actions */}
+                    <div className="flex items-center gap-2 pl-0 md:pl-2">
                         <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-8 font-pixel border-2 border-black shadow-[2px_2px_0_#000] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#000] transition-all text-xs h-8 px-3"
-                            onClick={() => setIsEditProfileOpen(true)}
+                            variant="ghost"
+                            size="icon"
+                            className="bg-[#0F172A] border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10 hover:text-cyan-300 w-10 h-10 rounded-lg transition-all"
+                            onClick={() => setIsLinkAccountOpen(true)}
+                            title="Link Account"
                         >
-                            <Settings className="w-3 h-3 mr-1.5" /> EDIT
+                            <Link className="w-5 h-5" />
                         </Button>
                         <Button
-                            variant="destructive"
-                            size="sm"
-                            className="h-8 font-pixel border-2 border-black shadow-[2px_2px_0_#000] hover:translate-y-[1px] hover:shadow-[1px_1px_0_#000] transition-all text-xs h-8 px-3 ml-2"
-                            onClick={logout}
+                            variant="ghost"
+                            size="icon"
+                            className="bg-[#0F172A] border border-white/10 text-slate-400 hover:bg-white/10 hover:text-white w-10 h-10 rounded-lg transition-all"
+                            onClick={() => setIsEditProfileOpen(true)}
+                            title="Edit Profile"
                         >
-                            LOGOUT
+                            <Settings className="w-5 h-5" />
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="bg-[#0F172A] border border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 w-10 h-10 rounded-lg transition-all"
+                            onClick={logout}
+                            title="Logout"
+                        >
+                            <ArrowLeft className="w-5 h-5 rotate-180" />
                         </Button>
                     </div>
                 </div>
             </div>
 
-            {/* Middle Section: Grid Layout */}
-            <div className="flex-1 min-h-0 flex flex-col gap-4">
+            {/* Main Content Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-                {/* Top Row (50%) */}
-                <div className="flex-1 min-h-0 flex gap-4">
+                {/* Left Column: Asset Allocation & History (Span 2) */}
+                {/* Left Column: Asset Allocation & History (Span 2) */}
+                <div className="lg:col-span-2 space-y-6">
 
-                    {/* Section 1: Stock Holdings (60%) */}
-                    <div className="flex-[6] min-w-0">
-                        <RetroCard variant="terminal" title="MY_PORTFOLIO" className="h-full relative">
+                    {/* Unified Assets & Activity Card */}
+                    <RetroCard variant="terminal" title="ASSETS & ACTIVITY" icon={<Wallet size={20} />} className="min-h-[500px]">
+                        <div className="flex flex-col h-full">
+                            {/* Tabs */}
+                            <div className="flex items-center gap-2 px-4 py-3 border-b border-white/10 bg-black/20">
+                                <button
+                                    onClick={() => setPortfolioView("holdings")}
+                                    className={`px-4 py-1.5 rounded text-xs font-pixel font-bold transition-all border ${portfolioView === "holdings"
+                                        ? "bg-[#22D3EE]/20 text-[#22D3EE] border-[#22D3EE]/50 shadow-[0_0_10px_rgba(34,211,238,0.1)]"
+                                        : "border-transparent text-slate-500 hover:text-slate-300 hover:bg-white/5"
+                                        }`}
+                                >
+                                    HOLDINGS
+                                </button>
+                                <button
+                                    onClick={() => setPortfolioView("history")}
+                                    className={`px-4 py-1.5 rounded text-xs font-pixel font-bold transition-all border ${portfolioView === "history"
+                                        ? "bg-[#22D3EE]/20 text-[#22D3EE] border-[#22D3EE]/50 shadow-[0_0_10px_rgba(34,211,238,0.1)]"
+                                        : "border-transparent text-slate-500 hover:text-slate-300 hover:bg-white/5"
+                                        }`}
+                                >
+                                    HISTORY
+                                </button>
+                            </div>
 
+                            {/* Content Area */}
+                            <div className="p-4 flex-1">
+                                {portfolioView === "holdings" ? (
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-left font-mono text-sm">
+                                            <thead className="text-[#22D3EE] border-b border-[#22D3EE]/30">
+                                                <tr>
+                                                    <th className="py-3 pl-2">ASSET</th>
+                                                    <th className="py-3 text-right">QTY</th>
+                                                    <th className="py-3 text-right">AVG PRICE</th>
+                                                    <th className="py-3 text-right">CURRENT</th>
+                                                    <th className="py-3 text-right">RETURN</th>
+                                                    <th className="py-3 text-center">ACTION</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-white/10">
+                                                {user.portfolio.map((item) => {
+                                                    const stock = getStock(item.stockId);
+                                                    if (!stock) return null;
+                                                    const itemProfit = (stock.price - item.averagePrice) / item.averagePrice * 100;
 
-                            <div className="bg-white p-2 h-full overflow-y-auto custom-scrollbar">
-                                <div className="grid grid-cols-[auto_1fr_1fr_1fr_1fr] gap-2 font-pixel text-xs text-gray-500 border-b-2 border-gray-100 pb-2 mb-2 sticky top-0 bg-white z-10">
-                                    <div className="w-8">ICON</div>
-                                    <div>NAME</div>
-                                    <div className="text-right">QTY</div>
-                                    <div className="text-right">AVG</div>
-                                    <div className="text-right">CUR</div>
-                                </div>
-
-                                {user.portfolio.map((item) => {
-                                    const stock = getStock(item.stockId);
-                                    if (!stock) return null;
-                                    const profit = (stock.price - item.averagePrice) / item.averagePrice * 100;
-
-                                    return (
-                                        <div
-                                            key={item.stockId}
-                                            className="grid grid-cols-[auto_1fr_1fr_1fr_1fr] gap-2 items-center py-1 border-b border-dashed border-gray-200 last:border-0 hover:bg-gray-100 cursor-pointer transition-colors"
-                                            onClick={() => navigate(`/stock/${item.stockId}`)}
-                                        >
-                                            <div className="text-xl">{stock.logo}</div>
-                                            <div className="font-bold text-gray-800">{stock.name}</div>
-                                            <div className="text-right font-mono">{item.quantity}</div>
-                                            <div className="text-right font-mono text-gray-500 text-[10px]">{item.averagePrice.toLocaleString()}</div>
-                                            <div className="text-right">
-                                                <div className="font-bold text-[10px]">{stock.price.toLocaleString()}</div>
-                                                <span className={`text-[9px] ${profit >= 0 ? "text-red-500" : "text-blue-500"}`}>
-                                                    {profit >= 0 ? "+" : ""}{profit.toFixed(1)}%
-                                                </span>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-
-                                {user.portfolio.length === 0 && (
-                                    <div className="h-full flex flex-col items-center justify-center text-gray-400 font-pixel opacity-50">
-                                        <AlertTriangle size={32} className="mb-2" />
-                                        NO STOCKS FOUND
+                                                    return (
+                                                        <tr key={item.stockId} className="group hover:bg-white/5 transition-colors">
+                                                            <td className="py-3 pl-2">
+                                                                <div className="flex items-center gap-3">
+                                                                    <div className="w-8 h-8 rounded bg-white/5 flex items-center justify-center border border-white/10 text-lg">
+                                                                        {stock.logo}
+                                                                    </div>
+                                                                    <div className="flex flex-col">
+                                                                        <span className="font-bold text-white">{stock.name}</span>
+                                                                        <span className="text-xs text-slate-500">{stock.id}</span>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td className="py-3 text-right text-white">
+                                                                {item.quantity.toLocaleString()}
+                                                            </td>
+                                                            <td className="py-3 text-right text-slate-400">
+                                                                ₩{Math.floor(item.averagePrice).toLocaleString()}
+                                                            </td>
+                                                            <td className="py-3 text-right text-white">
+                                                                ₩{stock.price.toLocaleString()}
+                                                            </td>
+                                                            <td className={`py-3 text-right font-bold ${itemProfit >= 0 ? "text-[#F87171]" : "text-[#60A5FA]"}`}>
+                                                                {itemProfit >= 0 ? "+" : ""}{itemProfit.toFixed(1)}%
+                                                            </td>
+                                                            <td className="py-3 text-center">
+                                                                <div className="flex items-center justify-center gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
+                                                                    <Button
+                                                                        size="sm"
+                                                                        className="h-7 text-xs bg-[#1E293B] hover:bg-[#334155] text-[#22D3EE] border border-[#22D3EE]/50"
+                                                                        onClick={() => navigate(`/stock/${stock.id}`)}
+                                                                    >
+                                                                        BUY
+                                                                    </Button>
+                                                                    <Button
+                                                                        size="sm"
+                                                                        className="h-7 text-xs bg-[#331111] hover:bg-[#450a0a] text-red-400 border border-red-500/30"
+                                                                        onClick={() => navigate(`/stock/${stock.id}`)}
+                                                                    >
+                                                                        SELL
+                                                                    </Button>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                                {/* Buy New Row */}
+                                                <tr className="hover:bg-white/5 transition-colors cursor-pointer border-t border-dashed border-white/20" onClick={() => navigate("/")}>
+                                                    <td colSpan={6} className="py-4 text-center text-[#22D3EE] font-pixel tracking-widest hover:text-cyan-300">
+                                                        <div className="flex items-center justify-center gap-2">
+                                                            <Plus className="w-4 h-4" /> BUY NEW ASSET
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                ) : (
+                                    <div className="overflow-x-auto max-h-[400px] custom-scrollbar">
+                                        <table className="w-full text-left font-mono text-sm">
+                                            <thead className="text-slate-400 border-b border-slate-700 bg-[#0F172A] sticky top-0 z-10">
+                                                <tr>
+                                                    <th className="py-2 pl-2">TIME</th>
+                                                    <th className="py-2">ASSET</th>
+                                                    <th className="py-2 text-center">TYPE</th>
+                                                    <th className="py-2 text-right">PRICE</th>
+                                                    <th className="py-2 text-right">QTY</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-white/5">
+                                                {(!user.transactions || user.transactions.length === 0) ? (
+                                                    <tr>
+                                                        <td colSpan={5} className="py-8 text-center text-slate-600 font-pixel">
+                                                            NO TRANSACTIONS RECORDED
+                                                        </td>
+                                                    </tr>
+                                                ) : (
+                                                    [...user.transactions].reverse().map((tx) => (
+                                                        <tr key={tx.id} className="hover:bg-white/5 transition-colors">
+                                                            <td className="py-2 pl-2 text-xs text-slate-500">
+                                                                {new Date(tx.timestamp).toLocaleString(undefined, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                                            </td>
+                                                            <td className="py-2 text-white font-bold">
+                                                                {tx.stockName}
+                                                            </td>
+                                                            <td className="py-2 text-center">
+                                                                <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${tx.type === 'buy'
+                                                                    ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                                                                    : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                                                                    }`}>
+                                                                    {tx.type}
+                                                                </span>
+                                                            </td>
+                                                            <td className="py-2 text-right text-slate-300">
+                                                                ₩{tx.price.toLocaleString()}
+                                                            </td>
+                                                            <td className="py-2 text-right text-white">
+                                                                {tx.quantity.toLocaleString()}
+                                                            </td>
+                                                        </tr>
+                                                    ))
+                                                )}
+                                            </tbody>
+                                        </table>
                                     </div>
                                 )}
                             </div>
-                        </RetroCard>
-                    </div>
+                        </div>
+                    </RetroCard>
+                </div>
 
-                    {/* Section 2: Performance Charts (40%) */}
-                    <div className="flex-[4] min-w-0">
-                        <RetroCard variant="game-panel" title="ANALYTICS" className="h-full flex flex-col min-h-0">
-                            <div className="flex items-center gap-2 p-2 bg-[#FEFCE8] border-b-2 border-[#FEF08A]">
+                {/* Right Column: Analytics & Lottery (Span 1) */}
+                <div className="space-y-6 flex flex-col h-full">
+
+                    {/* 1. Account Analytics (Swapped to Top) */}
+                    <RetroCard variant="terminal" title="ACCOUNT METRICS" icon={<TrendingUp size={20} />} className="min-h-[300px] flex-1">
+                        <div className="p-4 h-full flex flex-col gap-4">
+                            {/* Toggle */}
+                            <div className="flex bg-[#0F172A] p-1 rounded-lg border border-slate-700 w-fit">
                                 <button
                                     onClick={() => setChartView("roi")}
-                                    className={`flex-1 flex items-center justify-center gap-1 font-pixel text-xs py-1 border-2 rounded ${chartView === "roi" ? "bg-[#FCD34D] border-[#F59E0B] text-[#78350F]" : "bg-white border-gray-300 text-gray-500"}`}
+                                    className={`px-4 py-1.5 rounded text-xs font-pixel font-bold transition-all ${chartView === "roi" ? "bg-[#3B82F6] text-white shadow-lg" : "text-slate-400 hover:text-white"}`}
                                 >
-                                    <TrendingUp size={12} /> ROI
+                                    ROI TREND
                                 </button>
                                 <button
                                     onClick={() => setChartView("rank")}
-                                    className={`flex-1 flex items-center justify-center gap-1 font-pixel text-xs py-1 border-2 rounded ${chartView === "rank" ? "bg-[#FCD34D] border-[#F59E0B] text-[#78350F]" : "bg-white border-gray-300 text-gray-500"}`}
+                                    className={`px-4 py-1.5 rounded text-xs font-pixel font-bold transition-all ${chartView === "rank" ? "bg-[#8B5CF6] text-white shadow-lg" : "text-slate-400 hover:text-white"}`}
                                 >
-                                    <Trophy size={12} /> RANK
+                                    RANKING HISTORY
                                 </button>
                             </div>
-                            <div className="h-full bg-white p-2 min-h-[200px]">
+
+                            {/* Chart */}
+                            <div className="flex-1 bg-[#0F172A] border border-slate-700 rounded-lg p-2 min-h-[200px]">
                                 {loading ? (
-                                    <div className="h-full flex items-center justify-center text-gray-400 font-pixel">
-                                        LOADING...
-                                    </div>
-                                ) : snapshots.length === 0 ? (
-                                    <div className="h-full flex items-center justify-center text-gray-400 font-pixel">
-                                        NO DATA AVAILABLE
-                                    </div>
-                                ) : (
+                                    <div className="h-full flex items-center justify-center text-slate-500 font-pixel animate-pulse">LOADING ANALYTICS...</div>
+                                ) : snapshots.length > 0 ? (
                                     <ResponsiveContainer width="100%" height="100%">
-                                        <LineChart
-                                            data={snapshots.map(s => ({
-                                                name: s.month ? s.month.substring(2) : '??',
-                                                value: chartView === "roi" ? Number(s.profitRate ?? 0) : (s.rank ?? 0)
-                                            }))}
-                                            margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
-                                        >
-                                            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                                            <XAxis dataKey="name" tick={{ fontSize: 10, fontFamily: 'var(--font-pixel)' }} />
-                                            <YAxis tick={{ fontSize: 10, fontFamily: 'var(--font-pixel)' }} reversed={chartView === "rank"} />
+                                        <LineChart data={snapshots}>
+                                            <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" vertical={false} />
+                                            <XAxis
+                                                dataKey="recordedAt"
+                                                stroke="#475569"
+                                                tick={{ fill: '#64748B', fontFamily: 'monospace', fontSize: 10 }}
+                                                tickFormatter={(val) => new Date(val).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' })}
+                                            />
+                                            <YAxis
+                                                stroke="#475569"
+                                                tick={{ fill: '#64748B', fontFamily: 'monospace', fontSize: 10 }}
+                                                domain={['auto', 'auto']}
+                                            />
                                             <RechartsTooltip
-                                                contentStyle={{ fontFamily: 'var(--font-pixel)', fontSize: '12px', borderRadius: '0px', border: '2px solid black', boxShadow: '4px 4px 0 rgba(0,0,0,0.1)' }}
+                                                contentStyle={{ backgroundColor: '#0F172A', border: '1px solid #334155', color: '#fff', fontFamily: 'monospace' }}
                                             />
                                             <Line
                                                 type="monotone"
-                                                dataKey="value"
-                                                stroke={chartView === "roi" ? "#F43F5E" : "#8B5CF6"}
-                                                strokeWidth={3}
-                                                dot={{ r: 4, strokeWidth: 2, fill: "white" }}
-                                                activeDot={{ r: 6, strokeWidth: 0 }}
+                                                dataKey={chartView === "roi" ? "totalBalance" : "rank"}
+                                                stroke={chartView === "roi" ? "#3B82F6" : "#8B5CF6"}
+                                                strokeWidth={2}
+                                                dot={false}
                                             />
                                         </LineChart>
                                     </ResponsiveContainer>
+                                ) : (
+                                    <div className="h-full flex items-center justify-center text-slate-500 font-pixel">NO HISTORICAL DATA RECORDED</div>
                                 )}
                             </div>
-                        </RetroCard>
-                    </div>
-                </div>
+                        </div>
+                    </RetroCard>
 
-
-                {/* Bottom Row (50%) */}
-                <div className="flex-1 min-h-0 flex gap-4">
-
-                    {/* Section 3: Transaction History (60%) */}
-                    <div className="flex-[6] min-w-0">
-                        <RetroCard variant="terminal" title="HISTORY_LOG" className="h-full">
-                            <div className="bg-[#1E293B] h-full overflow-y-auto custom-scrollbar p-2 text-green-400 font-mono text-xs">
-                                <table className="w-full text-left border-collapse">
-                                    <thead className="sticky top-0 bg-[#0F172A] shadow-sm z-10">
-                                        <tr className="text-gray-500 border-b border-gray-700">
-                                            <th className="py-2">TIME</th>
-                                            <th className="py-2">STOCK</th>
-                                            <th className="py-2">TYPE</th>
-                                            <th className="py-2 text-right">QTY</th>
-                                            <th className="py-2 text-right">PRICE</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {tradeHistory.map((tx) => (
-                                            <tr key={tx.id} className="border-b border-gray-800 hover:bg-[#334155]">
-                                                <td className="py-2 opacity-70">{new Date(tx.createdAt).toLocaleTimeString()}</td>
-                                                <td className="py-2 text-white">{tx.assetName}</td>
-                                                <td className={`py-2 ${tx.type === 'BUY' ? 'text-red-400' : 'text-blue-400'}`}>
-                                                    {tx.type}
-                                                </td>
-                                                <td className="py-2 text-right">{tx.quantity}</td>
-                                                <td className="py-2 text-right opacity-70">{tx.price.toLocaleString()}</td>
-                                            </tr>
-                                        ))}
-                                        {tradeHistory.length === 0 && (
-                                            <tr>
-                                                <td colSpan={5} className="py-8 text-center text-gray-600 italic">
-                                                    NO TRANSACTIONS RECORDED
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </RetroCard>
-                    </div>
-
-                    {/* Section 4: Lottery Winnings (40%) */}
-                    <div className="flex-[4] min-w-0">
-                        <RetroCard variant="game-panel" title="WINNINGS" className="h-full bg-[#FFF7ED] relative overflow-hidden group">
-                            {/* Background Decoration */}
-                            <div className="absolute inset-0 opacity-10 pointer-events-none"
-                                style={{
-                                    backgroundImage: 'radial-gradient(circle, #F59E0B 2px, transparent 2.5px)',
-                                    backgroundSize: '20px 20px'
-                                }}
-                            />
-
-                            <div className="h-full flex flex-col p-3 relative z-10 overflow-hidden">
-                                {/* 1. Header Zone (Fixed Height) */}
-                                <div className="shrink-0 flex items-center justify-between border-b-2 border-dashed border-amber-200 pb-2 mb-1">
-                                    <div className="flex flex-col">
-                                        <span className="font-pixel text-xs text-amber-600 font-bold flex items-center gap-1">
-                                            <Coins size={12} /> UNCLAIMED
-                                        </span>
-                                        <span className="font-mono text-[10px] text-amber-400 leading-tight">
-                                            ID: {user.id}
-                                        </span>
-                                    </div>
-                                    <div className="text-right">
-                                        <div className="font-pixel text-[9px] text-gray-400">STATUS</div>
-                                        <div className={`font-pixel text-[10px] font-bold ${localUnclaimedAmount > 0 ? "text-green-500 animate-pulse" : "text-gray-400"}`}>
-                                            {localUnclaimedAmount > 0 ? "AVAILABLE" : "EMPTY"}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* 2. Content Zone (Flexible, Centered, No Scroll) */}
-                                <div className="flex-1 min-h-0 flex flex-col items-center justify-center py-1">
-                                    <div className="font-mono font-black text-gray-800 tracking-tighter drop-shadow-sm w-full text-center leading-none text-[clamp(1.5rem,5cqw,2.5rem)]">
+                    {/* 2. Lottery Center (Swapped to Bottom) */}
+                    <RetroCard variant="terminal" title="LOTTERY CENTER" icon={<Coins size={20} />} className="flex-1 min-h-[300px] border-amber-500/50">
+                        <div className="h-full flex flex-col p-6">
+                            {/* Winnings Section */}
+                            <div className="flex items-center justify-between bg-amber-500/10 border border-amber-500/30 p-4 rounded-xl mb-6">
+                                <div>
+                                    <h3 className="text-amber-500 font-pixel text-sm mb-1">UNCLAIMED WINNINGS</h3>
+                                    <div className="text-3xl font-bold text-white font-pixel">
                                         ₩{localUnclaimedAmount.toLocaleString()}
                                     </div>
-                                    {localUnclaimedAmount > 0 && (
-                                        <div className="text-[10px] text-amber-500 font-pixel mt-1 animate-bounce shrink-0">
-                                            ✨ LUCKY WINNER! ✨
-                                        </div>
-                                    )}
                                 </div>
-
-                                {/* 3. Action Bar (Fixed Height) */}
                                 <Button
-                                    className={`shrink-0 w-full font-pixel text-sm h-9 shadow-[2px_2px_0_rgba(0,0,0,0.1)] active:shadow-none active:translate-y-[1px] transition-all border-2
-                                    ${localUnclaimedAmount > 0
-                                            ? "bg-gradient-to-r from-amber-400 to-yellow-400 text-amber-950 border-amber-700 hover:from-amber-300 hover:to-yellow-300"
-                                            : "bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed"
-                                        }`}
-                                    onClick={handleClaim}
                                     disabled={localUnclaimedAmount === 0}
+                                    onClick={handleClaim}
+                                    className={`font-pixel font-bold px-6 py-4 text-lg ${localUnclaimedAmount > 0 ? 'bg-amber-500 hover:bg-amber-400 text-black animate-pulse' : 'bg-slate-800 text-slate-500'}`}
                                 >
-                                    <Wallet className="mr-2 h-4 w-4" />
-                                    {localUnclaimedAmount > 0 ? "CLAIM PRIZE" : "NO WINNINGS"}
+                                    CLAIM PRIZE
                                 </Button>
                             </div>
-                        </RetroCard>
-                    </div>
+
+                            {/* Ticket History Archive */}
+                            <div className="flex-1 min-h-0 flex flex-col">
+                                <div className="flex items-center gap-2 mb-2 pb-2 border-b border-white/10">
+                                    <Wallet size={16} className="text-slate-400" />
+                                    <span className="text-sm font-pixel text-slate-400 tracking-wider">TICKET ARCHIVE</span>
+                                </div>
+
+                                <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 space-y-2 max-h-[200px]">
+                                    {myTickets.length === 0 ? (
+                                        <div className="text-center text-slate-600 font-pixel py-8">NO TICKET HISTORY FOUND</div>
+                                    ) : (
+                                        myTickets.map((ticket, i) => (
+                                            <div key={ticket.ticketId || i} className="flex items-center justify-between p-2 bg-slate-900/50 border border-slate-800 rounded hover:bg-slate-800 transition-colors">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-8 h-8 rounded bg-slate-800 flex items-center justify-center text-amber-500 font-bold font-mono text-xs border border-amber-500/20">
+                                                        #{ticket.roundNumber}
+                                                    </div>
+                                                    <div className="flex flex-col">
+                                                        <span className="text-xs text-slate-400 font-mono">TICKET NO.</span>
+                                                        <span className="text-sm font-bold text-white font-mono tracking-wider">{ticket.ticketNumber}</span>
+                                                    </div>
+                                                </div>
+                                                <div className="flex flex-col items-end">
+                                                    <span className="text-[10px] text-slate-500">{new Date(ticket.purchaseTime).toLocaleDateString()}</span>
+                                                    {ticket.isWinner ? (
+                                                        <span className="text-xs font-bold text-green-400 font-pixel bg-green-900/30 px-2 py-0.5 rounded border border-green-500/30">WINNER</span>
+                                                    ) : (
+                                                        <span className="text-xs text-slate-600 font-pixel">MISS</span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </RetroCard>
                 </div>
 
 
 
             </div>
 
-            {/* Bankruptcy Confirmation Modal */}
+
+
+            {/* Bankruptcy Dialog */}
             <Dialog open={isBankruptcyOpen} onOpenChange={setIsBankruptcyOpen}>
-                <DialogContent className="sm:max-w-[425px] font-pixel border-4 border-red-500 bg-[#1a1a1a] text-white">
+                <DialogContent className="border-red-600 bg-[#1a0505] text-red-100 font-pixel">
                     <DialogHeader>
-                        <DialogTitle className="text-2xl text-red-500 flex items-center gap-2">
-                            <AlertTriangle /> WARNING
-                        </DialogTitle>
-                        <DialogDescription className="text-gray-400">
-                            All current assets (Cash + Stocks) will be reset to initial seed money.
-                            Your bankruptcy count will increase.
-                            <br /><br />
-                            <span className="text-white font-bold">Do you really want to proceed?</span>
+                        <DialogTitle className="text-3xl text-red-500 tracking-widest text-center">WARNING: SYSTEM RESET</DialogTitle>
+                        <DialogDescription className="text-red-300/70 text-center text-lg">
+                            This action is IRREVERSIBLE. All assets, money, and rankings will be wiped.
+                            <br />
+                            Are you sure you want to proceed?
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="secondary" onClick={() => setIsBankruptcyOpen(false)} className="font-pixel">CANCEL</Button>
-                        <Button
-                            variant="destructive"
-                            onClick={() => {
-                                onBankruptcy();
-                                setIsBankruptcyOpen(false);
-                            }}
-                            className="font-pixel bg-red-600 hover:bg-red-700"
-                        >
-                            YES, I SURRENDER
-                        </Button>
+                    <DialogFooter className="sm:justify-center gap-4 mt-4">
+                        <Button variant="outline" onClick={() => setIsBankruptcyOpen(false)} className="border-red-800 text-red-500 hover:bg-red-900/20">ABORT</Button>
+                        <Button variant="destructive" onClick={onBankruptcy} className="bg-red-600 hover:bg-red-700 text-black font-bold text-lg animate-pulse">CONFIRM WIPE</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
 
-            {/* Edit Profile Dialog */}
-            <Dialog open={isEditProfileOpen} onOpenChange={(open) => {
-                setIsEditProfileOpen(open);
-                if (!open) {
-                    setIsEditUnlocked(false);
-                    setEditCurrentPassword("");
-                    setEditNewPassword("");
-                }
-            }}>
-                <DialogContent className="font-pixel border-2 border-black shadow-[8px_8px_0_rgba(0,0,0,0.2)] sm:max-w-[500px]">
+            {/* Settings Dialog (Link Account & Edit Profile) */}
+            <Dialog open={isEditProfileOpen} onOpenChange={setIsEditProfileOpen}>
+                <DialogContent className="bg-[#0F172A] border-slate-700 text-slate-200">
                     <DialogHeader>
-                        <DialogTitle className="text-xl flex items-center gap-2">
-                            <Settings className="w-5 h-5" /> EDIT PROFILE
-                        </DialogTitle>
-                        <DialogDescription>
-                            {isEditUnlocked ? "Update your personal information." : "Verify your identity to make changes."}
-                        </DialogDescription>
+                        <DialogTitle className="text-xl font-bold font-pixel text-white">USER SETTINGS</DialogTitle>
                     </DialogHeader>
 
-                    {!isEditUnlocked ? (
-                        <div className="flex flex-col gap-4 py-4">
+                    <div className="space-y-6 py-4">
+                        {/* Link Account Section (Only if guest) */}
+                        {user.id && user.id.toString().length > 10 && ( // Crude check for guest, ideally check role
+                            <div className="bg-blue-900/20 p-4 rounded-lg border border-blue-500/30">
+                                <h4 className="flex items-center gap-2 text-blue-400 font-bold mb-2">
+                                    <Link size={16} /> Link Account
+                                </h4>
+                                <p className="text-sm text-slate-400 mb-3">Link your guest account to an email to save progress.</p>
+                                <Button onClick={() => setIsLinkAccountOpen(true)} className="w-full bg-blue-600 hover:bg-blue-500 text-white font-pixel">
+                                    LINK NOW
+                                </Button>
+                            </div>
+                        )}
+
+                        {/* Edit Profile Section */}
+                        <div className="space-y-4">
                             <div className="space-y-2">
-                                <Label>Current Password</Label>
+                                <Label>Current Password (Required)</Label>
                                 <Input
                                     type="password"
-                                    placeholder="Enter current password"
                                     value={editCurrentPassword}
                                     onChange={(e) => setEditCurrentPassword(e.target.value)}
-                                    className="font-pixel"
+                                    placeholder="Enter current password to unlock"
+                                    className="bg-slate-900 border-slate-700"
                                 />
                             </div>
-                            <Button onClick={handleUnlockEdit} className="w-full font-pixel bg-slate-800 text-white">UNLOCK SETTINGS</Button>
+                            {!isEditUnlocked ? (
+                                <Button onClick={handleUnlockEdit} className="w-full bg-slate-700 hover:bg-slate-600 text-white">
+                                    UNLOCK EDITING
+                                </Button>
+                            ) : (
+                                <>
+                                    <div className="space-y-2">
+                                        <Label>New Nickname</Label>
+                                        <Input
+                                            value={editNickname}
+                                            onChange={(e) => setEditNickname(e.target.value)}
+                                            className="bg-slate-900 border-slate-700"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>New Password</Label>
+                                        <Input
+                                            type="password"
+                                            value={editNewPassword}
+                                            onChange={(e) => setEditNewPassword(e.target.value)}
+                                            className="bg-slate-900 border-slate-700"
+                                            placeholder="Leave empty to keep current"
+                                        />
+                                    </div>
+                                    <Button onClick={handleSaveProfile} className="w-full bg-green-600 hover:bg-green-500 text-white font-pixel">
+                                        SAVE CHANGES
+                                    </Button>
+                                </>
+                            )}
                         </div>
-                    ) : (
-                        <div className="flex flex-col gap-4 py-4">
-                            <div className="space-y-2">
-                                <Label>Nickname</Label>
-                                <Input
-                                    value={editNickname}
-                                    onChange={(e) => setEditNickname(e.target.value)}
-                                    className="font-pixel"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label>New Password</Label>
-                                <Input
-                                    type="password"
-                                    placeholder="Leave blank to keep current"
-                                    value={editNewPassword}
-                                    onChange={(e) => setEditNewPassword(e.target.value)}
-                                    className="font-pixel"
-                                />
-                            </div>
-                            <div className="flex gap-2">
-                                <Button onClick={handleSaveProfile} className="flex-1 font-pixel bg-green-600 hover:bg-green-700 text-white">SAVE CHANGES</Button>
-                            </div>
-                        </div>
-                    )}
 
-                    <div className="relative py-2 flex items-center justify-center border-t border-dashed border-gray-200 mt-2">
-                        <span className="bg-white px-2 text-xs text-gray-400">DANGER ZONE</span>
+                        {/* Danger Zone */}
+                        <div className="pt-6 border-t border-slate-700">
+                            <h4 className="flex items-center gap-2 text-red-500 font-bold mb-4 font-pixel">
+                                <AlertTriangle size={16} /> DANGER ZONE
+                            </h4>
+                            <Button
+                                variant="destructive"
+                                className="w-full bg-red-900/20 hover:bg-red-900/40 text-red-500 border border-red-900/50 font-pixel"
+                                onClick={() => {
+                                    setIsEditProfileOpen(false); // Close settings
+                                    setIsBankruptcyOpen(true); // Open bankruptcy warning
+                                }}
+                            >
+                                DECLARE BANKRUPTCY
+                            </Button>
+                        </div>
                     </div>
 
-                    <Button
-                        variant="destructive"
-                        className="w-full font-pixel bg-red-100 text-red-600 border-2 border-red-200 hover:bg-red-600 hover:text-white hover:border-red-700 transition-colors"
-                        onClick={() => {
-                            setIsEditProfileOpen(false);
-                            setIsBankruptcyOpen(true);
-                        }}
-                    >
-                        <AlertTriangle className="w-4 h-4 mr-2" /> DECLARE BANKRUPTCY
-                    </Button>
                 </DialogContent>
             </Dialog>
 
-            {/* Link Account Dialog */}
+            {/* Link Account Wizard Dialog */}
             <Dialog open={isLinkAccountOpen} onOpenChange={setIsLinkAccountOpen}>
-                <DialogContent className="font-pixel border-2 border-black shadow-[8px_8px_0_rgba(0,0,0,0.2)] sm:max-w-[400px]">
+                <DialogContent className="bg-[#0F172A] border-slate-700 text-slate-200">
                     <DialogHeader>
-                        <DialogTitle className="text-xl flex items-center gap-2 text-emerald-700">
-                            <UserIcon className="w-5 h-5" /> LINK ACCOUNT
-                        </DialogTitle>
+                        <DialogTitle className="font-pixel text-blue-400">LINK ACCOUNT WIZARD</DialogTitle>
                         <DialogDescription>
-                            Secure your progress by linking an email.
+                            Step {linkStep === "email" ? "1/3" : linkStep === "verify" ? "2/3" : "3/3"}
                         </DialogDescription>
                     </DialogHeader>
 
-                    <div className="flex flex-col gap-4 py-4">
-                        {linkStep === "email" && (
-                            <div className="space-y-2 animate-in fade-in slide-in-from-right-4">
-                                <Label>Email Address</Label>
-                                <Input
-                                    type="email"
-                                    placeholder="user@example.com"
-                                    value={linkEmail}
-                                    onChange={(e) => setLinkEmail(e.target.value)}
-                                    className="font-pixel border-2 border-emerald-100 focus-visible:ring-emerald-500"
-                                />
-                                <Button onClick={handleLinkAccount} className="w-full font-pixel bg-emerald-600 hover:bg-emerald-700 text-white mt-2">
-                                    SEND VERIFICATION CODE
-                                </Button>
+                    {linkStep === "email" && (
+                        <div className="space-y-4">
+                            <Label>Email Address</Label>
+                            <Input value={linkEmail} onChange={(e) => setLinkEmail(e.target.value)} placeholder="name@example.com" className="bg-slate-900 border-slate-700" />
+                            <Button onClick={handleLinkAccount} className="w-full bg-blue-600 hover:bg-blue-500 font-pixel">SEND CODE</Button>
+                        </div>
+                    )}
+                    {linkStep === "verify" && (
+                        <div className="space-y-4">
+                            <Label>Verification Code</Label>
+                            <Input value={linkCode} onChange={(e) => setLinkCode(e.target.value)} placeholder="123456" className="bg-slate-900 border-slate-700" />
+                            <Button onClick={handleLinkAccount} className="w-full bg-green-600 hover:bg-green-500 font-pixel">VERIFY</Button>
+                        </div>
+                    )}
+                    {linkStep === "setup" && (
+                        <div className="space-y-4">
+                            <div className="space-y-2">
+                                <Label>Select Nickname</Label>
+                                <Input value={linkNickname} onChange={(e) => setLinkNickname(e.target.value)} className="bg-slate-900 border-slate-700" />
                             </div>
-                        )}
-
-                        {linkStep === "verify" && (
-                            <div className="space-y-2 animate-in fade-in slide-in-from-right-4">
-                                <Label>Verification Code</Label>
-                                <div className="flex gap-2">
-                                    <Input
-                                        placeholder="123456"
-                                        value={linkCode}
-                                        onChange={(e) => setLinkCode(e.target.value)}
-                                        className="font-pixel text-center tracking-widest text-lg"
-                                        maxLength={6}
-                                    />
-                                    <Button onClick={handleLinkAccount} className="font-pixel bg-emerald-600 hover:bg-emerald-700 text-white">
-                                        VERIFY
-                                    </Button>
-                                </div>
-                                <p className="text-xs text-gray-500 text-center cursor-pointer hover:underline" onClick={() => setLinkStep("email")}>
-                                    Change Email
-                                </p>
+                            <div className="space-y-2">
+                                <Label>Set Password</Label>
+                                <Input type="password" value={linkPassword} onChange={(e) => setLinkPassword(e.target.value)} className="bg-slate-900 border-slate-700" />
                             </div>
-                        )}
-
-                        {linkStep === "setup" && (
-                            <div className="space-y-3 animate-in fade-in slide-in-from-right-4">
-                                <div className="space-y-1">
-                                    <Label>Nickname</Label>
-                                    <Input
-                                        value={linkNickname}
-                                        onChange={(e) => setLinkNickname(e.target.value)}
-                                        placeholder="Choose a nickname"
-                                        className="font-pixel"
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <Label>Password</Label>
-                                    <Input
-                                        type="password"
-                                        value={linkPassword}
-                                        onChange={(e) => setLinkPassword(e.target.value)}
-                                        placeholder="Set a password"
-                                        className="font-pixel"
-                                    />
-                                </div>
-                                <Button onClick={handleLinkAccount} className="w-full font-pixel bg-emerald-600 hover:bg-emerald-700 text-white mt-4">
-                                    COMPLETE ACCOUNT LINKING
-                                </Button>
-                            </div>
-                        )}
-                    </div>
+                            <Button onClick={handleLinkAccount} className="w-full bg-purple-600 hover:bg-purple-500 font-pixel">COMPLETE SETUP</Button>
+                        </div>
+                    )}
                 </DialogContent>
             </Dialog>
-        </div>
+
+        </div >
     );
 }
