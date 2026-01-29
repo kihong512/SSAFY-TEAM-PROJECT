@@ -24,7 +24,7 @@ interface StockDetailCenterProps {
 
 export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterProps) {
     const navigate = useNavigate();
-    const { isMarketOpen } = useMarket();
+    const { isMarketOpen, gameDate } = useMarket();
     const [quantity, setQuantity] = useState<number>(1);
     const [tradeMode, setTradeMode] = useState<"buy" | "sell">("buy");
 
@@ -47,11 +47,21 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
     }, []);
 
     // Fetch real chart data from backend
+    // Reset state when stock changes
+    useEffect(() => {
+        setChartData([]);
+        setLoading(true);
+    }, [stock.id]);
+
+    // Fetch real chart data from backend
     useEffect(() => {
         const loadChartData = async () => {
             if (!stock.id) return;
 
-            setLoading(true);
+            // Note: We don't set setLoading(true) here.
+            // If it's a new stock, the previous effect set it to true.
+            // If it's a date update, we want to keep showing the old chart (silent update).
+
             try {
                 const detail = await fetchStockDetail(
                     parseInt(stock.id),
@@ -65,7 +75,8 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                         month: item.date || item.marketDate || '',
                         price: item.close || item.price || 0,
                         volume: item.volume || 0
-                    }));
+                    })).reverse(); // Reverse to show oldest -> newest (Left -> Right)
+
                     setChartData(formattedData);
                 } else {
                     // 백엔드 데이터가 없으면 빈 배열
@@ -80,17 +91,25 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
         };
 
         loadChartData();
-    }, [stock.id]);
+    }, [stock.id, gameDate]);
 
     // Real-time price updates from WebSocket (MarketContext)
     useEffect(() => {
         // stock.price는 MarketContext의 WebSocket으로 업데이트됨
         setCurrentPrice(stock.price);
 
-        // 변동률 계산 (기준가 대비)
-        const basePrice = chartData.length > 0 ? chartData[0].price : stock.price;
+        // 변동률 계산 (전일 종가 대비)
+        let basePrice = stock.price;
+        if (chartData.length >= 2) {
+            // chartData가 오름차순(과거->미래)이므로, 마지막 요소가 오늘, 뒤에서 두 번째가 어제
+            basePrice = chartData[chartData.length - 2].price;
+        } else if (chartData.length === 1) {
+            // 데이터가 하나뿐이면 변동 없음으로 처리 (오늘 상장 등)
+            basePrice = chartData[0].price;
+        }
+
         const changeValue = stock.price - basePrice;
-        const changePercentage = ((changeValue) / basePrice) * 100;
+        const changePercentage = basePrice !== 0 ? ((changeValue) / basePrice) * 100 : 0;
         setCurrentChange({ value: changeValue, percentage: changePercentage });
     }, [stock.price, chartData]);
 

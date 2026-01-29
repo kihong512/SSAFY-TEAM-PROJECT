@@ -21,9 +21,9 @@ export function Footer() {
             try {
                 const res = await axiosClient.get('/notices');
                 if (res.data && res.data.length > 0) {
-                    // Extract titles from notices
-                    const noticeTitles = res.data.map((n: Notice) => `📢 ${n.title}`);
-                    setNews(noticeTitles);
+                    // Extract content from notices (user requested content only)
+                    const noticeContents = res.data.map((n: Notice) => `📢 ${n.content}`);
+                    setNews(noticeContents);
                 }
             } catch (error) {
                 console.error("Failed to fetch notices for footer:", error);
@@ -48,14 +48,26 @@ export function Footer() {
                 </div>
 
                 <div className="flex-1 overflow-hidden relative h-full flex items-center">
-                    <div className="absolute whitespace-nowrap animate-marquee flex items-center gap-16 text-xs md:text-sm font-medium text-white/90">
-                        {news.map((item, index) => (
-                            <span key={index} className="inline-flex items-center gap-2">
-                                <span className="w-1 h-1 rounded-full bg-[#4ADE80]"></span>
-                                {item}
-                            </span>
-                        ))}
-                        {/* Duplicate for seamless scrolling effect if needed, but CSS usually handles repeat */}
+                    <div className="flex-1 overflow-hidden relative h-full flex items-center">
+                        {/* First rolling container */}
+                        <div className="animate-marquee-rolling shrink-0 flex items-center gap-16 min-w-full justify-around text-xs md:text-sm font-medium text-white/90 px-8">
+                            {news.map((item, index) => (
+                                <span key={`a-${index}`} className="inline-flex items-center gap-2 whitespace-nowrap">
+                                    <span className="w-1 h-1 rounded-full bg-[#4ADE80]"></span>
+                                    {item}
+                                </span>
+                            ))}
+                        </div>
+
+                        {/* Second rolling container (Duplicate) */}
+                        <div className="animate-marquee-rolling shrink-0 flex items-center gap-16 min-w-full justify-around text-xs md:text-sm font-medium text-white/90 px-8">
+                            {news.map((item, index) => (
+                                <span key={`b-${index}`} className="inline-flex items-center gap-2 whitespace-nowrap">
+                                    <span className="w-1 h-1 rounded-full bg-[#4ADE80]"></span>
+                                    {item}
+                                </span>
+                            ))}
+                        </div>
                     </div>
                 </div>
             </div>

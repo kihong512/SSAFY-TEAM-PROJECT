@@ -10,7 +10,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
     Pagination,
     PaginationContent,
@@ -241,22 +240,30 @@ export function AdminDashboard() {
     };
 
     const handleSaveNotice = async () => {
-        if (!currentNotice.title) {
-            toast.error("제목을 입력하세요");
+        if (!currentNotice.content) {
+            toast.error("내용을 입력하세요");
             return;
         }
+
+        // Title is required by backend, so we use content as title for now
+        // or a fixed string if length is an issue, but user said "short one-liner" so it's fine.
+        const payload = {
+            ...currentNotice,
+            title: currentNotice.content,
+            content: currentNotice.content
+        };
 
         try {
             if (currentNotice.id) {
                 // Update
-                await axiosClient.put(`/notices/${currentNotice.id}`, { ...currentNotice, content: currentNotice.title });
+                await axiosClient.put(`/notices/${currentNotice.id}`, payload);
                 toast.success("공지사항 수정 완료");
-                addLog(`📢 공지 수정됨: ${currentNotice.title}`);
+                addLog(`📢 공지 수정됨: ${payload.content}`);
             } else {
                 // Create
-                await axiosClient.post(`/notices`, { ...currentNotice, content: currentNotice.title });
+                await axiosClient.post(`/notices`, payload);
                 toast.success("공지사항 등록 완료");
-                addLog(`📢 새 공지 등록됨: ${currentNotice.title}`);
+                addLog(`📢 새 공지 등록됨: ${payload.content}`);
             }
             setIsNoticeModalOpen(false);
             loadNotices(); // Refresh list
@@ -486,7 +493,7 @@ export function AdminDashboard() {
                                     {notices.map(notice => (
                                         <TableRow key={notice.id}>
                                             <TableCell>{notice.id}</TableCell>
-                                            <TableCell>{notice.title}</TableCell>
+                                            <TableCell>{notice.content}</TableCell>
                                             <TableCell>{notice.createdAt}</TableCell>
                                             <TableCell className="text-right space-x-2">
                                                 <Button variant="ghost" size="icon" onClick={() => { setCurrentNotice(notice); setIsNoticeModalOpen(true); }}>
@@ -582,20 +589,11 @@ export function AdminDashboard() {
                     </DialogHeader>
                     <div className="space-y-4 py-4">
                         <div className="space-y-2">
-                            <Label>제목</Label>
+                            <Label>공지 내용 (한 줄로 간결하게)</Label>
                             <Input
-                                value={currentNotice.title || ''}
-                                onChange={(e) => setCurrentNotice({ ...currentNotice, title: e.target.value })}
-                                placeholder="공지 제목"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label>내용</Label>
-                            <Textarea
                                 value={currentNotice.content || ''}
                                 onChange={(e) => setCurrentNotice({ ...currentNotice, content: e.target.value })}
-                                placeholder="공지 내용 입력..."
-                                rows={5}
+                                placeholder="예: 서버 점검이 예정되어 있습니다."
                             />
                         </div>
                     </div>
