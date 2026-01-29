@@ -70,6 +70,16 @@ public class AssetService {
                 .sector(asset.getSector())
                 .logoUrl(asset.getLogoUrl())
                 .description(asset.getDescription());
+                
+            // Check if newly listed (within 7 days relative to Game Date)
+            if (asset.getListingDate() != null) {
+                java.time.LocalDate listingDate = asset.getListingDate();
+                // isNew if listingDate is between [currentDate - 7, currentDate]
+                boolean isNew = !listingDate.isAfter(currentDate) && !listingDate.isBefore(currentDate.minusDays(7));
+                builder.isNew(isNew);
+            } else {
+                builder.isNew(false);
+            }
             
             if (priceData != null) {
                 // Use Redis data

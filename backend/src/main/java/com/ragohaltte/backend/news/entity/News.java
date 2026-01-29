@@ -18,6 +18,8 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Getter
+@lombok.Builder
+@lombok.AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(name = "news")
 public class News {
