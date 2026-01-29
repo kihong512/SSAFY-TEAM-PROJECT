@@ -1,51 +1,49 @@
-
-import { useUser } from "../context/UserContext";
-import { RefreshCw } from "lucide-react";
+import { useUser } from "../context/UserContext"; // Importing an icon for the header action
 
 export function NewsFeed() {
     const { news } = useUser();
+
     return (
-        <div className="h-full flex flex-col bg-sky-50 rounded-xl border-4 border-sky-300 shadow-[0_8px_0_rgba(14,165,233,0.3)] overflow-hidden relative">
-            {/* Browser Header */}
-            <div className="bg-sky-200 p-2 flex items-center gap-2 border-b-2 border-sky-300 shrink-0">
-                <div className="flex gap-1.5 mr-2">
-                    <div className="w-3 h-3 rounded-full bg-red-400 border border-red-500"></div>
-                    <div className="w-3 h-3 rounded-full bg-yellow-400 border border-yellow-500"></div>
-                    <div className="w-3 h-3 rounded-full bg-green-400 border border-green-500"></div>
-                </div>
-                <div className="flex-1 bg-white h-7 rounded border-2 border-sky-300 flex items-center px-2">
-                    <span className="text-xl font-pixel text-sky-600 truncate">LATEST NEWSFEED</span>
-                </div>
-                <RefreshCw size={14} className="text-sky-600" />
+        <aside className="w-full h-full flex flex-col bg-white/95 backdrop-blur-sm border-2 border-[var(--color-border)]/30 rounded-xl overflow-hidden shadow-[0_8px_30px_var(--shadow-primary)]">
+
+            {/* Header / URL Bar Style */}
+            <div className="h-12 bg-slate-800 text-white border-b-2 border-white/10 flex items-center justify-center px-4 gap-3 shrink-0">
+                <span className="text-[18px] font-mono font-extrabold text-[#f5f5f7]">📰 News Feed</span>
             </div>
 
-            {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto overflow-x-hidden p-2 custom-scrollbar bg-sky-50/50">
-                <div className="flex flex-col gap-2.5">
-                    {news.map((item, _) => (
-                        <div
-                            key={item.id}
-                            className={`
-                                flex gap-3 p-2 bg-white rounded-lg border-2 border-sky-100 
-                                hover:border-sky-300 transition-all cursor-pointer shadow-sm
-                                ${item.isNew ? 'animate-in slide-in-from-left-2 fade-in duration-500' : ''}
-                            `}
-                        >
-                            <div className="flex flex-col min-w-0">
-                                <div className="flex items-center gap-2 mb-0.5">
-                                    <span className="text-[10px] font-bold text-sky-500 bg-sky-100 px-1.5 rounded-full whitespace-nowrap">
-                                        {item.timestamp}
-                                    </span>
-                                </div>
-                                <h4 className="text-sm font-bold text-slate-700 leading-snug font-rounded">
-                                    {item.headline}
-                                </h4>
+            {/* News List */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar bg-white/40">
+                {news.map((item) => (
+                    <div
+                        key={item.id}
+                        className={`
+                            relative overflow-hidden rounded-xl border-4 boarded-white/10 p-4 transition-all hover:translate-x-1 hover:shadow-[0_0_20px_rgba(59,130,246,0.3)] group
+                            ${item.isNew
+                                ? 'border-[#1f4884] bg-gradient-to-r from-[var(--color-bg-secondary)]/80 to-white/80 hover:border-[#1f4884]'
+                                : 'border-[var(--color-border)] bg-white/80 hover:border-[#1f4884]/50'
+                            }
+                        `}
+                    >
+                        {/* Left Bar accent */}
+                        <div className={`absolute left-0 top-0 bottom-0 w-1 ${item.isNew ? 'bg-[#1f4884] shadow-[0_0_10px_var(--color-primary)]' : 'bg-[var(--color-border-light)] group-hover:bg-[var(--color-primary-light)]/50'}`}></div>
+
+                        {/* Timestamp */}
+                        <div className="flex items-center gap-2 mb-1 pl-2">
+                            <div className="flex flex-col">
+                                <span className={`text-[12px] font-extrabold uppercase tracking-wider ${item.isNew ? 'text-[#1f4884]' : 'text-[#f5f5f7]'}`}>
+                                    {item.isNew ? 'Just now' : item.timestamp}
+                                </span>
                             </div>
                         </div>
-                    ))}
-                </div>
+                        {/* Content */}
+                        <div className="pl-1">
+                            <h4 className="text-[12px] font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-text-primary)]">
+                                {item.headline}
+                            </h4>
+                        </div>
+                    </div>
+                ))}
             </div>
-
-        </div>
+        </aside>
     );
 }
