@@ -4,33 +4,31 @@ services:
   # 1. Nginx 리버스 프록시 (입구)
   nginx:
     image: nginx:alpine
+    # container_name 제거: 도커가 app-8080-nginx-1 식으로 자동 생성하게 둡니다.
     restart: always
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+      # [중요] 최적화된 nginx.conf를 외부에서 주입합니다.
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
       - /home/ubuntu/app/certbot_temp:/var/www/certbot
-    command: >
-      /bin/sh -c "sed -i 's/worker_connections  1024;/worker_connections  4096;/g' /etc/nginx/nginx.conf && 
-                  sed -i 's/worker_processes  auto;/worker_processes  auto;\\nworker_rlimit_nofile 65535;/g' /etc/nginx/nginx.conf &&
-                  nginx -g 'daemon off;'"
+    # command 섹션 제거: nginx.conf에 설정을 미리 다 넣어두는게 훨씬 안전합니다.
     ulimits:
       nofile:
         soft: 65535
         hard: 65535
-    depends_on:
-      - backend
-      - frontend
     networks:
       - app-network
 
   # 2. 백엔드 서비스
   backend:
-    build: 
+    build:
       context: ./backend
       dockerfile: Dockerfile
+    # container_name 제거: 블루/그린이 동시에 뜨기 위해 필수입니다.
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     volumes:
@@ -46,7 +44,7 @@ services:
 
   # 3. 프론트엔드 서비스
   frontend:
-    build: 
+    build:
       context: ./frontend
       dockerfile: Dockerfile
     networks:
