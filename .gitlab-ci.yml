@@ -1,25 +1,19 @@
 stages:
-  # - test
+  - test
   - deploy
 
-# test-job:
-#   stage: test
-#   image: eclipse-temurin:17-jdk-alpine
-#   cache:
-#     paths:
-#       - .gradle/wrapper
-#       - .gradle/caches
-#   script:
-#     - cd backend
-#     - chmod +x gradlew
-#     - ./gradlew test
-#   artifacts:
-#     when: always
-#     reports:
-#       junit: backend/build/test-results/test/**/TEST-*.xml
-#   rules:
-#     - if: $CI_COMMIT_BRANCH == "master"
-#     - if: $CI_COMMIT_BRANCH == "develop"
+build-frontend-job:
+  stage: test
+  image: node:22-alpine
+  cache:
+    paths:
+      - frontend/node_modules/
+  script:
+    - cd frontend
+    - npm ci
+    - npm run build
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
 
 deploy-job:
   stage: deploy
