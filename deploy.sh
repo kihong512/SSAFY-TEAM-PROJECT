@@ -2,7 +2,7 @@
 set -e # [추가] 명령어 하나라도 실패하면 즉시 스크립트 중단 (에러 보고)
 
 # 1. 현재 어떤 포트가 사용 중인지 default.conf 파일에서 확인
-EXIST_8080=$(grep "8080" ./nginx/default.conf)
+EXIST_8080=$(grep "8080" ./nginx/default.conf || true)
 
 if [ -n "$EXIST_8080" ]; then
     TARGET_PORT=8081
