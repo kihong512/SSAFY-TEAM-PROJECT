@@ -1,0 +1,55 @@
+#!/bin/bash
+
+# 1. Identify current active service
+# We check which container is up and running. If both are down, default to green.
+# If blue is up, we deploy green. If green is up, we deploy blue.
+
+IS_BLUE=$(docker compose ps | grep backend-blue | grep "Up")
+
+if [ -z "$IS_BLUE" ]; then
+  echo "🔵 Current: Green (or None) -> Deploying BLUE"
+  TARGET="backend-blue"
+  TARGET_PORT=8081
+  STOP_TARGET="backend-green"
+else
+  echo "🟢 Current: Blue -> Deploying GREEN"
+  TARGET="backend-green"
+  TARGET_PORT=8082
+  STOP_TARGET="backend-blue"
+fi
+
+# 2. Start the new container
+echo "🚀 Starting $TARGET..."
+docker compose pull $TARGET
+docker compose up -d $TARGET
+
+# 3. Health Check
+echo "🏥 Health Checking $TARGET (Port: $TARGET_PORT)..."
+for i in {1..30}; do
+  response=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:$TARGET_PORT/actuator/health)
+  if [ "$response" = "200" ]; then
+    echo "✅ Health Check Passed!"
+    break
+  fi
+  echo "⏳ Waiting for service... ($i/30)"
+  sleep 3
+  if [ $i -eq 30 ]; then
+    echo "❌ Health Check Failed. Aborting deployment."
+    docker compose stop $TARGET
+    exit 1
+  fi
+done
+
+# 4. Switch Nginx Traffic
+echo "twisted_rightwards_arrows Switching Nginx traffic to $TARGET..."
+# We write the dynamic configuration to a file included by Nginx
+echo "set \$service_url http://$TARGET:8080;" > nginx/service-url.inc
+
+# Reload Nginx to apply changes instantly
+docker compose exec -T nginx nginx -s reload
+
+echo "✅ Deployment Successful! Traffic switched to $TARGET."
+
+# 5. Stop old container
+echo "🛑 Stopping old service ($STOP_TARGET)..."
+docker compose stop $STOP_TARGET
