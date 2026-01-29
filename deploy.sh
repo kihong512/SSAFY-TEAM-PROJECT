@@ -1,4 +1,5 @@
 #!/bin/bash
+set -e # [추가] 명령어 하나라도 실패하면 즉시 스크립트 중단 (에러 보고)
 
 # 1. 현재 어떤 포트가 사용 중인지 default.conf 파일에서 확인
 EXIST_8080=$(grep "8080" ./nginx/default.conf)
@@ -15,7 +16,7 @@ echo "🚀 배포 타겟 포트: $TARGET_PORT (기존: $BEFORE_PORT)"
 
 # 2. 새로운 버전 빌드 및 컨테이너 실행
 # -p 옵션으로 프로젝트 이름을 다르게 주어 별개 그룹으로 관리합니다.
-BACKEND_PORT=$TARGET_PORT docker-compose -p app-$TARGET_PORT up -d --build backend
+BACKEND_PORT=$TARGET_PORT docker compose -p app-$TARGET_PORT up -d --build backend
 
 # 3. 신규 서버가 뜰 때까지 헬스 체크
 echo "🔍 신규 서버 기동 대기 중..."
@@ -38,6 +39,6 @@ docker exec nginx nginx -s reload
 
 # 6. 구버전 컨테이너 종료 및 삭제
 echo "🧹 구버전($BEFORE_PORT) 컨테이너 정리..."
-docker-compose -p app-$BEFORE_PORT down
+docker compose -p app-$BEFORE_PORT down
 
 echo "🎉 무중단 배포 완료!"
