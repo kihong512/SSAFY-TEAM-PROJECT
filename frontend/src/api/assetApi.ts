@@ -7,6 +7,7 @@ export interface Stock {
     price: number;
     change: number;
     roi: number;
+    isNew?: boolean;
 }
 
 export interface AssetResponse {
@@ -15,6 +16,7 @@ export interface AssetResponse {
     code: string;
     currentPrice: number;
     changeRate: number;
+    isNew?: boolean;
 }
 
 export interface StockDetail {
@@ -56,7 +58,8 @@ export const fetchStocks = async (): Promise<Stock[]> => {
             logo: "📈", // Default logo since backend might not send it yet
             price: asset.currentPrice,
             change: asset.changeRate,
-            roi: 0 // Backend might not send ROI per stock in the list, defaulting to 0
+            roi: 0, // Backend might not send ROI per stock in the list, defaulting to 0
+            isNew: asset.isNew
         }));
     } catch (error) {
         console.error('❌ Failed to fetch stocks:', error);

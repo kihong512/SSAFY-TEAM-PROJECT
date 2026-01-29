@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+﻿import { useState, useEffect, useRef } from 'react';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import axiosClient from '../api/axiosConfig';
@@ -193,18 +193,45 @@ export function AdminDashboard() {
         loadNotices();
     }, []);
 
-    const deleteUser = async (id: number, nickname: string) => {
-        if (!confirm(`정말 유저 '${nickname}' (ID: ${id}) 을 삭제하시겠습니까?`)) return;
+    // User Delete Modal State
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const [userToDelete, setUserToDelete] = useState<{ id: number, nickname: string } | null>(null);
+
+    const openDeleteModal = (id: number, nickname: string) => {
+        setUserToDelete({ id, nickname });
+        setIsDeleteModalOpen(true);
+    };
+
+    const confirmSoftDelete = async () => {
+        if (!userToDelete) return;
         try {
-            await axiosClient.post(`/admin/users/${id}/ban`); // Use ban instead of delete for safety
-            addLog(`� 유저 정지 완료: ${nickname} (ID:${id})`);
-            toast.success("유저 정지 완료");
+            await axiosClient.delete(`/admin/users/${userToDelete.id}/soft`);
+            addLog(`✅ 유저 Soft Delete 완료: ${userToDelete.nickname} (ID:${userToDelete.id})`);
+            toast.success("유저 비활성화(Soft Delete) 완료");
             loadAllUsers();
+            setIsDeleteModalOpen(false);
         } catch (e: any) {
-            addLog(`❌ 유저 정지 실패: ${e.message}`);
-            toast.error("유저 정지 실패");
+            addLog(`❌ 유저 Soft Delete 실패: ${e.message}`);
+            toast.error("비활성화 실패");
         }
     };
+
+    const confirmHardDelete = async () => {
+        if (!userToDelete) return;
+        if (!confirm(`경고: 정말로 '${userToDelete.nickname}' 유저를 영구 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.`)) return;
+
+        try {
+            await axiosClient.delete(`/admin/users/${userToDelete.id}/hard`);
+            addLog(`🗑️ 유저 Hard Delete 완료: ${userToDelete.nickname} (ID:${userToDelete.id})`);
+            toast.success("유저 영구 삭제(Hard Delete) 완료");
+            loadAllUsers();
+            setIsDeleteModalOpen(false);
+        } catch (e: any) {
+            addLog(`❌ 유저 Hard Delete 실패: ${e.message}`);
+            toast.error("영구 삭제 실패 (연관 데이터 확인 필요)");
+        }
+    };
+
 
     const openBalanceModal = (user: { id: number, nickname: string }) => {
         setSelectedUser(user);
@@ -421,7 +448,7 @@ export function AdminDashboard() {
                                                         <Button size="icon" variant="ghost" className="h-8 w-8 text-blue-600" onClick={() => openBalanceModal(u)}>
                                                             <Coins className="w-4 h-4" />
                                                         </Button>
-                                                        <Button size="icon" variant="ghost" className="h-8 w-8 text-red-600" onClick={() => deleteUser(u.id, u.nickname)}>
+                                                        <Button size="icon" variant="ghost" className="h-8 w-8 text-red-600" onClick={() => openDeleteModal(u.id, u.nickname)}>
                                                             <Trash2 className="w-4 h-4" />
                                                         </Button>
                                                     </TableCell>
@@ -600,6 +627,44 @@ export function AdminDashboard() {
                     <DialogFooter>
                         <Button variant="ghost" onClick={() => setIsNoticeModalOpen(false)}>취소</Button>
                         <Button onClick={handleSaveNotice}>저장</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* User Delete Modal */}
+            <Dialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle className="text-red-600 font-bold flex items-center gap-2">
+                            <Trash2 className="w-5 h-5" /> 유저 삭제 관리
+                        </DialogTitle>
+                        <DialogDescription>
+                            <strong>{userToDelete?.nickname} (ID: {userToDelete?.id})</strong> 유저를 어떻게 처리하시겠습니까?
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid grid-cols-2 gap-4 py-4">
+                        <div className="border border-orange-200 bg-orange-50 p-4 rounded-lg flex flex-col items-center text-center gap-2 hover:bg-orange-100 transition-colors cursor-pointer" onClick={confirmSoftDelete}>
+                            <div className="p-3 bg-white rounded-full shadow-sm">
+                                <Shield className="w-6 h-6 text-orange-500" />
+                            </div>
+                            <div>
+                                <h4 className="font-bold text-orange-700">Soft Delete</h4>
+                                <p className="text-xs text-orange-600 mt-1">계정 비활성화<br />(로그인 차단, 데이터 유지)</p>
+                            </div>
+                        </div>
+
+                        <div className="border border-red-200 bg-red-50 p-4 rounded-lg flex flex-col items-center text-center gap-2 hover:bg-red-100 transition-colors cursor-pointer" onClick={confirmHardDelete}>
+                            <div className="p-3 bg-white rounded-full shadow-sm">
+                                <Trash2 className="w-6 h-6 text-red-500" />
+                            </div>
+                            <div>
+                                <h4 className="font-bold text-red-700">Hard Delete</h4>
+                                <p className="text-xs text-red-600 mt-1">영구 완전 삭제<br />(복구 불가)</p>
+                            </div>
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={() => setIsDeleteModalOpen(false)}>취소</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
