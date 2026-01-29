@@ -151,11 +151,18 @@ public class AssetService {
             return (Map<String, Object>) cachedPrice;
         }
 
-        // 2. Fetch from DB
-        List<PriceHistory> history = priceHistoryRepository.findLatestByAssetId(assetId, PageRequest.of(0, 1));
+        // 2. Fetch from DB (Fallback with Game Date Check)
+        Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
+        java.time.LocalDate gameDate = (dateObj != null) 
+            ? java.time.LocalDate.parse(dateObj.toString()) 
+            : java.time.LocalDate.of(2023, 1, 1); // Default start date
+
+        // Fix: Use findLatestByAssetIdAndDate to respect game time
+        List<PriceHistory> history = priceHistoryRepository.findLatestByAssetIdAndDate(assetId, gameDate, PageRequest.of(0, 1));
+        
         java.math.BigDecimal price = java.math.BigDecimal.ZERO;
         java.time.LocalDateTime timestamp = java.time.LocalDateTime.now();
-        java.time.LocalDate marketDate = java.time.LocalDate.now();
+        java.time.LocalDate marketDate = gameDate; // Use game date as market date context
         
         if (!history.isEmpty()) {
             PriceHistory latest = history.get(0);
@@ -165,6 +172,7 @@ public class AssetService {
             if (!assetRepository.existsById(assetId)) {
                 throw new IllegalArgumentException("Asset not found");
             }
+            // If asset exists but no price history for this date (e.g. before listing), price is 0
         }
 
         Map<String, Object> data = new java.util.HashMap<>();
