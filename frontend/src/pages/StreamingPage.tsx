@@ -79,15 +79,7 @@ export function StreamingPage() {
                     return;
                 }
 
-                // 2. Join Agora Channel
-                console.log(`Joining Agora Channel as Viewer: AppID=${info.appId}, Channel=${info.channelName}`);
-                await viewerClient.join(info.appId!, info.channelName, info.token, info.uid);
-
-                // 3. Register Join with Backend
-                await broadcastApi.joinViewer(decodedUserId, user.nickname);
-                joined = true;
-
-                // 4. Listen for Remote Users
+                // 2. Listen for Remote Users (Must be done BEFORE join to capture early events)
                 viewerClient.on("user-published", async (user, mediaType) => {
                     await viewerClient.subscribe(user, mediaType);
                     if (mediaType === "video" && remoteVideoRef.current) {
@@ -98,6 +90,14 @@ export function StreamingPage() {
                         user.audioTrack?.play();
                     }
                 });
+
+                // 3. Join Agora Channel
+                console.log(`Joining Agora Channel as Viewer: AppID=${info.appId}, Channel=${info.channelName}`);
+                await viewerClient.join(info.appId!, info.channelName, info.token, info.uid);
+
+                // 4. Register Join with Backend
+                await broadcastApi.joinViewer(decodedUserId, user.nickname);
+                joined = true;
 
                 // 5. Check existing users
                 viewerClient.remoteUsers.forEach(async (user) => {
