@@ -26,6 +26,7 @@ public class AssetResponse {
     private BigDecimal currentPrice;
     private BigDecimal changeRate;
     private BigDecimal changeAmount;
+    private Boolean isNew; // 신규 상장 여부
     
     // Static factory method for convenience
     public static AssetResponse from(Asset asset) {

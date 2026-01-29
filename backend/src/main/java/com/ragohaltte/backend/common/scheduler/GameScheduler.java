@@ -223,6 +223,53 @@ public class GameScheduler {
                         .doubleValue();
                 }
 
+                // Calculate isNew
+                boolean isNew = false;
+                if (asset.getListingDate() != null) {
+                    LocalDate listingDate = asset.getListingDate();
+                    // isNew if within 7 days
+                    isNew = !listingDate.isAfter(currentDate) && !listingDate.isBefore(currentDate.minusDays(7));
+                    
+                    // Generate News if TODAY is the listing date
+                    if (listingDate.isEqual(currentDate)) {
+                        // Check if news already exists to avoid duplicates (optional but good)
+                        boolean newsExists = newsRepository.existsByAssetAndMarketDate(asset, currentDate);
+                        News newsToBroadcast = null;
+
+                        if (!newsExists) {
+                            News newListingNews = News.builder()
+                                .asset(asset)
+                                .title("[" + asset.getName() + "] 신규 상장! 거래가 시작되었습니다.")
+                                .fluctuationRate(java.math.BigDecimal.ZERO)
+                                .marketDate(currentDate)
+                                .build();
+                            newsRepository.save(newListingNews);
+                            newsToBroadcast = newListingNews;
+                            log.info("generated new listing news for {}", asset.getName());
+                        } else {
+                             // If exists, try to find it (or just construct a dummy for broadcast)
+                             // For simplicity and performance, we can just broadcast the same payload structure
+                             // without fetching the full entity if we know the details.
+                             log.info("News already exists for {}, broadcasting anyway.", asset.getName());
+                             // We don't have the ID handy without fetching, but frontend might not strictly need ID for toast
+                             // Or we can fetch it. Let's just construct the map manually.
+                        }
+
+                        // Broadcast Immediately (Always, even if exists)
+                        Map<String, Object> newsData = new HashMap<>();
+                        // If we have the entity, use its ID. If not, use a temporary ID or 0.
+                        // Ideally we should fetch the existing one to get the real ID, 
+                        // but to save a query, we can send without ID or 0 if only used for display.
+                        // Let's use safety check.
+                        long newsId = (newsToBroadcast != null) ? newsToBroadcast.getId() : System.currentTimeMillis(); 
+                        
+                        newsData.put("newsId", newsId);
+                        newsData.put("title", "[" + asset.getName() + "] 신규 상장! 거래가 시작되었습니다.");
+                        newsData.put("marketDate", currentDate.toString());
+                        messagingTemplate.convertAndSend("/topic/news", newsData);
+                    }
+                }
+
                 // Build data
                 Map<String, Object> data = new HashMap<>();
                 data.put("assetId", asset.getId());
@@ -233,6 +280,7 @@ public class GameScheduler {
                 data.put("changeAmount", changeAmount);
                 data.put("timestamp", java.time.LocalDateTime.now().toString());
                 data.put("marketDate", price.getMarketDate().toString());
+                data.put("isNew", isNew); // Add isNew to payload
 
                 // Update Redis Cache
                 String key = ASSET_PRICE_KEY_PREFIX + asset.getId();
