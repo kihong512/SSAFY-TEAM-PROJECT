@@ -2,43 +2,39 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+
+// Wait, Step 1073 says line 5.
+
 import { Heart, Battery, Ticket, Info as InfoIcon, Plus, Minus } from "lucide-react";
-import { GameClock } from "./GameClock";
 import { useUser } from "../context/UserContext";
-import { useMarket } from "../context/MarketContext";
 import logoImage from "../assets/images/logo.png";
 
 const getClassInfo = (rank: number) => {
-    if (rank <= 3) return { label: "CHALLENGER", color: "text-[#64D9FF]" };
-    if (rank <= 10) return { label: "MASTER", color: "text-[#E0FFFF]" };
-    if (rank <= 20) return { label: "DIAMOND", color: "text-[#9ac5db]" };
-    if (rank <= 35) return { label: "PLATINUM", color: "text-[#FF69B4]" };
-    if (rank <= 50) return { label: "GOLD", color: "text-[#FFD700]" };
-    if (rank <= 70) return { label: "SILVER", color: "text-[#C0C0C0]" };
-    return { label: "BRONZE", color: "text-[#FF69B4]" };
+    if (rank <= 10) return { label: "WHALE", color: "text-[#FFD700] drop-shadow-[0_0_8px_rgba(255,215,0,0.6)]" };
+    if (rank <= 20) return { label: "MASTER", color: "text-[#E0FFFF] drop-shadow-[0_0_8px_rgba(224,255,255,0.6)]" };
+    if (rank <= 50) return { label: "DIAMOND", color: "text-[#7FFFD4] drop-shadow-[0_0_5px_rgba(127,255,212,0.5)]" };
+    return { label: "CHALLENGER", color: "text-[#FF69B4] drop-shadow-[0_0_5px_rgba(255,105,180,0.5)]" };
 };
 
 export function Header() {
     const navigate = useNavigate();
     const { user, buyLottery, stompClient, refreshUser } = useUser();
-    const { gameDate } = useMarket();
     const [showTooltip, setShowTooltip] = useState(false);
     const [ticketQuantity, setTicketQuantity] = useState(1);
 
     // Calculate Day Count (Mock Start: 2023-01-01)
-    const startDate = new Date('2023-01-01');
-    const dayCount = gameDate ? Math.floor((gameDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1 : 1;
+
+
 
     // Lottery State
     const [currentRound, setCurrentRound] = useState<number>(1);
     const [ticketPrice, setTicketPrice] = useState<number>(1000); // Default 1,000원
-    const [ticketPriceDisplay, setTicketPriceDisplay] = useState<string>("1,000₩");
+
 
     // Safety check for user
     const rank = user?.rank || 0;
     const roi = user?.roi || 0;
-    const balance = user?.balance || 0;
-    const nickname = user?.nickname || "Guest";
+
 
     const classInfo = getClassInfo(rank);
     const isPositiveRoi = roi >= 0;
@@ -53,7 +49,6 @@ export function Header() {
             if (data) {
                 setCurrentRound(data.roundNumber);
                 setTicketPrice(data.ticketPrice);
-                setTicketPriceDisplay(`${data.ticketPrice.toLocaleString()}₩`);
             }
         } catch (error) {
             console.error("Lottery API load failed", error);
@@ -82,7 +77,7 @@ export function Header() {
                 // Case 1: Drawing Completed
                 if (data.type === 'DRAWING_COMPLETED') {
                     console.log("🎉 추첨 완료!", data);
-                    toast.success(`🎉 ${data.roundNumber}회차 추첨 완료! 당첨자: ${data.winnerNickname}`);
+                    toast.success(`🎉 ${data.roundNumber}회차 추첨 완료! 당첨자: ${data.winnerNickname} `);
 
                     // 약간의 딜레이 후 다음 라운드 정보 로딩
                     setTimeout(() => {
@@ -97,7 +92,6 @@ export function Header() {
                     // Update Price if changed
                     if (data.ticketPrice) {
                         setTicketPrice(data.ticketPrice);
-                        setTicketPriceDisplay(`${data.ticketPrice.toLocaleString()}₩`);
                     }
                 }
             } catch (e) {
@@ -130,25 +124,25 @@ export function Header() {
     return (
         <>
             <style>{`
-                .ticket-shape {
-                    mask: radial-gradient(circle at 0 50%, transparent 12px, black 13px) 0 0 / 50% 100% no-repeat,
-                          radial-gradient(circle at 100% 50%, transparent 12px, black 13px) 100% 0 / 50% 100% no-repeat;
-                    mask-composite: add;
-                }
-                @keyframes marquee {
-                    0% { transform: translateX(0); }
-                    100% { transform: translateX(-50%); }
-                }
-                .animate-marquee {
-                    animation: marquee 30s linear infinite;
-                }
-            `}</style>
+    .ticket - shape {
+    mask: radial - gradient(circle at 0 50 %, transparent 12px, black 13px) 0 0 / 50 % 100 % no - repeat,
+        radial - gradient(circle at 100 % 50 %, transparent 12px, black 13px) 100 % 0 / 50 % 100 % no - repeat;
+    mask - composite: add;
+}
+@keyframes marquee {
+    0 % { transform: translateX(0); }
+    100 % { transform: translateX(-50 %); }
+}
+                .animate - marquee {
+    animation: marquee 30s linear infinite;
+}
+`}</style>
 
             <header className="w-full mb-1 z-50">
-                {/* Responsive Flex Container - Now attempts to stay in one line as much as possible */}
+                {/* Responsive Flex Container */}
                 <div className="flex flex-nowrap gap-1 md:gap-4 px-1 md:px-4 pt-1 md:pt-1.5 pb-3 items-center justify-between w-full">
 
-                    {/* Left: Logo - Fixed scale logic, shrinks slightly on small screens */}
+                    {/* Left: Logo */}
                     <div className="flex items-center shrink-0">
                         <div className="cursor-pointer hover:scale-105 transition-transform origin-left" onClick={() => navigate("/")}>
                             <img
@@ -160,137 +154,208 @@ export function Header() {
                     </div>
 
                     {/* Center & Right: Fluid Container for UserInfo + Lottery + Clock */}
-                    <div className="flex items-center justify-center gap-2 md:gap-6 flex-1 min-w-0">
+                    <div className="flex items-center justify-evenly gap-2 md:gap-3 flex-1 min-w-0">
 
-                        {/* User Info Capsule - Flexible, shrinks first */}
+                        {/* User Info Capsule - Reduced size */}
                         <div
-                            className="flex-[2.5] min-w-0 basis-0 py-1 bg-white/90 backdrop-blur-xl border border-white/50 h-12 md:h-16 flex items-center px-1.5 md:px-4 shadow-[0_4px_20px_rgba(0,0,0,0.05)] rounded-2xl group shrink-1 overflow-hidden relative"
-                        >
-                            {/* Inner Content - Pushed up with pb-5 to leave room for button */}
-                            <div className="flex items-center gap-1 md:gap-2 w-full min-w-0 justify-between h-full pb-3 md:pb-0">
-                                <div onClick={(e) => { e.stopPropagation(); navigate("/mypage"); }} className="flex flex-col items-center justify-between shrink-0 cursor-pointer px-1 py-1 md:px-2.5 transition-all group/mypage active:scale-95">
-                                    <span className="text-[9px] md:text-[10px] font-bold text-[var(--color-text-secondary)] group-hover/mypage:text-[var(--color-primary)] transition-colors mb-0.5">마이페이지</span>
-                                    <div className="flex items-center justify-center w-7 h-7 md:w-9 md:h-9 rounded-full bg-[var(--color-primary)] text-white group-hover/mypage:-translate-y-0.5 active:translate-y-1">
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 md:w-5 md:h-5">
-                                            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
-                                        </svg>
-                                    </div>
+                            className="w-[280px] md:w-[480px] lg:w-[600px]
+                                shrink-0 
+                                h-12 md:h-20 flex items-center px-2 md:px-4 
+                                bg-white/95 backdrop-blur-xl border-2 border-[var(--color-border)]/30 
+                                shadow-[0_10px_40px_var(--shadow-light)] rounded-2xl group overflow-hidden relative">
+                            {/* My Page Button (Integrated) */}
+                            <div
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    navigate("/mypage");
+                                }}
+                                className="
+                                        /* 레이아웃 및 크기 축소 */
+                                        flex flex-col items-center justify-between shrink-0 cursor-pointer 
+                                        px-1 py-1 md:px-2.5 transition-all group/mypage
+                                        
+                                        active:scale-95
+                                    "
+                            >
+                                {/* 텍스트 크기 및 마진 미세 조정 */}
+                                <span className="text-[9px] md:text-[10px] font-bold text-[var(--color-text-secondary)] group-hover/mypage:text-[var(--color-primary)] transition-colors mb-0.5">
+                                    마이페이지
+                                </span>
+
+                                <div className="
+                                        /* 내부 버튼 크기도 살짝 컴팩트하게 조정 */
+                                        flex items-center justify-center 
+                                        w-7 h-7 md:w-9 md:h-9 
+                                        rounded-full transition-all duration-200
+                                        
+                                        bg-[var(--color-primary)] text-white
+                                        
+                                        group-hover/mypage:-translate-y-0.5
+                                                                               
+                                        active:translate-y-1
+                                        
+                                    ">
+                                    <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2" /* 선 두께를 약간 조절하여 선명도 유지 */
+                                        className="w-4 h-4 md:w-5 md:h-5"
+                                    >
+                                        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                                        <circle cx="12" cy="7" r="4" />
+                                    </svg>
                                 </div>
+                            </div>
+                            <div className="h-5 md:h-10 w-[3px] bg-gray-200 shrink-0" />
+
+                            <div className="flex items-center w-full justify-center h-full">
+
                                 {/* Class */}
-                                <div className="flex flex-col items-center shrink-0 w-[15%] md:w-auto">
-                                    <span className="text-[8px] md:text-[10px] font-bold text-gray-400 tracking-wider">CLASS</span>
-                                    <span className={`font-mono text-[8px] md:text-[15px] font-bold ${classInfo.color} leading-tight text-nowrap`}>
+                                <div className="flex flex-col items-center justify-center flex-[0.5]">
+                                    <span className="text-[12px] font-bold text-[var(--color-text-secondary)] tracking-[0.1em] mb-0.5">등급</span>
+                                    <span className={`font-mono text-[18px] font-bold ${classInfo.color} leading-tight text-nowrap`}>
                                         {classInfo.label}
                                     </span>
                                 </div>
-
-                                <div className="h-5 md:h-12 w-[3px] bg-gray-200 shrink-0" />
+                                <div className="h-5 md:h-8 w-[3px] bg-gray-200 shrink-0" />
 
                                 {/* Player (Expands) */}
-                                <div className="flex flex-col items-center justify-center min-w-0 flex-1 px-1">
-                                    <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">PLAYER</span>
-                                    <span className="md:text-[18px] font-rounded font-bold text-gray-800 text-xs md:text-lg truncate leading-tight w-full text-center">
-                                        {nickname}
+                                <div className="flex flex-col items-center justify-center flex-1">
+                                    <span className="text-[12px] font-bold text-[var(--color-text-secondary)] tracking-wider">닉네임</span>
+                                    <span className="font-mono justify-center font-bold text-[var(--color-text-primary)] text-[18px] md:text-[18px] leading-tight w-full text-center">
+                                        {user.nickname}
                                     </span>
                                 </div>
 
-                                <div className="h-5 md:h-12 w-[3px] bg-gray-200 shrink-0" />
+                                <div className="h-5 md:h-10 w-[3px] bg-gray-200 shrink-0" />
 
                                 {/* Balance (Expands) */}
-                                <div className="flex flex-col items-center justify-center shrink-0 flex-1 px-1">
-                                    <span className="text-[7px] md:text-[10px] font-bold text-mono text-gray-400 tracking-wider">BALANCE</span>
-                                    <span className="md:text-[18px] font-mono text-xs md:text-xl text-[#333] whitespace-nowrap">₩{balance.toLocaleString()}</span>
+                                <div className="flex flex-col items-center justify-center flex-1">
+                                    <span className="text-[12px] md:text-xs font-bold text-[var(--color-text-secondary)] tracking-wider">잔액</span>
+                                    <span className="font-mono text-[18px] md:text-[18px] text-[var(--color-text-primary)] font-bold whitespace-nowrap">₩{user.balance.toLocaleString()}</span>
                                 </div>
 
-                                <div className="h-5 md:h-12 w-[3px] bg-gray-200 shrink-0" />
+                                <div className="h-5 md:h-10 w-[3px] bg-gray-200 shrink-0" />
 
                                 {/* ROI */}
-                                <div className="flex flex-col items-center shrink-0 w-[15%] md:w-auto">
-                                    <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">ROI</span>
-                                    <div className={`flex px-1.5 md:px-2 py-0.5 md:py-1 rounded-lg items-center gap-1 border shadow-sm ${isPositiveRoi ? "bg-red-500 border-red-400" : "bg-blue-500 border-blue-400"} text-white transition-colors`}>
-                                        {isPositiveRoi ? <Heart size={10} className="fill-white animate-pulse md:w-3 md:h-3" /> : <Battery size={10} className="md:w-3 md:h-3" />}
-                                        <span className="font-mono md:text-[15px] text-xs md:text-base leading-none">{roi}%</span>
+                                <div className="flex flex-col items-center justify-center flex-1">
+                                    <span className="text-[10px] md:text-xs font-bold text-[var(--color-text-secondary)] tracking-wider mb-1">수익률</span>
+                                    <div className={`
+                                    flex items-center gap-2 px-3 py-1 md:px-4 md:py-1.5 rounded-xl border-2 transition-all transform hover: scale-105
+                                    ${isPositiveRoi
+                                            ? "bg-red-500 border-red-400 text-white"
+                                            : "bg-[#3B82F6] border-blue-400 text-white"
+                                        } `}>
+                                        {isPositiveRoi ? (
+                                            <Heart size={16} className="fill-white animate-pulse" />
+                                        ) : (
+                                            <Battery
+                                                className="w-6 h-3 rotate-180 opacity-80"
+                                                strokeWidth={2}
+                                            />
+                                        )}
+                                        <span className="font-pixel text-xs md:text-lg leading-none font-bold">
+                                            {isPositiveRoi ? "+" : ""}{user.roi}%
+                                        </span>
                                     </div>
                                 </div>
 
-                                <div className="h-5 md:h-12 w-[3px] bg-gray-200 shrink-0" />
-
-                                {/* My Page Button (Integrated) */}
                             </div>
                         </div>
 
-                        {/* Lottery Section - Flexible, shrinks second */}
-                        <div className="flex-[1.1] relative shrink-1 min-w-0 md:min-w-[100px] h-12 md:h-16 group/lottery">
+                        {/* Lottery Banner - Reduced size */}
+                        <div className="w-[180px] md:w-[300px] 
+                        shrink-0 
+                        h-14 md:h-20 relative group/lottery">
+                            {/* 메인 티켓 본체 */}
                             <div
-                                className="ticket-shape w-full h-full flex relative overflow-hidden bg-[#FFD60A] shadow-[0_5px_15px_rgba(255,214,10,0.3)] items-center cursor-default"
+                                className="w-full h-full flex relative overflow-hidden transition-all duration-300 transform group-hover/lottery:-translate-y-1 group-hover/lottery:rotate-1
+                                /* 티켓 형태 구현: 양 옆 반원 컷아웃 */
+                                bg-gradient-to-br from-[#FFD700] via-[#FFB800] to-[#FF8A00]
+                                shadow-[0_8px_25px_rgba(255,184,0,0.3)]
+                                before:content-[''] before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2 before:w-6 before:h-6 before:bg-[var(--color-bg-primary)] before:rounded-full
+                                after:content-[''] after:absolute after:-right-3 after:top-1/2 after:-translate-y-1/2 after:w-6 after:h-6 after:bg-[var(--color-bg-primary)] after:rounded-full
+                                rounded-xl cursor-default border-y-2 border-[#FFE866]/50"
                             >
-                                {/* Ticket Design Background Elements */}
-                                <div className="absolute inset-0 border-y-2 border-dashed border-[#B49500]/30 pointer-events-none"></div>
-                                <div className="absolute left-[8px] md:left-[12px] top-0 bottom-0 w-[2px] border-r-2 border-dashed border-[#B49500]/30"></div>
-                                <div className="absolute right-[30px] md:right-[50px] top-0 bottom-0 w-[2px] border-l-2 border-dashed border-[#B49500]/30 hidden sm:block z-0"></div>
+                                {/* Shimmer 효과: 빛이 지나가는 애니메이션 */}
+                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover/lottery:animate-[shimmer_1.5s_infinite] pointer-events-none"></div>
 
-                                {/* Content Grid */}
-                                <div className="grid grid-cols-[1fr_auto_auto] gap-0.5 md:gap-2 w-full pl-3 md:pl-6 pr-1 md:pr-2 z-10 h-full items-center">
+                                {/* 내부 그리드 레이아웃 */}
+                                <div className="flex w-full items-center z-10">
 
-                                    {/* Left: Info */}
-                                    <div className="flex flex-col items-start gap-0.5 overflow-hidden">
-                                        <span className="font-pixel text-sm md:text-3xl text-[#7A4F01] font-bold leading-none mt-1 whitespace-nowrap">ROUND {currentRound}</span>
-                                        <span className="font-pixel text-[9px] md:text-base text-[#7A4F01]/80 leading-none whitespace-nowrap">{ticketPriceDisplay}</span>
+                                    {/* 좌측: 라운드 정보 (메인 각인) */}
+                                    <div className="flex-[1.2] flex flex-col items-center justify-center border-r-2 border-dashed border-black/10 px-2">
+                                        <span className="text-[8px] md:text-[10px] font-bold text-black/60 tracking-tighter uppercase">Lottery</span>
+                                        <span className="font-pixel text-base md:text-xl text-black font-black leading-none drop-shadow-sm">
+                                            RD.{currentRound}
+                                        </span>
                                     </div>
 
-                                    {/* Middle: Controls */}
-                                    <div className="flex flex-col items-end justify-center gap-0.5 md:gap-1 mr-0.5 md:mr-2">
-                                        <div className="flex items-center gap-0.5 md:gap-2 bg-[#F1C40F] rounded px-1 py-0.5 shadow-inner">
-                                            <button onClick={() => handleQuantityChange(-1)} className="p-0 md:p-0.5 hover:bg-[#E67E22] rounded text-[#7A4F01] hover:text-white transition-colors cursor-pointer">
-                                                <Minus size={8} className="md:w-3 md:h-3" />
+                                    {/* 우측: 액션 및 가격 영역 */}
+                                    <div className="flex-[1.5] flex flex-col items-center justify-center gap-1 px-1">
+                                        {/* 수량 조절기: 아케이드 스타일 */}
+                                        <div className="flex items-center gap-1 bg-black/10 rounded-full px-1.5 py-0.5 backdrop-blur-sm">
+                                            <button onClick={() => handleQuantityChange(-1)} className="hover:scale-125 text-black/70 hover:text-black transition-transform cursor-pointer">
+                                                <Minus size={8} strokeWidth={4} />
                                             </button>
-                                            <span className="font-pixel text-xs md:text-lg text-[#7A4F01] min-w-[10px] md:min-w-[20px] text-center leading-none">{ticketQuantity}</span>
-                                            <button onClick={() => handleQuantityChange(1)} className="p-0 md:p-0.5 hover:bg-[#E67E22] rounded text-[#7A4F01] hover:text-white transition-colors cursor-pointer">
-                                                <Plus size={8} className="md:w-3 md:h-3" />
+                                            <span className="font-pixel text-xs md:text-sm text-black font-bold min-w-[12px] text-center">{ticketQuantity}</span>
+                                            <button onClick={() => handleQuantityChange(1)} className="hover:scale-125 text-black/70 hover:text-black transition-transform cursor-pointer">
+                                                <Plus size={8} strokeWidth={4} />
                                             </button>
                                         </div>
-                                        <button onClick={handleBuyTicket} className="bg-[#FF4D4D] hover:bg-[#FF3333] hover:scale-105 active:scale-95 text-white font-bold text-[9px] md:text-xs px-2 md:px-3 py-0.5 md:py-1 rounded shadow-md transition-all font-pixel whitespace-nowrap leading-none cursor-pointer">
-                                            BUY TICKET
+
+                                        {/* 구매 버튼 */}
+                                        <button
+                                            onClick={handleBuyTicket}
+                                            className="w-full bg-black text-[#FFD700] font-pixel text-[8px] md:text-[10px] py-0.5 rounded-md 
+                                            shadow-[0_2px_0_rgba(0,0,0,0.3)] hover:shadow-[0_1px_0_rgba(0,0,0,0.3)] 
+                                            hover:translate-y-[1px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer"
+                                        >
+                                            BUY
                                         </button>
                                     </div>
 
-                                    {/* Right: Tooltip Trigger */}
-                                    <div className="flex items-center justify-center h-full relative">
-                                        <div onMouseEnter={() => setShowTooltip(true)} onMouseLeave={() => setShowTooltip(false)}>
-                                            <div className="p-1 md:p-2 cursor-help hover:scale-110 transition-transform">
-                                                <InfoIcon className="w-3.5 h-3.5 md:w-[18px] md:h-[18px] text-[#7A4F01]" />
-                                            </div>
+                                    {/* 가장 우측: 도움말 아이콘 */}
+                                    <div className="pr-1 group/info">
+                                        <div
+                                            onMouseEnter={() => setShowTooltip(true)}
+                                            onMouseLeave={() => setShowTooltip(false)}
+                                            className="p-0.5 cursor-help hover:bg-black/5 rounded-full transition-colors"
+                                        >
+                                            <InfoIcon className="w-3 h-3 text-black/40 group-hover/info:text-black" />
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Tooltip - Rendered outside overflow-hidden container */}
+                            {/* 툴팁: 디자인 일관성 유지 */}
                             {showTooltip && (
-                                <div className="absolute top-full right-0 mt-2 w-[280px] bg-[#1a1a2e]/95 backdrop-blur-md border border-[#FFD60A] rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.5)] p-4 z-[100] text-left pointer-events-none origin-top-right animate-in fade-in slide-in-from-top-2 duration-200">
-                                    <div className="flex items-center gap-2 mb-2 pb-2 border-b border-white/10">
-                                        <Ticket className="text-[#FFD60A]" size={14} />
-                                        <h3 className="font-bold text-[#FFD60A] text-xs tracking-wide">복권 규칙 (LOTTERY RULES)</h3>
+                                <div className="absolute top-[110%] right-0 w-[260px] bg-black/90 backdrop-blur-xl border-2 border-[#FFD700] rounded-2xl shadow-2xl p-4 z-[100] animate-in fade-in zoom-in-95 duration-200">
+                                    <div className="flex items-center gap-2 mb-3 border-b border-[#FFD700]/30 pb-2">
+                                        <Ticket className="text-[#FFD700]" size={16} fill="#FFD700" />
+                                        <h3 className="font-pixel text-[12px] text-[#FFD700] tracking-wider">WINNER'S RULES</h3>
                                     </div>
-                                    <div className="text-[11px] text-slate-300 leading-relaxed font-sans space-y-1">
-                                        <p>✅ <span className="text-white font-bold">100장 완판 시</span> 즉시 자동 추첨됩니다.</p>
-                                        <p>💰 당첨금은 <span className="text-[#FFD700]">총 판매액의 50%</span>입니다.</p>
-                                        <p>🔥 나머지 50%는 가치 상승을 위해 <span className="text-[#FF4D4D] font-bold">전액 소각</span>됩니다.</p>
+                                    <div className="font-pixel text-[10px] text-gray-300 space-y-2">
+                                        <p className="flex justify-between"><span>SOLD OUT:</span> <span className="text-white">100 TIX</span></p>
+                                        <p className="flex justify-between"><span>JACKPOT:</span> <span className="text-[#FFD700]">50% SALES</span></p>
+                                        <p className="flex justify-between border-t border-white/10 pt-2"><span>BURN RATE:</span> <span className="text-red-400">50% V-BURN</span></p>
                                     </div>
                                 </div>
                             )}
                         </div>
 
-
-                        {/* Clock - Circular Design */}
-                        <div className="w-14 h-14 md:w-20 md:h-20 shrink-0 
+                        {/* Clock Placeholder - Circular Design */}
+                        <div className="w-20 h-20 md:w-24 md:h-24 shrink-0 
                             rounded-full border-4 border-[#FFD700] 
                             bg-gradient-to-br from-white to-gray-100 
                             shadow-[0_8px_25px_rgba(255,215,0,0.4)]
                             flex items-center justify-center
                             relative overflow-hidden">
-                            <div className="scale-75 md:scale-90">
-                                <GameClock startDate={gameDate} dayCount={dayCount} />
+                            {/* Placeholder content */}
+                            <div className="text-center">
+
                             </div>
                         </div>
                     </div>

@@ -38,11 +38,11 @@ export const GameProgressBoard = ({ gameStartTime }: GameProgressBoardProps) => 
             />
 
             {/* Glint Effect */}
-            <div className="absolute inset-0 w-full h-full bg-[linear-gradient(90deg,transparent_0%,rgba(58, 161, 235, 0.95)_50%,transparent_100%)] translate-x-[-100%] animate-[shimmer_2s_infinite]" />
+            <div className="absolute inset-0 w-full h-full bg-[linear-gradient(90deg,transparent_0%,rgba(255,255,255,0.6)_50%,transparent_100%)] translate-x-[-100%] animate-[shimmer_2s_infinite]" />
 
             {/* Text */}
             <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-[10px] font-mono font-bold text-[var(--color-text-primary)] drop-shadow-[0_1px_1px_rgba(58, 161, 235, 0.95)] tracking-wider z-10">
+                <span className="text-[10px] font-mono font-bold text-[var(--color-text-primary)] drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)] tracking-wider z-10">
                     DAILY CYCLE: {dayProgress.toFixed(1)}%
                 </span>
             </div>
