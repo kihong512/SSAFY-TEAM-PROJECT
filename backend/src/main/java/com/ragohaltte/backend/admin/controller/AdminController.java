@@ -79,6 +79,18 @@ public class AdminController {
         }
     }
 
+    @PutMapping("/game/speed")
+    @Operation(summary = "게임 속도 변경", description = "게임의 진행 속도(초 단위)를 변경합니다.")
+    public ResponseEntity<?> setGameSpeed(@RequestBody Map<String, Integer> request) {
+        Integer speed = request.get("speed");
+        if (speed == null || speed <= 0) {
+            return ResponseEntity.badRequest().body("Speed must be a positive integer");
+        }
+        
+        gameScheduler.setGameSpeed(speed);
+        return ResponseEntity.ok("Game Speed set to " + speed + " seconds");
+    }
+
     // --- User Management ---
     @GetMapping("/users")
     @Operation(summary = "사용자 목록 조회", description = "전체 사용자 목록을 조회합니다.")
