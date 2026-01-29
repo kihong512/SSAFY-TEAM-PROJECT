@@ -135,4 +135,26 @@ public class User extends BaseTimeEntity {
     public void updateCanStream(boolean canStream) {
         this.canStream = canStream;
     }
+
+    // --- Relationships for Hard Delete (Cascade) ---
+    @OneToMany(mappedBy = "user", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private java.util.List<com.ragohaltte.backend.holding.entity.Holding> holdings = new java.util.ArrayList<>();
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private java.util.List<com.ragohaltte.backend.trade.entity.Trade> trades = new java.util.ArrayList<>();
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private java.util.List<com.ragohaltte.backend.achievement.entity.UserAchievement> achievements = new java.util.ArrayList<>();
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private java.util.List<com.ragohaltte.backend.broadcast.entity.StreamLog> streamLogs = new java.util.ArrayList<>();
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private java.util.List<com.ragohaltte.backend.snapshot.entity.UserSnapshot> snapshots = new java.util.ArrayList<>();
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private java.util.List<com.ragohaltte.backend.lottery.entity.LotteryTicket> lotteryTickets = new java.util.ArrayList<>();
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private java.util.List<com.ragohaltte.backend.lottery.entity.LotteryLog> lotteryLogs = new java.util.ArrayList<>();
 }
