@@ -1,5 +1,8 @@
 #!/bin/bash
 
+# 0. Clean up conflicting files (Legacy issue fix)
+rm -f nginx/nginx.conf
+
 # 1. Identify current active service
 # We check which container is up and running. If both are down, default to green.
 # If blue is up, we deploy green. If green is up, we deploy blue.
