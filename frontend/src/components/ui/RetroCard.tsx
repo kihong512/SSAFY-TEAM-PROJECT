@@ -14,23 +14,31 @@ export function RetroCard({ children, className, variant = "window", title, icon
   // Unified Base Classes: White background, Rounded Corners for Outer Container
   const baseCardClasses = "flex flex-col h-full min-h-0 bg-white border-[3px] shadow-[4px_4px_0px_rgba(0,0,0,0.1)] rounded-xl overflow-hidden";
 
-  // Terminal Style (Market)
+  // Terminal Style (Market) - Updated to DARK Theme
   if (variant === "terminal") {
+    // Determine header color (custom or default dark)
+    const headerBg = headerColor || "#1E293B"; // slate-800
+    const borderColor = "#334155"; // slate-700
+
     return (
-      <div className={twMerge(baseCardClasses, "border-[#475569]", className)} {...props}>
-        <div className="bg-[#E2E8F0] text-[#334155] px-3 py-2 flex items-center justify-between font-pixel text-lg border-b-[3px] border-[#475569] shrink-0">
-          <div className="flex items-center gap-2 text-left font-bold text-[18px]">
-            {icon} {title}
+      <div className={twMerge("flex flex-col h-full min-h-0 bg-[#0F172A] border-[2px] shadow-[0_0_20px_rgba(0,0,0,0.3)] rounded-xl overflow-hidden", `border-[${borderColor}]`, className)} {...props}>
+        {/* Only render header if title or icon exists, or force it for consistency if desired. 
+            For now, let's keep it but make it dark. */}
+        {(title || icon) && (
+          <div className={`bg-[${headerBg}] text-slate-200 px-3 py-2 flex items-center justify-between font-pixel text-lg border-b border-[${borderColor}] shrink-0`}>
+            <div className="flex items-center gap-2 text-left font-bold text-[18px]">
+              {icon} {title}
+            </div>
+            <div className="flex gap-1">
+              <div className="w-3 h-3 bg-[#EF4444] rounded-full"></div>
+              <div className="w-3 h-3 bg-[#F59E0B] rounded-full"></div>
+              <div className="w-3 h-3 bg-[#10B981] rounded-full"></div>
+            </div>
           </div>
-          <div className="flex gap-1">
-            <div className="w-3 h-3 bg-[#F472B6] border border-black/20 rounded-full"></div>
-            <div className="w-3 h-3 bg-[#FBBF24] border border-black/20 rounded-full"></div>
-            <div className="w-3 h-3 bg-[#60A5FA] border border-black/20 rounded-full"></div>
-          </div>
-        </div>
-        <div className="flex-1 min-h-0 relative bg-white overflow-hidden">
-          {/* Subtle Grid Background */}
-          <div className="absolute inset-0 bg-[linear-gradient(rgba(0,0,0,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(0,0,0,0.05)_1px,transparent_1px)] bg-[size:20px_20px] pointer-events-none"></div>
+        )}
+        <div className="flex-1 min-h-0 relative bg-transparent overflow-hidden text-slate-200">
+          {/* Subtle Dark Grid Background */}
+          <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:20px_20px] pointer-events-none"></div>
           {children}
         </div>
       </div>
