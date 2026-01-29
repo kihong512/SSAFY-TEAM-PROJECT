@@ -2,18 +2,20 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Heart, Battery, Ticket, Trophy, Info as InfoIcon, Plus, Minus } from "lucide-react";
-import { Footer } from "./Footer";
+import { Heart, Battery, Ticket, Info as InfoIcon, Plus, Minus } from "lucide-react";
 import { GameClock } from "./GameClock";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import logoImage from "../assets/images/logo.png";
 
 const getClassInfo = (rank: number) => {
-    if (rank <= 10) return { label: "WHALE", color: "text-[#FFD700] drop-shadow-[0_0_8px_rgba(255,215,0,0.6)]" };
-    if (rank <= 20) return { label: "MASTER", color: "text-[#E0FFFF] drop-shadow-[0_0_8px_rgba(224,255,255,0.6)]" };
-    if (rank <= 50) return { label: "DIAMOND", color: "text-[#7FFFD4] drop-shadow-[0_0_5px_rgba(127,255,212,0.5)]" };
-    return { label: "CHALLENGER", color: "text-[#FF69B4] drop-shadow-[0_0_5px_rgba(255,105,180,0.5)]" };
+    if (rank <= 3) return { label: "CHALLENGER", color: "text-[#64D9FF]" };
+    if (rank <= 10) return { label: "MASTER", color: "text-[#E0FFFF]" };
+    if (rank <= 20) return { label: "DIAMOND", color: "text-[#9ac5db]" };
+    if (rank <= 35) return { label: "PLATINUM", color: "text-[#FF69B4]" };
+    if (rank <= 50) return { label: "GOLD", color: "text-[#FFD700]" };
+    if (rank <= 70) return { label: "SILVER", color: "text-[#C0C0C0]" };
+    return { label: "BRONZE", color: "text-[#FF69B4]" };
 };
 
 export function Header() {
@@ -142,7 +144,7 @@ export function Header() {
                 }
             `}</style>
 
-            <header className="w-full mb-4 z-50">
+            <header className="w-full mb-1 z-50">
                 {/* Responsive Flex Container - Now attempts to stay in one line as much as possible */}
                 <div className="flex flex-nowrap gap-1 md:gap-4 px-1 md:px-4 pt-1 md:pt-1.5 pb-3 items-center justify-between w-full">
 
@@ -166,69 +168,54 @@ export function Header() {
                         >
                             {/* Inner Content - Pushed up with pb-5 to leave room for button */}
                             <div className="flex items-center gap-1 md:gap-2 w-full min-w-0 justify-between h-full pb-3 md:pb-0">
-                                {/* Rank */}
-                                <div className="flex flex-col items-center shrink-0 w-[10%] md:w-auto">
-                                    <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">RANK</span>
-                                    <div className="flex items-center gap-0.5 md:gap-1">
-                                        <Trophy className="w-2.5 h-2.5 md:w-4 md:h-4 text-[#FFD700] fill-[#FFD700] drop-shadow-[0_2px_2px_rgba(0,0,0,0.2)]" />
-                                        <span className="font-pixel text-xs md:text-2xl text-[#333]">#{rank}</span>
+                                <div onClick={(e) => { e.stopPropagation(); navigate("/mypage"); }} className="flex flex-col items-center justify-between shrink-0 cursor-pointer px-1 py-1 md:px-2.5 transition-all group/mypage active:scale-95">
+                                    <span className="text-[9px] md:text-[10px] font-bold text-[var(--color-text-secondary)] group-hover/mypage:text-[var(--color-primary)] transition-colors mb-0.5">마이페이지</span>
+                                    <div className="flex items-center justify-center w-7 h-7 md:w-9 md:h-9 rounded-full bg-[var(--color-primary)] text-white group-hover/mypage:-translate-y-0.5 active:translate-y-1">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 md:w-5 md:h-5">
+                                            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+                                        </svg>
                                     </div>
                                 </div>
-
-                                <div className="h-3 md:h-8 w-[1px] bg-gray-200 shrink-0" />
-
                                 {/* Class */}
                                 <div className="flex flex-col items-center shrink-0 w-[15%] md:w-auto">
-                                    <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">CLASS</span>
-                                    <span className={`font-pixel text-[9px] md:text-sm font-bold ${classInfo.color} leading-tight text-nowrap`}>
+                                    <span className="text-[8px] md:text-[10px] font-bold text-gray-400 tracking-wider">CLASS</span>
+                                    <span className={`font-mono text-[8px] md:text-[15px] font-bold ${classInfo.color} leading-tight text-nowrap`}>
                                         {classInfo.label}
                                     </span>
                                 </div>
 
-                                <div className="h-3 md:h-8 w-[1px] bg-gray-200 shrink-0" />
+                                <div className="h-5 md:h-12 w-[3px] bg-gray-200 shrink-0" />
 
                                 {/* Player (Expands) */}
                                 <div className="flex flex-col items-center justify-center min-w-0 flex-1 px-1">
                                     <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">PLAYER</span>
-                                    <span className="font-rounded font-bold text-gray-800 text-xs md:text-lg truncate leading-tight w-full text-center">
+                                    <span className="md:text-[18px] font-rounded font-bold text-gray-800 text-xs md:text-lg truncate leading-tight w-full text-center">
                                         {nickname}
                                     </span>
                                 </div>
 
-                                <div className="h-3 md:h-8 w-[1px] bg-gray-200 shrink-0" />
+                                <div className="h-5 md:h-12 w-[3px] bg-gray-200 shrink-0" />
 
                                 {/* Balance (Expands) */}
                                 <div className="flex flex-col items-center justify-center shrink-0 flex-1 px-1">
-                                    <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">BALANCE</span>
-                                    <span className="font-pixel text-xs md:text-xl text-[#333] whitespace-nowrap">₩{balance.toLocaleString()}</span>
+                                    <span className="text-[7px] md:text-[10px] font-bold text-mono text-gray-400 tracking-wider">BALANCE</span>
+                                    <span className="md:text-[18px] font-mono text-xs md:text-xl text-[#333] whitespace-nowrap">₩{balance.toLocaleString()}</span>
                                 </div>
 
-                                <div className="h-3 md:h-8 w-[1px] bg-gray-200 shrink-0" />
+                                <div className="h-5 md:h-12 w-[3px] bg-gray-200 shrink-0" />
 
                                 {/* ROI */}
                                 <div className="flex flex-col items-center shrink-0 w-[15%] md:w-auto">
                                     <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider">ROI</span>
                                     <div className={`flex px-1.5 md:px-2 py-0.5 md:py-1 rounded-lg items-center gap-1 border shadow-sm ${isPositiveRoi ? "bg-red-500 border-red-400" : "bg-blue-500 border-blue-400"} text-white transition-colors`}>
                                         {isPositiveRoi ? <Heart size={10} className="fill-white animate-pulse md:w-3 md:h-3" /> : <Battery size={10} className="md:w-3 md:h-3" />}
-                                        <span className="font-pixel text-xs md:text-base leading-none">{roi}%</span>
+                                        <span className="font-mono md:text-[15px] text-xs md:text-base leading-none">{roi}%</span>
                                     </div>
                                 </div>
 
-                                <div className="h-3 md:h-8 w-[1px] bg-gray-200 shrink-0" />
+                                <div className="h-5 md:h-12 w-[3px] bg-gray-200 shrink-0" />
 
                                 {/* My Page Button (Integrated) */}
-                                <div
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        navigate("/mypage");
-                                    }}
-                                    className="flex flex-col items-center justify-center shrink-0 cursor-pointer hover:bg-gray-100/50 rounded-lg px-2 transition-colors group/mypage"
-                                >
-                                    <span className="text-[7px] md:text-[10px] font-bold text-gray-400 tracking-wider group-hover/mypage:text-gray-600 transition-colors">MY PAGE</span>
-                                    <div className="flex items-center justify-center bg-gray-100 group-hover/mypage:bg-gray-200 text-gray-400 group-hover/mypage:text-gray-700 rounded-full w-4 h-4 md:w-6 md:h-6 transition-all mt-0.5">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="w-2.5 h-2.5 md:w-3.5 md:h-3.5"><path d="m9 18 6-6-6-6" /></svg>
-                                    </div>
-                                </div>
                             </div>
                         </div>
 
@@ -295,14 +282,20 @@ export function Header() {
                         </div>
 
 
-                        {/* Compact Clock for smaller screens? or just hide. User's 'Proportional' request suggests keeping it if possible */}
-                        <div className="hidden md:block shrink-0 origin-right">
-                            <GameClock startDate={gameDate} dayCount={dayCount} />
+                        {/* Clock - Circular Design */}
+                        <div className="w-14 h-14 md:w-20 md:h-20 shrink-0 
+                            rounded-full border-4 border-[#FFD700] 
+                            bg-gradient-to-br from-white to-gray-100 
+                            shadow-[0_8px_25px_rgba(255,215,0,0.4)]
+                            flex items-center justify-center
+                            relative overflow-hidden">
+                            <div className="scale-75 md:scale-90">
+                                <GameClock startDate={gameDate} dayCount={dayCount} />
+                            </div>
                         </div>
                     </div>
                 </div>
             </header>
-            <Footer />
         </>
     );
 }
