@@ -71,8 +71,14 @@ public class NoticeController {
     private Long getCurrentUserId() {
         try {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            if (authentication != null && authentication.getPrincipal() instanceof String) {
-                return Long.parseLong((String) authentication.getPrincipal());
+            if (authentication != null) {
+                Object principal = authentication.getPrincipal();
+                
+                if (principal instanceof com.ragohaltte.backend.common.security.CustomUserDetails) {
+                    return ((com.ragohaltte.backend.common.security.CustomUserDetails) principal).getId();
+                } else if (principal instanceof String) {
+                    return Long.parseLong((String) principal);
+                }
             }
         } catch (Exception e) {
             // 인증 정보가 없거나 파싱 실패 시 null 반환

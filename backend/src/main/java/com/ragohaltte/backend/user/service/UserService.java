@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +35,7 @@ public class UserService {
     private final HoldingRepository holdingRepository;
     private final PriceHistoryRepository priceHistoryRepository;
     private final GameScheduler gameScheduler;
+    private final PasswordEncoder passwordEncoder;
 
     // Manual constructor to apply @Lazy
     public UserService(
@@ -41,13 +43,15 @@ public class UserService {
         JwtTokenProvider jwtTokenProvider,
         HoldingRepository holdingRepository,
         PriceHistoryRepository priceHistoryRepository,
-        @Lazy GameScheduler gameScheduler
+        @Lazy GameScheduler gameScheduler,
+        PasswordEncoder passwordEncoder
     ) {
         this.userRepository = userRepository;
         this.jwtTokenProvider = jwtTokenProvider;
         this.holdingRepository = holdingRepository;
         this.priceHistoryRepository = priceHistoryRepository;
         this.gameScheduler = gameScheduler;
+        this.passwordEncoder = passwordEncoder;
     }
 
     private static final BigDecimal INITIAL_BALANCE = new BigDecimal("10000000"); // 초기 자금 1천만원
@@ -176,7 +180,7 @@ public class UserService {
             //     throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다");
             // }
             
-            user.updatePassword(newPassword);
+            user.updatePassword(passwordEncoder.encode(newPassword));
         }
 
         userRepository.save(user);

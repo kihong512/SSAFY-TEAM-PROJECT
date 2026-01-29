@@ -10,7 +10,7 @@ interface LeaderboardProps {
 
 export function Leaderboard({ entries, onLiveClick, currentUserNickname }: LeaderboardProps) {
     const topThree = entries.filter(e => e.rank <= 3);
-    const others = entries.filter(e => e.rank > 3 && !e.isUser).slice(0, 17); // Show up to rank 20
+    const others = entries.filter(e => e.rank > 3).slice(0, 17); // Show up to rank 20
     const userEntry = entries.find(e => e.isUser);
 
     return (
@@ -35,6 +35,7 @@ export function Leaderboard({ entries, onLiveClick, currentUserNickname }: Leade
                                         ${entry.rank === 1 ? 'shadow-[0_0_10px_#FCD34D] border-[#FCD34D]' : ''}
                                         ${entry.rank === 2 ? 'shadow-[0_0_10px_#94A3B8] border-[#94A3B8]' : ''}
                                         ${entry.rank === 3 ? 'shadow-[0_0_10px_#FDA4AF] border-[#FDA4AF]' : ''}
+                                        ${entry.isUser ? 'ring-2 ring-purple-500 ring-offset-2' : ''}
                                     `}>
                                             <div className="w-8 h-8 flex items-center justify-center text-xl shrink-0">
                                                 {entry.rank === 1 && "🥇"}
@@ -87,10 +88,16 @@ export function Leaderboard({ entries, onLiveClick, currentUserNickname }: Leade
                     <div className="flex-1 overflow-y-auto custom-scrollbar bg-white p-2 min-h-0">
                         <div className="flex flex-col gap-1 bg-[#FEFCE8] border-2 border-[#FEF08A] p-1.5 rounded-none">
                             {others.map((entry) => (
-                                <div key={entry.rank} className="flex items-center justify-between border-b border-dashed border-[#FDE047] last:border-0 pb-1 last:pb-0 hover:bg-white px-1 transition-colors h-7">
+                                <div
+                                    key={entry.rank}
+                                    className={`
+                                        flex items-center justify-between border-b border-dashed border-[#FDE047] last:border-0 pb-1 last:pb-0 px-1 transition-colors h-7
+                                        ${entry.isUser ? 'bg-yellow-200/50 hover:bg-yellow-200 font-bold' : 'hover:bg-white'}
+                                    `}
+                                >
                                     <div className="flex items-center gap-2">
-                                        <span className="font-pixel text-base text-[#CA8A04] w-5 text-right">#{entry.rank}</span>
-                                        <span className="font-rounded font-bold text-xs text-[#262626] truncate max-w-[100px]">{entry.nickname}</span>
+                                        <span className={`font-pixel text-base w-5 text-right ${entry.isUser ? 'text-purple-600' : 'text-[#CA8A04]'}`}>#{entry.rank}</span>
+                                        <span className={`font-rounded text-xs truncate max-w-[100px] ${entry.isUser ? 'text-purple-700 font-bold' : 'text-[#262626] font-bold'}`}>{entry.nickname}</span>
                                     </div>
                                     <span className={`font-pixel text-xs ${entry.roi >= 0 ? "text-[#CA8A04]" : "text-[#4F46E5]"}`}>
                                         {entry.roi}%
