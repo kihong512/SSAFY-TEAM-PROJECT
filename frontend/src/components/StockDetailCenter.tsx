@@ -188,7 +188,10 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
 
     return (
         <div className="flex flex-col h-full overflow-hidden bg-white rounded-3xl shadow-xl border border-slate-200 relative">
-            <div>
+
+            {/* 1. Top Thin Title Bar */}
+            <div className="flex items-center justify-between px-4 py-2 bg-slate-50 border-b border-slate-100 shrink-0">
+                <span className={`font-pixel text-xs ${colors.neutral} tracking-widest`}>MARKET_TERMINAL // S1</span>
                 <button
                     onClick={() => navigate(-1)}
                     className={`flex items-center gap-1 ${colors.neutral} hover:text-slate-900 transition-colors font-pixel text-xs uppercase`}
@@ -204,16 +207,32 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                         <div className="text-3xl filter drop-shadow-sm">{stock.logo}</div>
                         <div className="flex flex-col">
                             <div className="flex items-baseline gap-2">
-                                <h1 className="text-2xl font-bold text-slate-800 font-mono tracking-wide">{stock.name}</h1>
+                                <h1 className="text-2xl font-bold text-slate-800 font-pixel tracking-wide">{stock.name}</h1>
 
                                 {isMarketOpen ? (
-                                    <span className={`font-mono text-sm ${isPositive ? "text-red-500" : "text-blue-500"} font-bold`}>
+                                    <span className={`font-pixel text-sm ${isPositive ? colors.up : colors.down} font-bold`}>
                                         {isPositive ? "+" : ""}{currentChange.percentage.toFixed(2)}%
                                     </span>
                                 ) : (
-                                    <span className={`font-mono text-xs ${colors.neutral} font-bold bg-slate-100 px-1.5 py-0.5 rounded`}>
+                                    <span className={`font-pixel text-xs ${colors.neutral} font-bold bg-slate-100 px-1.5 py-0.5 rounded`}>
                                         MARKET CLOSED
                                     </span>
+                                )}
+                            </div>
+                            <div className="flex items-center gap-2 mt-0.5">
+                                <span className="text-[10px] font-pixel text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-sm font-bold border border-slate-200">KOSPI</span>
+
+                                {/* LIVE Indicator */}
+                                {isMarketOpen ? (
+                                    <div className={`flex items-center gap-1 px-1.5 py-0.5 border rounded-full ${colors.live}`}>
+                                        <div className="w-1.5 h-1.5 bg-[#0D9488] rounded-full animate-pulse"></div>
+                                        <span className="text-[10px] font-pixel uppercase font-bold tracking-wide">Live</span>
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center gap-1 px-1.5 py-0.5 border border-slate-200 bg-slate-50 rounded-full text-slate-400">
+                                        <div className="w-1.5 h-1.5 bg-slate-400 rounded-full"></div>
+                                        <span className="text-[10px] font-pixel uppercase font-bold tracking-wide">Closed</span>
+                                    </div>
                                 )}
                             </div>
                         </div>
@@ -221,8 +240,8 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                 </div>
 
                 <div className="flex flex-col items-end">
-                    <span className={`text-[12px] font-mono ${colors.neutral} uppercase tracking-widest mb-1`}>Current Price</span>
-                    <div className="text-3xl font-mono font-bold text-slate-800 tracking-wider tabular-nums">
+                    <span className={`text-[10px] font-pixel ${colors.neutral} uppercase tracking-widest mb-1`}>Current Price</span>
+                    <div className="text-4xl font-pixel font-bold text-slate-800 tracking-wider tabular-nums">
                         ₩{Math.floor(currentPrice).toLocaleString()}
                     </div>
                 </div>
@@ -256,7 +275,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                         }}
                     >
                         <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={chartData} margin={{ top: 20, right: 30, left: 10, bottom: 5 }}>
+                            <AreaChart data={chartData} margin={{ top: 30, right: 30, left: 10, bottom: 10 }}>
                                 <defs>
                                     <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
                                         <stop offset="5%" stopColor={colors.chartFillStart} stopOpacity={0.1} />
