@@ -37,6 +37,7 @@ public class GameScheduler {
     private final SnapshotService snapshotService;
     private final com.ragohaltte.backend.user.service.UserService userService;
     private final com.ragohaltte.backend.user.repository.UserRepository userRepository;
+    private final org.springframework.scheduling.TaskScheduler taskScheduler; // Injected TaskScheduler
 
     private static final String GAME_DATE_KEY = "GAME:CURRENT_DATE";
     private static final String ASSET_PRICE_KEY_PREFIX = "asset:price:";
@@ -44,10 +45,14 @@ public class GameScheduler {
 
     private java.util.concurrent.atomic.AtomicBoolean isRunning = new java.util.concurrent.atomic.AtomicBoolean(false);
     private LocalDate autoStopDate = null;
+    private int gameSpeedSeconds = 26; // Default 26 seconds
+    private java.util.concurrent.ScheduledFuture<?> scheduledFuture;
 
     public void startGame() {
+        if (isRunning.get()) return;
         isRunning.set(true);
-        log.info("Game Started/Resumed");
+        startScheduling();
+        log.info("Game Started/Resumed with speed: {}s", gameSpeedSeconds);
         messagingTemplate.convertAndSend("/topic/game-status", Map.of(
             "isPlaying", true,
             "gameDate", getCurrentGameDate()
@@ -61,6 +66,7 @@ public class GameScheduler {
 
     public void stopGame() {
         isRunning.set(false);
+        stopScheduling();
         log.info("Game Stopped/Paused");
         messagingTemplate.convertAndSend("/topic/game-status", Map.of(
             "isPlaying", false,
@@ -85,17 +91,38 @@ public class GameScheduler {
         messagingTemplate.convertAndSend("/topic/game-date", date.toString());
     }
 
+    public void setGameSpeed(int seconds) {
+        this.gameSpeedSeconds = seconds;
+        if (isRunning.get()) {
+            startScheduling(); // Restart with new speed
+        }
+        log.info("Game Speed set to: {} seconds", seconds);
+    }
+
+    private void startScheduling() {
+        stopScheduling();
+        scheduledFuture = taskScheduler.scheduleWithFixedDelay(this::proceedGameTime, java.time.Duration.ofSeconds(gameSpeedSeconds));
+    }
+
+    private void stopScheduling() {
+        if (scheduledFuture != null) {
+            scheduledFuture.cancel(false);
+            scheduledFuture = null;
+        }
+    }
+
     public Map<String, Object> getStatus() {
         Map<String, Object> status = new HashMap<>();
         status.put("isPlaying", isRunning.get()); // Key matching frontend
         status.put("autoStopDate", autoStopDate);
+        status.put("gameSpeed", gameSpeedSeconds);
 
         // Include the current game date
         status.put("gameDate", getCurrentGameDate().toString());
         return status;
     }
 
-    @Scheduled(fixedRate = 26000) // Changed to 26 seconds per user request
+    // Removed @Scheduled
     public void proceedGameTime() {
         if (!isRunning.get()) {
             return;

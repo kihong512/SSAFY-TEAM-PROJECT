@@ -46,7 +46,8 @@ export function AdminDashboard() {
     const { user } = useUser();
 
     const [gameDate, setGameDate] = useState("");
-    const [gameStatus, setGameStatus] = useState({ gameDate: '-', isPlaying: false });
+    const [gameSpeed, setGameSpeed] = useState(""); // UI State for input
+    const [gameStatus, setGameStatus] = useState({ gameDate: '-', isPlaying: false, gameSpeed: 26 });
     const [logs, setLogs] = useState<string[]>(["관리자 대시보드 초기화됨..."]);
     const [users, setUsers] = useState<any[]>([]);
 
@@ -102,7 +103,13 @@ export function AdminDashboard() {
                 // 2. Subscribe to Game Status (Start/Stop)
                 client.subscribe('/topic/game-status', (message) => {
                     const status = JSON.parse(message.body);
-                    setGameStatus(prev => ({ ...prev, isPlaying: status.isPlaying, gameDate: status.gameDate || prev.gameDate }));
+                    setGameStatus(prev => ({
+                        ...prev,
+                        isPlaying: status.isPlaying,
+                        gameDate: status.gameDate || prev.gameDate,
+                        // Update speed if provided in broadcast, otherwise keep local or default
+                        gameSpeed: status.gameSpeed || prev.gameSpeed
+                    }));
                 });
             },
             onStompError: (frame) => {
@@ -154,6 +161,20 @@ export function AdminDashboard() {
         } catch (e: any) {
             addLog(`❌ 날짜 변경 실패: ${e.message}`);
             toast.error("날짜 변경 실패");
+        }
+    };
+
+    const setGameSpeedAction = async () => {
+        if (!gameSpeed) return;
+        try {
+            await axiosClient.put(`/admin/game/speed`, { speed: parseInt(gameSpeed) });
+            addLog(`✅ 게임 속도 변경: ${gameSpeed}초`);
+            toast.success(`속도 변경 완료 (${gameSpeed}초)`);
+            // Update local status display immediately
+            setGameStatus(prev => ({ ...prev, gameSpeed: parseInt(gameSpeed) }));
+        } catch (e: any) {
+            addLog(`❌ 속도 변경 실패: ${e.message}`);
+            toast.error("속도 변경 실패 (양의 정수 입력 필요)");
         }
     };
 
@@ -308,6 +329,19 @@ export function AdminDashboard() {
                                     <Label className="w-20">게임 날짜</Label>
                                     <Input type="date" value={gameDate} onChange={(e) => setGameDate(e.target.value)} />
                                     <Button variant="secondary" onClick={setGameDateAction}>변경</Button>
+                                </div>
+                                <div className="flex items-center gap-2 pt-2">
+                                    <Label className="w-20">진행 속도</Label>
+                                    <div className="flex items-center gap-2 w-full">
+                                        <Input
+                                            type="number"
+                                            value={gameSpeed}
+                                            onChange={(e) => setGameSpeed(e.target.value)}
+                                            placeholder={`현재: ${gameStatus.gameSpeed}초`}
+                                        />
+                                        <span className="text-sm text-gray-500 whitespace-nowrap">초/일</span>
+                                    </div>
+                                    <Button variant="secondary" onClick={setGameSpeedAction}>변경</Button>
                                 </div>
                             </CardContent>
                         </Card>
