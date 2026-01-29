@@ -4,7 +4,7 @@ services:
   # 1. Nginx 리버스 프록시 (입구)
   nginx:
     image: nginx:alpine
-    container_name: nginx
+    # container_name 제거: 도커가 app-8080-nginx-1 식으로 자동 생성하게 둡니다.
     restart: always
     ports:
       - "80:80"
@@ -13,9 +13,11 @@ services:
       - ./nginx:/etc/nginx/conf.d
       - /etc/letsencrypt:/etc/letsencrypt:ro
       - /home/ubuntu/app/certbot_temp:/var/www/certbot
-    depends_on:
-      - backend
-      - frontend
+    # command 섹션 제거: nginx.conf에 설정을 미리 다 넣어두는게 훨씬 안전합니다.
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     networks:
       - app-network
 
@@ -26,9 +28,9 @@ services:
       dockerfile: Dockerfile
     container_name: backend-blue
     volumes:
-      - ./application-secret.yml:/app/application-secret.yml
+      - /home/ubuntu/app/application-secret.yml:/app/application-secret.yml
     environment:
-      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_PROFILES_ACTIVE=prod,secret
       - SPRING_CONFIG_IMPORT=file:/app/application-secret.yml
     ports:
       - "8081:8080"
@@ -58,21 +60,16 @@ services:
 
   # 3. 프론트엔드 서비스
   frontend:
-    build: 
+    build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: frontend
     networks:
       - app-network
 
   # 4. 데이터베이스 (MySQL)
   db:
     image: mysql:8.0
-    container_name: mysql
     restart: always
-    # 외부 포트 노출은 개발 단계에서 편리하지만, 운영 단계에서는 제거(expose로 변경)를 권장합니다.
-    ports:
-      - "3306:3306"
     environment:
       MYSQL_ROOT_PASSWORD: "stock_B203admin"
       MYSQL_DATABASE: "stock_game_db"
@@ -84,7 +81,6 @@ services:
   # 5. 캐시 서비스 (Redis)
   redis:
     image: redis:alpine
-    container_name: redis
     restart: always
     networks:
       - app-network
@@ -92,7 +88,6 @@ services:
   # 6. 모니터링 시스템
   prometheus:
     image: prom/prometheus:latest
-    container_name: prometheus
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
     command:
@@ -102,23 +97,18 @@ services:
       - '--web.route-prefix=/'
     networks:
       - app-network
-    depends_on:
-      - backend
 
   grafana:
     image: grafana/grafana:latest
-    container_name: grafana
     networks:
       - app-network
     volumes:
       - ./monitoring/grafana-data:/var/lib/grafana
       - ./monitoring/grafana-config/grafana.ini:/etc/grafana/grafana.ini
-    depends_on:
-      - prometheus
 
 volumes:
   mysql_data:
 
 networks:
   app-network:
-    driver: bridge
+    external: true
