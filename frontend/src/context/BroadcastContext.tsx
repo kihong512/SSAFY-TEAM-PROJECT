@@ -31,18 +31,22 @@ export function BroadcastProvider({ children }: { children: ReactNode }) {
     const localAudioTrackRef = useRef<ILocalAudioTrack | null>(null);
     const heartbeatInterval = useRef<ReturnType<typeof setInterval> | null>(null);
 
-    // Initialize Agora Client Once
+    // Initialize Agora Client (Re-create on User Change)
     useEffect(() => {
+        if (!user.nickname) return;
+
+        console.log(`Initializing Agora Client for broadcaster: ${user.nickname}`);
         const client = AgoraRTC.createClient({ mode: "live", codec: "vp8" });
         setAgoraClient(client);
 
         return () => {
-            // Cleanup on Unmount (Application Close)
-            if (client.connectionState === 'CONNECTED') {
-                client.leave();
+            console.log("Cleaning up Agora Client...");
+            if (client) {
+                client.leave().catch(err => console.warn("Leave failed during cleanup", err));
+                client.removeAllListeners();
             }
         };
-    }, []);
+    }, [user.nickname]);
 
     const startBroadcast = async (title: string) => {
         if (!agoraClient || !user.nickname) return;

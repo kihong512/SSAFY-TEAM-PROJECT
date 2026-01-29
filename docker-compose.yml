@@ -23,19 +23,40 @@ services:
     networks:
       - app-network
 
-  # 2. 백엔드 서비스
-  backend:
-    build:
+  # 2. 백엔드 서비스 (Blue/Green)
+  backend-blue:
+    build: 
       context: ./backend
       dockerfile: Dockerfile
-    # container_name 제거: 블루/그린이 동시에 뜨기 위해 필수입니다.
-    ports:
-      - "${BACKEND_PORT:-8080}:8080"
+    container_name: backend-blue
     volumes:
       - /home/ubuntu/app/application-secret.yml:/app/application-secret.yml
     environment:
       - SPRING_PROFILES_ACTIVE=prod,secret
       - SPRING_CONFIG_IMPORT=file:/app/application-secret.yml
+    ports:
+      - "8081:8080"
+    depends_on:
+      - db
+      - redis
+    networks:
+      - app-network
+
+  backend-green:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: backend-green
+    volumes:
+      - ./application-secret.yml:/app/application-secret.yml
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_CONFIG_IMPORT=file:/app/application-secret.yml
+    ports:
+      - "8082:8080"
+    depends_on:
+      - db
+      - redis
     networks:
       - app-network
 
