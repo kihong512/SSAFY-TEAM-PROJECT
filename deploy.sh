@@ -20,8 +20,8 @@ fi
 
 # 2. Start the new container
 echo "🚀 Starting $TARGET..."
-docker compose pull $TARGET
-docker compose up -d $TARGET
+# We use --build because we are building on the server from source (rsync)
+docker compose up -d --build $TARGET
 
 # 3. Health Check
 echo "🏥 Health Checking $TARGET (Port: $TARGET_PORT)..."
@@ -53,3 +53,7 @@ echo "✅ Deployment Successful! Traffic switched to $TARGET."
 # 5. Stop old container
 echo "🛑 Stopping old service ($STOP_TARGET)..."
 docker compose stop $STOP_TARGET
+
+# 6. Update Frontend
+echo "🎨 Updating Frontend..."
+docker compose up -d --build frontend
