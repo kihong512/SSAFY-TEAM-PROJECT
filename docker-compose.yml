@@ -36,9 +36,6 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=prod,secret
       - SPRING_CONFIG_IMPORT=file:/app/application-secret.yml
-    depends_on:
-      - db
-      - redis
     networks:
       - app-network
 
@@ -81,8 +78,6 @@ services:
       - '--web.route-prefix=/'
     networks:
       - app-network
-    depends_on:
-      - backend
 
   grafana:
     image: grafana/grafana:latest
@@ -91,12 +86,10 @@ services:
     volumes:
       - ./monitoring/grafana-data:/var/lib/grafana
       - ./monitoring/grafana-config/grafana.ini:/etc/grafana/grafana.ini
-    depends_on:
-      - prometheus
 
 volumes:
   mysql_data:
 
 networks:
   app-network:
-    driver: bridge
+    external: true
