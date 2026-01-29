@@ -39,39 +39,26 @@ export function StreamingPage() {
     const [showConfirm, setShowConfirm] = useState(false);
 
     // Viewer Only State
-    const [viewerClient, setViewerClient] = useState<IAgoraRTCClient | null>(null);
+    // const [viewerClient, setViewerClient] = useState<IAgoraRTCClient | null>(null); // Removed: Client is now managed inside useEffect
     const remoteVideoRef = useRef<HTMLDivElement>(null);
 
     // Local Preview Ref (for Broadcaster)
     const localVideoRef = useRef<HTMLDivElement>(null);
 
-    // Initialize Viewer Client (Only if NOT broadcaster)
+    // Initialize & Join Viewer Client (Only if NOT broadcaster)
     useEffect(() => {
-        if (isBroadcaster) return;
+        if (isBroadcaster || !decodedUserId) return;
 
+        // 1. Create a fresh client instance for this session
         const client = AgoraRTC.createClient({ mode: "live", codec: "vp8" });
-        setViewerClient(client);
-
-        return () => {
-            if (client.connectionState === 'CONNECTED' || client.connectionState === 'CONNECTING') {
-                client.leave();
-            }
-        };
-    }, [isBroadcaster]);
-
-    // Viewer Logic: Join Stream
-    // Viewer Logic: Join Stream
-    useEffect(() => {
-        if (isBroadcaster || !decodedUserId || !viewerClient) return;
-
         let joined = false;
 
         const joinStream = async () => {
             try {
                 // Set Role: Audience
-                await viewerClient.setClientRole("audience");
+                await client.setClientRole("audience");
 
-                // 1. Get Broadcast Info
+                // Get Broadcast Info
                 const info = await broadcastApi.getBroadcastInfo(decodedUserId, currentNumericUserId);
 
                 if (!info.isLive || !info.token || !info.channelName) {
@@ -79,17 +66,9 @@ export function StreamingPage() {
                     return;
                 }
 
-                // 2. Join Agora Channel
-                console.log(`Joining Agora Channel as Viewer: AppID=${info.appId}, Channel=${info.channelName}`);
-                await viewerClient.join(info.appId!, info.channelName, info.token, info.uid);
-
-                // 3. Register Join with Backend
-                await broadcastApi.joinViewer(decodedUserId, user.nickname);
-                joined = true;
-
-                // 4. Listen for Remote Users
-                viewerClient.on("user-published", async (user, mediaType) => {
-                    await viewerClient.subscribe(user, mediaType);
+                // 2. Setup Event Listeners BEFORE joining (Prevents Race Condition)
+                client.on("user-published", async (user, mediaType) => {
+                    await client.subscribe(user, mediaType);
                     if (mediaType === "video" && remoteVideoRef.current) {
                         remoteVideoRef.current.innerHTML = "";
                         user.videoTrack?.play(remoteVideoRef.current);
@@ -99,15 +78,13 @@ export function StreamingPage() {
                     }
                 });
 
-                // 5. Check existing users
-                viewerClient.remoteUsers.forEach(async (user) => {
-                    if (user.hasVideo || user.hasAudio) {
-                        // Note: might need to subscribe if not auto subscribed? 
-                        // For 'audience' usually need to subscribe explicitly on 'user-published'
-                        // But if we join late, 'user-published' might have fired? 
-                        // No, Agora fires 'user-published' for existing users shortly after join.
-                    }
-                });
+                // 3. Join Agora Channel
+                console.log(`Joining Agora Channel as Viewer: AppID=${info.appId}, Channel=${info.channelName}`);
+                await client.join(info.appId!, info.channelName, info.token, info.uid);
+
+                // 4. Register Join with Backend
+                await broadcastApi.joinViewer(decodedUserId, user.nickname);
+                joined = true;
 
             } catch (err: any) {
                 console.error("Failed to join stream as viewer:", err);
@@ -115,12 +92,7 @@ export function StreamingPage() {
         };
 
         const handleBeforeUnload = () => {
-            // Use sendBeacon for reliable request on browser close
-            // API: POST /api/broadcast/{nickname}/viewer/leave?viewerNickname={myNickname}
-            // BaseURL is /api via Proxy
             const url = `/api/broadcast/${encodeURIComponent(decodedUserId)}/viewer/leave?viewerNickname=${encodeURIComponent(user.nickname)}`;
-
-            // sendBeacon sends POST. We don't need body since logic is in query params.
             navigator.sendBeacon(url);
         };
 
@@ -128,19 +100,22 @@ export function StreamingPage() {
 
         joinStream();
 
+        // Cleanup: Leave channel and destroy client
         return () => {
             window.removeEventListener("beforeunload", handleBeforeUnload);
 
             if (joined && decodedUserId) {
-                // For normal navigation/unmount, use standard API
                 broadcastApi.leaveViewer(decodedUserId, user.nickname).catch(e => console.error("Leave failed", e));
             }
-            if (viewerClient) {
-                viewerClient.leave();
-                viewerClient.removeAllListeners();
+
+            // Safe cleanup
+            if (client) {
+                client.leave().then(() => {
+                    client.removeAllListeners();
+                }).catch(err => console.error("Agora leave error:", err));
             }
         };
-    }, [isBroadcaster, decodedUserId, viewerClient, currentNumericUserId, user.nickname]);
+    }, [isBroadcaster, decodedUserId, currentNumericUserId, user.nickname]);
 
     // BROADCASTER: Play Local Video (Context Managed)
     useEffect(() => {
