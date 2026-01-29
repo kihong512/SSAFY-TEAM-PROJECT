@@ -257,7 +257,11 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                     const profit = (stock.price - item.averagePrice) / item.averagePrice * 100;
 
                                     return (
-                                        <div key={item.stockId} className="grid grid-cols-[auto_1fr_1fr_1fr_1fr] gap-2 items-center py-1 border-b border-dashed border-gray-200 last:border-0 hover:bg-gray-50">
+                                        <div
+                                            key={item.stockId}
+                                            className="grid grid-cols-[auto_1fr_1fr_1fr_1fr] gap-2 items-center py-1 border-b border-dashed border-gray-200 last:border-0 hover:bg-gray-100 cursor-pointer transition-colors"
+                                            onClick={() => navigate(`/stock/${item.stockId}`)}
+                                        >
                                             <div className="text-xl">{stock.logo}</div>
                                             <div className="font-bold text-gray-800">{stock.name}</div>
                                             <div className="text-right font-mono">{item.quantity}</div>
