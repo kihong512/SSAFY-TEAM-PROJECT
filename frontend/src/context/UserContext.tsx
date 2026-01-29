@@ -188,10 +188,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
     // WebSocket Connection
     useEffect(() => {
         console.log("🔌 WebSocket useEffect 실행됨, isLoggedIn:", isLoggedIn);
-        if (!isLoggedIn) {
-            console.log("⚠️ 로그인 안됨, WebSocket 연결 스킵");
-            return;
-        }
+        // if (!isLoggedIn) {
+        //     console.log("⚠️ 로그인 안됨, WebSocket 연결 스킵");
+        //     return;
+        // }
 
         console.log("✅ WebSocket 연결 시도 중...");
         const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:8080/ws/ragohaltte';
@@ -204,7 +204,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             onConnect: () => {
                 console.log("✅ WebSocket Connected!");
 
-                // Subscribe to News
+                // Subscribe to News (Public)
                 client.subscribe('/topic/news', (message) => {
                     try {
                         console.log("📰 뉴스 원본 수신:", message.body);

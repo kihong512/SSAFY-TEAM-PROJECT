@@ -109,7 +109,12 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                         <div className="text-2xl group-hover:scale-110 transition-transform">{stock.logo}</div>
 
                                         <div className="flex flex-col">
-                                            <span className="font-pixel text-lg text-[#1E293B] tracking-wide font-bold">{stock.name}</span>
+                                            <div className="flex items-center gap-2">
+                                                <span className="font-pixel text-lg text-[#1E293B] tracking-wide font-bold">{stock.name}</span>
+                                                {stock.isNew && (
+                                                    <span className="animate-pulse bg-red-500 text-white text-[10px] px-1 py-0.5 rounded font-bold font-pixel leading-none">NEW</span>
+                                                )}
+                                            </div>
                                             <span className="font-pixel text-xs text-[#64748B]">ID: {stock.id}</span>
                                         </div>
 
@@ -149,7 +154,12 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                         className="bg-white border-2 border-[#E2E8F0] p-3 flex flex-col items-center hover:border-[#60A5FA] hover:shadow-[4px_4px_0px_rgba(96,165,250,0.2)] transition-all cursor-pointer group relative overflow-hidden rounded-none"
                                     >
                                         <div className="text-4xl mb-2 group-hover:-translate-y-1 transition-transform">{stock.logo}</div>
-                                        <h3 className="font-pixel text-xl text-[#1E293B] mb-1">{stock.name}</h3>
+                                        <div className="flex items-center gap-1 mb-1">
+                                            <h3 className="font-pixel text-xl text-[#1E293B]">{stock.name}</h3>
+                                            {stock.isNew && (
+                                                <span className="animate-pulse bg-red-500 text-white text-[10px] px-1 py-0.5 rounded font-bold font-pixel leading-none">NEW</span>
+                                            )}
+                                        </div>
 
                                         <div className={`font-pixel text-2xl mb-2 transition-colors duration-300 ${stock.trend === 'up' ? 'text-[#059669]' : stock.trend === 'down' ? 'text-[#E11D48]' : 'text-[#4338CA]'
                                             }`}>

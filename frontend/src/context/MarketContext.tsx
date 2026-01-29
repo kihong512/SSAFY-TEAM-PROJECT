@@ -114,7 +114,8 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
                   change: asset.changeRate || asset.change || 0,
                   changeAmount: asset.changeAmount || 0,
                   roi: 0,
-                  trend: newPrice > oldPrice ? 'up' : newPrice < oldPrice ? 'down' : 'neutral'
+                  trend: newPrice > oldPrice ? 'up' : newPrice < oldPrice ? 'down' : 'neutral',
+                  isNew: asset.isNew !== undefined ? asset.isNew : (index >= 0 ? updatedStocks[index].isNew : false)
                 };
 
                 if (index >= 0) {
