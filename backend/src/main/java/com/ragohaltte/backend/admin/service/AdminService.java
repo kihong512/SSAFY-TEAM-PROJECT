@@ -62,8 +62,20 @@ public class AdminService {
 
     @Transactional
     public void banUser(Long userId) {
+        softDeleteUser(userId);
+    }
+
+    @Transactional
+    public void softDeleteUser(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        user.ban();
+        user.ban(); // isDeleted = true
+    }
+
+    @Transactional
+    public void hardDeleteUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        userRepository.delete(user);
     }
 }

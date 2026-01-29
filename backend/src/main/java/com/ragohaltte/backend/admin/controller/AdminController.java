@@ -106,9 +106,23 @@ public class AdminController {
     }
 
     @PostMapping("/users/{userId}/ban")
-    @Operation(summary = "사용자 정지 (Ban)", description = "특정 사용자를 정지 처리합니다.")
+    @Operation(summary = "사용자 정지 (Ban) - 레거시", description = "특정 사용자를 정지 처리합니다 (Soft Delete와 동일).")
     public ResponseEntity<?> banUser(@PathVariable Long userId) {
         adminService.banUser(userId);
         return ResponseEntity.ok("User Banned");
+    }
+
+    @DeleteMapping("/users/{userId}/soft")
+    @Operation(summary = "사용자 소프트 삭제 (비활성화)", description = "계정을 비활성화합니다 (복구 가능, 데이터 유지).")
+    public ResponseEntity<?> softDeleteUser(@PathVariable Long userId) {
+        adminService.softDeleteUser(userId);
+        return ResponseEntity.ok("User Soft Deleted (Deactivated)");
+    }
+
+    @DeleteMapping("/users/{userId}/hard")
+    @Operation(summary = "사용자 하드 삭제 (영구 삭제)", description = "계정과 관련 데이터를 완전히 삭제합니다 (복구 불가).")
+    public ResponseEntity<?> hardDeleteUser(@PathVariable Long userId) {
+        adminService.hardDeleteUser(userId);
+        return ResponseEntity.ok("User Hard Deleted (Permanently Removed)");
     }
 }
