@@ -6,7 +6,7 @@
 
 /* 2. 그 다음 전역 변수 설정 */
 :root {
-    --font-main: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    --font-main: 'GMarketSans', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
 }
 
 /* 3. 기본 스타일 적용 */

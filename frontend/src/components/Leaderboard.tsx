@@ -1,4 +1,5 @@
 import type { LeaderboardEntry } from "../api/rankingApi";
+import { useNavigate } from "react-router-dom";
 import { Crown, Trophy } from "lucide-react";
 
 interface LeaderboardProps {
@@ -8,6 +9,7 @@ interface LeaderboardProps {
 }
 
 export function Leaderboard({ entries, onLiveClick, currentUserNickname }: LeaderboardProps) {
+    const navigate = useNavigate();
     const topThree = entries.filter(e => e.rank <= 3);
     const others = entries.filter(e => e.rank > 3).slice(0, 17); // Show up to rank 20
     const userEntry = entries.find(e => e.isUser);
@@ -63,19 +65,25 @@ export function Leaderboard({ entries, onLiveClick, currentUserNickname }: Leade
 
                                 {/* Live Button */}
                                 <button
-                                    disabled={!isOnline}
-                                    onClick={() => isOnline && onLiveClick?.(entry.nickname)}
+                                    disabled={!isOnline && !isMyTopRank}
+                                    onClick={() => {
+                                        if (isMyTopRank) {
+                                            navigate(`/stream/${encodeURIComponent(entry.nickname)}`);
+                                        } else if (isOnline) {
+                                            onLiveClick?.(entry.nickname);
+                                        }
+                                    }}
                                     className={`
                                         px-2 py-1 rounded-md text-[10px] font-bold transition-all
-                                        ${!isOnline
-                                            ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                                            : isMyTopRank
-                                                ? 'bg-[#FF00FF] text-white shadow-[0_0_10px_rgba(255,0,255,0.4)] animate-pulse cursor-pointer hover:scale-105'
-                                                : 'bg-[#FF4D6D] text-white shadow-[0_0_10px_rgba(255,77,109,0.4)] animate-pulse cursor-pointer hover:scale-105'
+                                        ${isMyTopRank
+                                            ? 'bg-[#FF00FF] text-white shadow-[0_0_10px_rgba(255,0,255,0.4)] animate-pulse cursor-pointer hover:scale-105'
+                                            : isOnline
+                                                ? 'bg-[#FF4D6D] text-white shadow-[0_0_10px_rgba(255,77,109,0.4)] animate-pulse cursor-pointer hover:scale-105'
+                                                : 'bg-gray-200 text-gray-400 cursor-not-allowed'
                                         }
                                     `}
                                 >
-                                    {isOnline ? (isMyTopRank ? 'BROADCAST' : 'LIVE') : 'OFFLINE'}
+                                    {isMyTopRank ? 'BROADCAST' : (isOnline ? 'LIVE' : 'OFFLINE')}
                                 </button>
                             </div>
                         )
@@ -87,10 +95,10 @@ export function Leaderboard({ entries, onLiveClick, currentUserNickname }: Leade
                     {others.map((entry) => (
                         <div key={entry.rank} className="flex items-center justify-between p-4 pl-2 rounded-lg hover:bg-white/80 transition-colors border border-transparent hover:border-[var(--color-primary)]/20 text-sm gap-2">
                             <div className="flex items-center gap-3 min-w-0 flex-1">
-                                <span className="font-mono text-[var(--color-text-secondary)] font-bold w-10 text-center shrink-0">#{entry.rank}</span>
+                                <span className="text-[var(--color-text-secondary)] font-bold w-10 text-center shrink-0">#{entry.rank}</span>
                                 <span className="text-[var(--color-text-primary)] font-bold text-left truncate">{entry.nickname}</span>
                             </div>
-                            <span className={`font-mono text-sm font-bold text-right shrink-0 ${entry.roi >= 0 ? "text-[var(--color-primary)]" : "text-[var(--color-text-muted)]"}`}>
+                            <span className={`text-sm font-bold text-right shrink-0 ${entry.roi >= 0 ? "text-[var(--color-primary)]" : "text-[var(--color-text-muted)]"}`}>
                                 {entry.roi}%
                             </span>
                         </div>
@@ -101,10 +109,10 @@ export function Leaderboard({ entries, onLiveClick, currentUserNickname }: Leade
                 {userEntry && (
                     <div className="bg-gradient-to-r from-[var(--color-bg-secondary)] to-[var(--color-accent)] p-4 border-t-2 border-[var(--color-primary)]/30 shrink-0 flex items-center justify-between relative z-20 shadow-[0_-8px_20px_var(--shadow-light)]">
                         <div className="flex items-center gap-3">
-                            <span className="text-[var(--color-primary)] font-mono text-lg font-bold">#{userEntry.rank}</span>
+                            <span className="text-[var(--color-primary)] text-lg font-bold">#{userEntry.rank}</span>
                             <span className="text-[var(--color-text-primary)] font-bold text-lg text-left">{userEntry.nickname}</span>
                         </div>
-                        <span className={`font-mono text-lg font-bold text-right ${userEntry.roi >= 0 ? "text-[var(--color-primary)]" : "text-[var(--color-text-muted)]"}`}>
+                        <span className={`text-lg font-bold text-right ${userEntry.roi >= 0 ? "text-[var(--color-primary)]" : "text-[var(--color-text-muted)]"}`}>
                             {userEntry.roi}%
                         </span>
                     </div>

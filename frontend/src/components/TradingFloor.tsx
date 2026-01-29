@@ -48,7 +48,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                     <button
                         onClick={() => setActiveTab("exchange")}
                         className={`
-                            relative px-6 py-2 font-mono font-bold text-sm tracking-wider rounded-lg transition-all
+                            relative px-6 py-2 font-bold text-sm tracking-wider rounded-lg transition-all
                             ${activeTab === "exchange"
                                 ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105"
                                 : "text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-primary)]/20 border-2 border-[var(--color-border)]/30"
@@ -62,7 +62,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                     <button
                         onClick={() => setActiveTab("my")}
                         className={`
-                            relative px-6 py-2 font-mono font-bold text-sm tracking-wider rounded-lg transition-all
+                            relative px-6 py-2 font-bold text-sm tracking-wider rounded-lg transition-all
                             ${activeTab === "my"
                                 ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105"
                                 : "text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-primary)]/20 border-2 border-[var(--color-border)]/30"
@@ -96,7 +96,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
 
                 {/* List Header */}
                 {viewMode === "list" && (
-                    <div className="grid grid-cols-[60px_2fr_1.5fr_1fr_1fr] sticky top-0 z-20 px-6 py-4 mb-3 text-[var(--color-text-secondary)] font-mono text-xs font-bold uppercase tracking-[0.2em] bg-white/90 backdrop-blur-md border-b-2 border-[var(--color-border-light)] rounded-t-xl shadow-sm shrink-0">
+                    <div className="grid grid-cols-[60px_2fr_1.5fr_1fr_1fr] sticky top-0 z-20 px-6 py-4 mb-3 text-[var(--color-text-secondary)] text-xs font-bold uppercase tracking-[0.2em] bg-white/90 backdrop-blur-md border-b-2 border-[var(--color-border-light)] rounded-t-xl shadow-sm shrink-0">
                         <div>LOGO</div>
                         <div>종목명</div>
                         <div className="text-right">현재가</div>
@@ -120,32 +120,31 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
 
                                 <div className="flex flex-col">
                                     <div className="flex items-center gap-2">
-                                        <span className="font-pixel text-lg text-[#1E293B] tracking-wide font-bold">{stock.name}</span>
+                                        <span className="text-lg text-[#1E293B] tracking-wide font-bold">{stock.name}</span>
                                         {stock.isNew && (
                                             <span className="animate-pulse bg-red-500 text-white text-[10px] px-1 py-0.5 rounded font-bold font-pixel leading-none">NEW</span>
                                         )}
                                     </div>
-                                    <span className="font-pixel text-xs text-[#64748B]">ID: {stock.id}</span>
                                 </div>
 
-                                <div className={`text-right font-mono text-base text-[var(--color-primary)] font-bold ${stock.change >= 0 ? "text-[var(--color-primary)]" : "text-[var(--color-text-muted)]"}`}>
+                                <div className={`text-right text-base text-[var(--color-primary)] font-bold ${stock.change >= 0 ? "text-[var(--color-primary)]" : "text-[var(--color-text-muted)]"}`}>
                                     ₩{stock.price.toLocaleString()}
                                 </div>
 
                                 {isMarketOpen ? (
                                     <>
-                                        <div className={`text-right font-pixel text-sm ${stock.change >= 0 ? "text-[#059669]" : "text-[#E11D48]"}`}>
+                                        <div className={`text-right text-sm ${stock.change >= 0 ? "text-[#059669]" : "text-[#E11D48]"}`}>
                                             {stock.change >= 0 ? "▲" : "▼"} {stock.changeAmount ? Math.abs(stock.changeAmount).toLocaleString() : "0"}
                                         </div>
 
-                                        <div className={`text-right font-pixel text-sm ${stock.change >= 0 ? "text-[#059669]" : "text-[#E11D48]"}`}>
+                                        <div className={`text-right text-sm ${stock.change >= 0 ? "text-[#059669]" : "text-[#E11D48]"}`}>
                                             {stock.change >= 0 ? "+" : ""}{stock.change ? stock.change.toFixed(2) : "0.00"}%
                                         </div>
                                     </>
                                 ) : (
                                     <>
                                         <div className="col-span-2 flex items-center justify-end">
-                                            <span className="font-pixel text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded border border-slate-200 uppercase tracking-wide">
+                                            <span className="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded border border-slate-200 uppercase tracking-wide">
                                                 MARKET CLOSED
                                             </span>
                                         </div>
@@ -163,22 +162,22 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                 >
                                     <div className="text-4xl mb-2 group-hover:-translate-y-1 transition-transform">{stock.logo}</div>
                                     <div className="flex items-center gap-1 mb-1">
-                                        <h3 className="font-pixel text-xl text-[#1E293B]">{stock.name}</h3>
+                                        <h3 className="text-xl text-[#1E293B]">{stock.name}</h3>
                                         {stock.isNew && (
                                             <span className="animate-pulse bg-red-500 text-white text-[10px] px-1 py-0.5 rounded font-bold font-pixel leading-none">NEW</span>
                                         )}
                                     </div>
 
-                                    <div className={`font-mono text-base font-bold mb-1.5 ${stock.change >= 0 ? "text-[var(--color-primary)]" : "text-[var(--color-text-muted)]"}`}>
+                                    <div className={`text-base font-bold mb-1.5 ${stock.change >= 0 ? "text-[var(--color-primary)]" : "text-[var(--color-text-muted)]"}`}>
                                         ₩{stock.price.toLocaleString()}
                                     </div>
 
                                     {isMarketOpen ? (
-                                        <div className={`w-full text-center font-pixel border py-1 rounded-none ${stock.change >= 0 ? "bg-[#D1FAE5] border-[#059669] text-[#059669]" : "bg-[#FFE4E6] border-[#E11D48] text-[#E11D48]"}`}>
+                                        <div className={`w-full text-center border py-1 rounded-none ${stock.change >= 0 ? "bg-[#D1FAE5] border-[#059669] text-[#059669]" : "bg-[#FFE4E6] border-[#E11D48] text-[#E11D48]"}`}>
                                             {stock.change >= 0 ? "+" : ""}{stock.change}%
                                         </div>
                                     ) : (
-                                        <div className="w-full text-center font-pixel border py-1 rounded-none bg-slate-100 border-slate-300 text-slate-500 text-sm">
+                                        <div className="w-full text-center border py-1 rounded-none bg-slate-100 border-slate-300 text-slate-500 text-sm">
                                             MARKET CLOSED
                                         </div>
                                     )}
@@ -187,12 +186,6 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                         </div>
                     )}
                 </div>
-            </div>
-
-            {/* Status Bar */}
-            <div className="mt-2 flex items-center justify-between text-[#64748B] font-pixel text-xs border-t border-[#E2E8F0] pt-2 shrink-0">
-                <span className="flex items-center gap-1"><div className="w-2 h-2 bg-[#10B981] animate-pulse"></div> SYSTEM ONLINE</span>
-                <span>SERVER: SEOUL-01</span>
             </div>
         </div >
 
