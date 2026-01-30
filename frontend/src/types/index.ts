@@ -52,6 +52,7 @@ export interface NewsItem {
     headline: string;
     timestamp: string;
     isNew: boolean;
+    receivedAt?: number;
 }
 
 export interface Stock {

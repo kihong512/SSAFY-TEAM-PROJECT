@@ -98,22 +98,22 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
     };
 
     return (
-        <div className="h-full flex flex-col bg-white rounded-xl border-4 border-yellow-400 shadow-[0_8px_0_rgba(250,204,21,0.4)] overflow-hidden relative">
+        <div className="h-full flex flex-col bg-white rounded-xl border-4 border-[#1d293d] shadow-[0_8px_0_rgba(250,204,21,0.4)] overflow-hidden relative">
 
             {/* Header Strip */}
-            <div className="bg-yellow-400 p-2 flex items-center justify-between shrink-0 border-b-4 border-yellow-500">
-                <div className="flex items-center gap-2 text-yellow-900 font-black font-pixel text-lg tracking-wide">
-                    <MessageCircle size={20} className="fill-yellow-900" />
+            <div className="bg-[#1d293d] p-2 flex items-center justify-center shrink-0 border-b-2">
+                <div className="flex items-center gap-2 text-white font-bold text-lg tracking-wide">
+                    <MessageCircle size={20} className="fill-white" />
                     <span>COMMUNITY</span>
                 </div>
             </div>
 
             {/* Topic Row */}
-            <div className="bg-yellow-50 px-3 py-2 border-b-2 border-yellow-200 flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-1.5 font-bold text-yellow-800 text-sm">
-                    <Hash size={14} />
-                    <span className="font-pixel">TOPIC:</span>
-                    <span className="bg-white px-1.5 py-0.5 rounded border border-yellow-200 shadow-sm">
+            <div className="bg-yellow-100 px-3 py-2 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-1 font-bold text-yellow-800 text">
+                    <Hash size={13} />
+                    <span className="text-[15px]">TOPIC:</span>
+                    <span className="px-1.5 rounded border border-yellow-200">
                         {stockName}
                     </span>
                 </div>

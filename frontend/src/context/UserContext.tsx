@@ -216,7 +216,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
                             id: newsData.newsId?.toString() || newsData.id?.toString() || Date.now().toString(),
                             headline: newsData.title || newsData.headline || newsData.content || "Breaking News",
                             timestamp: newsData.marketDate || "Just now",
-                            isNew: true
+                            isNew: true,
+                            receivedAt: Date.now()
                         };
 
                         // 중복 체크 (같은 ID가 이미 있으면 추가하지 않음)
