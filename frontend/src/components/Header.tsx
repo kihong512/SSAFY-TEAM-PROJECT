@@ -5,15 +5,15 @@ import axios from "axios";
 
 // Wait, Step 1073 says line 5.
 
-import { Ticket, Plus, Minus, ChevronRight, TrendingUp, TrendingDown, Sun } from "lucide-react";
+import { Ticket, Plus, Minus, ChevronRight, TrendingUp, TrendingDown } from "lucide-react";
 import { useUser } from "../context/UserContext";
-import { useMarket } from "../context/MarketContext";
+
 import logoImage from "../assets/images/logo.png";
 
 export function Header() {
     const navigate = useNavigate();
     const { user, buyLottery, stompClient, refreshUser } = useUser();
-    const { gameDate } = useMarket();
+
     const [showTooltip, setShowTooltip] = useState(false);
     const [ticketQuantity, setTicketQuantity] = useState(1);
 
