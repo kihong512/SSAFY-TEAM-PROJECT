@@ -20,4 +20,5 @@ public class LotteryCurrentResponse {
     private BigDecimal currentPool; // totalPool
     private BigDecimal prizeAmount; // prizeAmount (50%)
     private BigDecimal ticketPrice; // unitPrice
+    private Integer totalParticipants; // 참가자 수
 }

@@ -5,20 +5,15 @@ import axios from "axios";
 
 // Wait, Step 1073 says line 5.
 
-import { Heart, Battery, Ticket, Info as InfoIcon, Plus, Minus } from "lucide-react";
+import { Ticket, Plus, Minus, ChevronRight, TrendingUp, TrendingDown, Sun } from "lucide-react";
 import { useUser } from "../context/UserContext";
+import { useMarket } from "../context/MarketContext";
 import logoImage from "../assets/images/logo.png";
-
-const getClassInfo = (rank: number) => {
-    if (rank <= 10) return { label: "WHALE", color: "text-[#FFD700] drop-shadow-[0_0_8px_rgba(255,215,0,0.6)]" };
-    if (rank <= 20) return { label: "MASTER", color: "text-[#E0FFFF] drop-shadow-[0_0_8px_rgba(224,255,255,0.6)]" };
-    if (rank <= 50) return { label: "DIAMOND", color: "text-[#7FFFD4] drop-shadow-[0_0_5px_rgba(127,255,212,0.5)]" };
-    return { label: "CHALLENGER", color: "text-[#FF69B4] drop-shadow-[0_0_5px_rgba(255,105,180,0.5)]" };
-};
 
 export function Header() {
     const navigate = useNavigate();
     const { user, buyLottery, stompClient, refreshUser } = useUser();
+    const { gameDate } = useMarket();
     const [showTooltip, setShowTooltip] = useState(false);
     const [ticketQuantity, setTicketQuantity] = useState(1);
 
@@ -29,14 +24,13 @@ export function Header() {
     // Lottery State
     const [currentRound, setCurrentRound] = useState<number>(1);
     const [ticketPrice, setTicketPrice] = useState<number>(1000); // Default 1,000원
+    const [soldCount, setSoldCount] = useState<number>(0);
 
 
     // Safety check for user
-    const rank = user?.rank || 0;
     const roi = user?.roi || 0;
 
 
-    const classInfo = getClassInfo(rank);
     const isPositiveRoi = roi >= 0;
 
     // Fetch Lottery Info Function (Reusable)
@@ -49,6 +43,7 @@ export function Header() {
             if (data) {
                 setCurrentRound(data.roundNumber);
                 setTicketPrice(data.ticketPrice);
+                setSoldCount(data.soldTickets || 0);
             }
         } catch (error) {
             console.error("Lottery API load failed", error);
@@ -143,7 +138,7 @@ export function Header() {
                 <div className="flex flex-nowrap gap-1 md:gap-4 px-1 md:px-4 pt-1 md:pt-1.5 pb-3 items-center justify-between w-full">
 
                     {/* Left: Logo */}
-                    <div className="flex items-center shrink-0">
+                    <div className="flex items-center shrink-0 pr-4">
                         <div className="cursor-pointer hover:scale-105 transition-transform origin-left" onClick={() => navigate("/")}>
                             <img
                                 src={logoImage}
@@ -153,122 +148,103 @@ export function Header() {
                         </div>
                     </div>
 
-                    {/* Center & Right: Fluid Container for UserInfo + Lottery + Clock */}
-                    <div className="flex items-center justify-evenly gap-2 md:gap-3 flex-1 min-w-0">
+                    {/* Center: User Info (Fluid Width) */}
+                    <div className="flex-1 flex justify-center items-center px-2 md:px-8 min-w-0">
 
                         {/* User Info Capsule - Reduced size */}
+                        {/* User Info Capsule - IMPROVED */}
                         <div
-                            className="w-[280px] md:w-[480px] lg:w-[600px]
-                                shrink-0 
-                                h-12 md:h-20 flex items-center px-2 md:px-4 
-                                bg-white/95 backdrop-blur-xl border-2 border-[var(--color-border)]/30 
-                                shadow-[0_10px_40px_var(--shadow-light)] rounded-2xl group overflow-hidden relative">
-                            {/* My Page Button (Integrated) */}
-                            <div
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    navigate("/mypage");
-                                }}
-                                className="
-                                        /* 레이아웃 및 크기 축소 */
-                                        flex flex-col items-center justify-between shrink-0 cursor-pointer 
-                                        px-1 py-1 md:px-2.5 transition-all group/mypage
-                                        
-                                        active:scale-95
-                                    "
-                            >
-                                {/* 텍스트 크기 및 마진 미세 조정 */}
-                                <span className="text-[9px] md:text-[10px] font-bold text-[var(--color-text-secondary)] group-hover/mypage:text-[var(--color-primary)] transition-colors mb-0.5">
-                                    마이페이지
-                                </span>
+                            onClick={() => navigate("/mypage")}
+                            className="
+                                w-full max-w-[320px] md:max-w-[700px] lg:max-w-[900px] shrink-1
+                                h-12 md:h-20 flex items-center px-4 md:px-6 gap-4 md:gap-6
+                                bg-white/90 backdrop-blur-xl border border-gray-200
+                                shadow-[0_4px_12px_rgba(0,0,0,0.05)]
+                                hover:border-[var(--color-primary)]/50 hover:bg-white
+                                hover:shadow-[0_8px_30px_var(--shadow-primary)] hover:-translate-y-0.5
+                                active:scale-[0.98]
+                                rounded-2xl cursor-pointer transition-all duration-300
+                                group relative overflow-hidden
+                            "
+                        >
+                            {/* Subtle Gradient Background */}
+                            <div className="absolute inset-0 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 opacity-0 group-hover:opacity-50 transition-opacity duration-300"></div>
 
-                                <div className="
-                                        /* 내부 버튼 크기도 살짝 컴팩트하게 조정 */
-                                        flex items-center justify-center 
-                                        w-7 h-7 md:w-9 md:h-9 
-                                        rounded-full transition-all duration-200
-                                        
-                                        bg-[var(--color-primary)] text-white
-                                        
-                                        group-hover/mypage:-translate-y-0.5
-                                                                               
-                                        active:translate-y-1
-                                        
-                                    ">
-                                    <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="2" /* 선 두께를 약간 조절하여 선명도 유지 */
-                                        className="w-4 h-4 md:w-5 md:h-5"
-                                    >
-                                        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                                        <circle cx="12" cy="7" r="4" />
-                                    </svg>
+                            {/* Sun Clock (Integrated) */}
+                            <div className="relative shrink-0 w-10 h-10 md:w-14 md:h-14 group-hover:scale-110 transition-transform duration-300">
+                                <div className="absolute inset-0 bg-[#FFD700] rounded-full blur-md opacity-40 animate-pulse"></div>
+                                <div className="w-full h-full rounded-full border-2 border-[#fff1ba]
+                                        bg-gradient-to-br from-[#FFD700] via-[#FFC800] to-[#FFA500]
+                                        shadow-[0_0_10px_rgba(255,215,0,0.5)]
+                                        flex flex-col items-center justify-center
+                                        relative overflow-hidden z-10">
+
+                                    {/* Shine Effect */}
+                                    <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-bl from-white/40 to-transparent pointer-events-none"></div>
+
+                                    <div className="text-center z-10 flex flex-col items-center leading-none mt-0.5">
+                                        <Sun size={10} className="text-[#995500] mb-0.5 animate-spin-slow" />
+                                        <span className="font-pixel text-[10px] md:text-sm font-black text-white drop-shadow-sm leading-none">
+                                            {gameDate.getDate()}
+                                        </span>
+                                        <span className="font-pixel text-[6px] md:text-[8px] text-[#995500]/80 font-bold uppercase mt-0.5 tracking-wide">
+                                            {gameDate.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
-                            <div className="h-5 md:h-10 w-[3px] bg-gray-200 shrink-0" />
 
-                            <div className="flex items-center w-full justify-center h-full">
+                            {/* 2. Info Grid (Unified) */}
+                            <div className="flex-1 flex items-center justify-between gap-4 md:gap-8 min-w-0 relative z-10">
 
-                                {/* Class */}
-                                <div className="flex flex-col items-center justify-center flex-[0.5]">
-                                    <span className="text-[12px] font-bold text-[var(--color-text-secondary)] tracking-[0.1em] mb-0.5">등급</span>
-                                    <span className={`font-mono text-[18px] font-bold ${classInfo.color} leading-tight text-nowrap`}>
-                                        {classInfo.label}
-                                    </span>
-                                </div>
-                                <div className="h-5 md:h-8 w-[3px] bg-gray-200 shrink-0" />
-
-                                {/* Player (Expands) */}
-                                <div className="flex flex-col items-center justify-center flex-1">
-                                    <span className="text-[12px] font-bold text-[var(--color-text-secondary)] tracking-wider">닉네임</span>
-                                    <span className="font-mono justify-center font-bold text-[var(--color-text-primary)] text-[18px] md:text-[18px] leading-tight w-full text-center">
+                                {/* Nickname (Expanded) */}
+                                <div className="flex flex-col items-start justify-center min-w-0 flex-[1.2]">
+                                    <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-0.5 group-hover:!text-[#3B82F6] transition-colors">Trader</span>
+                                    <span className="text-base md:text-xl font-bold text-gray-900 truncate w-full leading-tight group-hover:!text-[#1E40AF] transition-colors">
                                         {user.nickname}
                                     </span>
                                 </div>
 
-                                <div className="h-5 md:h-10 w-[3px] bg-gray-200 shrink-0" />
+                                {/* Vertical Divider (Very Subtle) */}
+                                <div className="w-[1px] h-8 bg-gradient-to-b from-transparent via-gray-200 to-transparent hidden md:block group-hover:via-blue-400 transition-colors"></div>
 
-                                {/* Balance (Expands) */}
-                                <div className="flex flex-col items-center justify-center flex-1">
-                                    <span className="text-[12px] md:text-xs font-bold text-[var(--color-text-secondary)] tracking-wider">잔액</span>
-                                    <span className="font-mono text-[18px] md:text-[18px] text-[var(--color-text-primary)] font-bold whitespace-nowrap">₩{user.balance.toLocaleString()}</span>
+                                {/* Balance */}
+                                <div className="flex flex-col items-end md:items-start justify-center min-w-0 flex-[1.5]">
+                                    <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-0.5 group-hover:!text-[#3B82F6] transition-colors">Total Assets</span>
+                                    <span className="font-mono text-base md:text-xl font-bold text-gray-900 tracking-tight group-hover:!text-[#1E40AF] transition-colors">
+                                        ₩{user.balance.toLocaleString()}
+                                    </span>
                                 </div>
 
-                                <div className="h-5 md:h-10 w-[3px] bg-gray-200 shrink-0" />
-
-                                {/* ROI */}
-                                <div className="flex flex-col items-center justify-center flex-1">
-                                    <span className="text-[10px] md:text-xs font-bold text-[var(--color-text-secondary)] tracking-wider mb-1">수익률</span>
+                                {/* ROI Badge (Desktop) */}
+                                <div className="hidden md:flex items-center shrink-0">
                                     <div className={`
-                                    flex items-center gap-2 px-3 py-1 md:px-4 md:py-1.5 rounded-xl border-2 transition-all transform hover: scale-105
+                                    flex items-center gap-1.5 px-3 py-1.5 rounded-xl border
                                     ${isPositiveRoi
-                                            ? "bg-red-500 border-red-400 text-white"
-                                            : "bg-[#3B82F6] border-blue-400 text-white"
-                                        } `}>
-                                        {isPositiveRoi ? (
-                                            <Heart size={16} className="fill-white animate-pulse" />
-                                        ) : (
-                                            <Battery
-                                                className="w-6 h-3 rotate-180 opacity-80"
-                                                strokeWidth={2}
-                                            />
-                                        )}
-                                        <span className="font-pixel text-xs md:text-lg leading-none font-bold">
-                                            {isPositiveRoi ? "+" : ""}{user.roi}%
-                                        </span>
+                                            ? "bg-red-50 text-red-600 border-red-100"
+                                            : "bg-blue-50 text-blue-600 border-blue-100"
+                                        }
+                                `}>
+                                        {isPositiveRoi ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
+                                        <span className="font-mono font-bold text-sm">{isPositiveRoi ? "+" : ""}{user.roi}%</span>
                                     </div>
                                 </div>
-
                             </div>
-                        </div>
 
-                        {/* Lottery Banner - Reduced size */}
-                        <div className="w-[180px] md:w-[300px] 
-                        shrink-0 
-                        h-14 md:h-20 relative group/lottery">
+                            {/* 3. Chevron (Action Cue) */}
+                            <div className="shrink-0 text-gray-300 group-hover:text-[var(--color-primary)] group-hover:translate-x-1 transition-all duration-300 pl-2">
+                                <ChevronRight size={24} strokeWidth={2.5} />
+                            </div>
+                        </div> {/* End User Info Center Wrapper */}
+                    </div>
+
+                    {/* Right: Lottery Banner - Fixed Right */}
+                    <div className="flex items-center justify-end shrink-0 pl-2 md:pl-4">
+                        <div
+                            className="w-[160px] md:w-[280px] shrink-0 h-14 md:h-20 relative group/lottery"
+                            onMouseEnter={() => setShowTooltip(true)}
+                            onMouseLeave={() => setShowTooltip(false)}
+                        >
                             {/* 메인 티켓 본체 */}
                             <div
                                 className="w-full h-full flex relative overflow-hidden transition-all duration-300 transform group-hover/lottery:-translate-y-1 group-hover/lottery:rotate-1
@@ -297,11 +273,11 @@ export function Header() {
                                     <div className="flex-[1.5] flex flex-col items-center justify-center gap-1 px-1">
                                         {/* 수량 조절기: 아케이드 스타일 */}
                                         <div className="flex items-center gap-1 bg-black/10 rounded-full px-1.5 py-0.5 backdrop-blur-sm">
-                                            <button onClick={() => handleQuantityChange(-1)} className="hover:scale-125 text-black/70 hover:text-black transition-transform cursor-pointer">
+                                            <button onClick={(e) => { e.stopPropagation(); handleQuantityChange(-1); }} className="hover:scale-125 text-black/70 hover:text-black transition-transform cursor-pointer">
                                                 <Minus size={8} strokeWidth={4} />
                                             </button>
                                             <span className="font-pixel text-xs md:text-sm text-black font-bold min-w-[12px] text-center">{ticketQuantity}</span>
-                                            <button onClick={() => handleQuantityChange(1)} className="hover:scale-125 text-black/70 hover:text-black transition-transform cursor-pointer">
+                                            <button onClick={(e) => { e.stopPropagation(); handleQuantityChange(1); }} className="hover:scale-125 text-black/70 hover:text-black transition-transform cursor-pointer">
                                                 <Plus size={8} strokeWidth={4} />
                                             </button>
                                         </div>
@@ -309,24 +285,15 @@ export function Header() {
                                         {/* 구매 버튼 */}
                                         <button
                                             onClick={handleBuyTicket}
-                                            className="w-full bg-black text-[#FFD700] font-pixel text-[8px] md:text-[10px] py-0.5 rounded-md 
-                                            shadow-[0_2px_0_rgba(0,0,0,0.3)] hover:shadow-[0_1px_0_rgba(0,0,0,0.3)] 
+                                            className="w-full bg-black text-[#FFD700] font-pixel text-[8px] md:text-[10px] py-0.5 rounded-md
+                                            shadow-[0_2px_0_rgba(0,0,0,0.3)] hover:shadow-[0_1px_0_rgba(0,0,0,0.3)]
                                             hover:translate-y-[1px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer"
                                         >
                                             BUY
                                         </button>
                                     </div>
 
-                                    {/* 가장 우측: 도움말 아이콘 */}
-                                    <div className="pr-1 group/info">
-                                        <div
-                                            onMouseEnter={() => setShowTooltip(true)}
-                                            onMouseLeave={() => setShowTooltip(false)}
-                                            className="p-0.5 cursor-help hover:bg-black/5 rounded-full transition-colors"
-                                        >
-                                            <InfoIcon className="w-3 h-3 text-black/40 group-hover/info:text-black" />
-                                        </div>
-                                    </div>
+
                                 </div>
                             </div>
 
@@ -335,32 +302,22 @@ export function Header() {
                                 <div className="absolute top-[110%] right-0 w-[260px] bg-black/90 backdrop-blur-xl border-2 border-[#FFD700] rounded-2xl shadow-2xl p-4 z-[100] animate-in fade-in zoom-in-95 duration-200">
                                     <div className="flex items-center gap-2 mb-3 border-b border-[#FFD700]/30 pb-2">
                                         <Ticket className="text-[#FFD700]" size={16} fill="#FFD700" />
-                                        <h3 className="font-pixel text-[12px] text-[#FFD700] tracking-wider">WINNER'S RULES</h3>
+                                        <h3 className="font-pixel text-[12px] text-[#FFD700] tracking-wider">복권 규칙</h3>
                                     </div>
                                     <div className="font-pixel text-[10px] text-gray-300 space-y-2">
-                                        <p className="flex justify-between"><span>SOLD OUT:</span> <span className="text-white">100 TIX</span></p>
-                                        <p className="flex justify-between"><span>JACKPOT:</span> <span className="text-[#FFD700]">50% SALES</span></p>
-                                        <p className="flex justify-between border-t border-white/10 pt-2"><span>BURN RATE:</span> <span className="text-red-400">50% V-BURN</span></p>
+                                        <p className="flex justify-between"><span>완판 조건:</span> <span className="text-white">100장</span></p>
+                                        <p className="flex justify-between"><span>당첨 상금:</span> <span className="text-[#FFD700]">판매금 50%</span></p>
+                                        <p className="flex justify-between"><span>소각 비율:</span> <span className="text-red-400">50% 소각</span></p>
+                                        <p className="flex justify-between border-t border-white/10 pt-2"><span>현재 판매량:</span> <span className="text-blue-400">{soldCount}/100장</span></p>
                                     </div>
                                 </div>
                             )}
                         </div>
+                    </div> {/* End Right Wrapper */}
 
-                        {/* Clock Placeholder - Circular Design */}
-                        <div className="w-20 h-20 md:w-24 md:h-24 shrink-0 
-                            rounded-full border-4 border-[#FFD700] 
-                            bg-gradient-to-br from-white to-gray-100 
-                            shadow-[0_8px_25px_rgba(255,215,0,0.4)]
-                            flex items-center justify-center
-                            relative overflow-hidden">
-                            {/* Placeholder content */}
-                            <div className="text-center">
-
-                            </div>
-                        </div>
-                    </div>
+                    {/* Sun Clock - Game Date Display */}
                 </div>
-            </header>
+            </header >
         </>
     );
 }
