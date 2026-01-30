@@ -39,6 +39,15 @@ export interface StockDetail {
     }>;
 }
 
+// Helper to map stock names to logo files
+export const getStockLogo = (name: string): string => {
+    // Handle specific file extensions or overrides
+    if (name === "두산에너빌리티") return "/logos/두산에너빌리티.jpg";
+
+    // Default to .png for others
+    return `/logos/${name}.png`;
+};
+
 /**
  * Fetch all stocks
  * GET /api/stocks
@@ -55,7 +64,7 @@ export const fetchStocks = async (): Promise<Stock[]> => {
         return response.data.data.stocks.map(asset => ({
             id: asset.assetId.toString(),
             name: asset.name,
-            logo: "📈", // Default logo since backend might not send it yet
+            logo: getStockLogo(asset.name), // Use the helper to get logo path
             price: asset.currentPrice,
             change: asset.changeRate,
             roi: 0, // Backend might not send ROI per stock in the list, defaulting to 0
