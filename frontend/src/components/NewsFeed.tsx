@@ -7,33 +7,43 @@ export function NewsFeed() {
     const { news } = useUser();
 
     // Helper to analyze news content and return emoji/category
+    // Keyword Mappings Configuration
+    const KEYWORD_MAPPINGS = [
+        { keywords: ["삼성전자", "SK하이닉스"], emoji: "💾", category: "반도체" },
+        { keywords: ["현대차", "기아"], emoji: "🚗", category: "자동차" },
+        { keywords: ["네이버", "NAVER", "카카오"], emoji: "🖥️", category: "IT/플랫폼" },
+        { keywords: ["셀트리온", "삼성바이오"], emoji: "💊", category: "바이오" },
+        { keywords: ["두산에너빌리티", "LG에너지솔루션", "현대일렉트릭", "HD현대일렉트릭"], emoji: "⚡", category: "에너지/전력" },
+        { keywords: ["신한금융", "KB금융", "삼성카드"], emoji: "🏦", category: "금융" },
+        { keywords: ["현대건설"], emoji: "🏗️", category: "건설" },
+        { keywords: ["LG디스플레이"], emoji: "📺", category: "디스플레이" },
+        { keywords: ["엔씨소프트"], emoji: "🎮", category: "게임" },
+        { keywords: ["LG화학"], emoji: "🧪", category: "화학" },
+        { keywords: ["삼성화재"], emoji: "🛡️", category: "보험" },
+        { keywords: ["SK텔레콤"], emoji: "📱", category: "통신" },
+        { keywords: ["농심"], emoji: "🍜", category: "식음료" },
+        { keywords: ["대한항공"], emoji: "✈️", category: "항공" },
+        { keywords: ["삼성중공업"], emoji: "🚢", category: "조선" },
+        { keywords: ["한화에어로스페이스"], emoji: "💣", category: "방산" },
+        { keywords: ["현대제철"], emoji: "⛓️", category: "철강" },
+        { keywords: ["금"], emoji: "💰", category: "원자재" },
+        { keywords: ["비트코인", "이더리움", "가상화폐"], emoji: "🪙", category: "코인" },
+
+        // Generic defaults
+        { keywords: ["상승", "급등"], emoji: "📈", category: "시장" },
+        { keywords: ["하락", "급락"], emoji: "📉", category: "시장" },
+        { keywords: ["미국", "나스닥", "S&P"], emoji: "🇺🇸", category: "글로벌" },
+    ];
+
+    // Helper to analyze news content and return emoji/category
     const analyzeNewsContent = (headline: string) => {
-        if (headline.includes("삼성전자") || headline.includes("SK하이닉스")) return { emoji: "💾", category: "반도체" };
-        if (headline.includes("현대차") || headline.includes("기아")) return { emoji: "🚗", category: "자동차" };
-        if (headline.includes("네이버") || headline.includes("NAVER") || headline.includes("카카오")) return { emoji: "🖥️", category: "IT/플랫폼" };
-        if (headline.includes("셀트리온") || headline.includes("삼성바이오")) return { emoji: "💊", category: "바이오" };
-        if (headline.includes("두산에너빌리티") || headline.includes("LG에너지솔루션")) return { emoji: "⚡", category: "에너지" };
-        if (headline.includes("신한금융") || headline.includes("KB금융") || headline.includes("삼성카드")) return { emoji: "🏦", category: "금융" };
-        if (headline.includes("현대건설")) return { emoji: "🏗️", category: "건설" };
-        if (headline.includes("LG디스플레이")) return { emoji: "📺", category: "디스플레이" };
-        if (headline.includes("엔씨소프트")) return { emoji: "🎮", category: "게임" };
-        if (headline.includes("LG화학")) return { emoji: "🧪", category: "화학" };
-        if (headline.includes("삼성화재")) return { emoji: "🛡️", category: "보험" };
-        if (headline.includes("SK텔레콤")) return { emoji: "📱", category: "통신" };
-        if (headline.includes("농심")) return { emoji: "🍜", category: "식음료" };
-        if (headline.includes("대한항공")) return { emoji: "✈️", category: "항공" };
-        if (headline.includes("삼성중공업")) return { emoji: "🚢", category: "조선" };
-        if (headline.includes("한화에어로스페이스")) return { emoji: "💣", category: "방산" };
-        if (headline.includes("현대제철")) return { emoji: "⛓️", category: "철강" };
-        if (headline.includes("현대일렉트릭")) return { emoji: "🔌", category: "전력" };
-        if (headline.includes("금")) return { emoji: "💰", category: "원자재" };
+        const found = KEYWORD_MAPPINGS.find(mapping =>
+            mapping.keywords.some(keyword => headline.includes(keyword))
+        );
 
-        // Default based on generic keywords
-        if (headline.includes("상승") || headline.includes("급등")) return { emoji: "📈", category: "시장" };
-        if (headline.includes("하락") || headline.includes("급락")) return { emoji: "📉", category: "시장" };
-        if (headline.includes("미국") || headline.includes("나스닥")) return { emoji: "🇺🇸", category: "글로벌" };
-
-        return { emoji: "📰", category: "뉴스" };
+        return found
+            ? { emoji: found.emoji, category: found.category }
+            : { emoji: "📰", category: "뉴스" };
     };
 
     return (
@@ -42,7 +52,7 @@ export function NewsFeed() {
             {/* Header */}
             <div className="h-15 flex items-center justify-center font-bold bg-[#f5f5f5] border-b border-slate-100 px-4 gap-2 shrink-0">
                 <Newspaper className="w-4 h-4 text-slate-600" />
-                <span className="text-sm text-slate-700">MARKET NEWS</span>
+                <span className="text-lg text-slate-700">MARKET NEWS</span>
             </div>
 
             {/* News List */}
