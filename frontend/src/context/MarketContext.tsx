@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useRef } from 'react';
-import { fetchStocks, getStockLogo } from '../api/assetApi';
+import { fetchStocks, getStockEmoji } from '../api/assetApi';
 import type { Stock } from '../api/assetApi';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
@@ -111,7 +111,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
                 const updatedStock: LiveStock = {
                   id: assetId || '',
                   name: asset.name || (index >= 0 ? updatedStocks[index].name : ''),
-                  logo: getStockLogo(asset.name || (index >= 0 ? updatedStocks[index].name : '')),
+                  logo: getStockEmoji(asset.name || (index >= 0 ? updatedStocks[index].name : '')),
                   price: newPrice,
                   change: asset.changeRate || asset.change || 0,
                   changeAmount: asset.changeAmount || 0,
