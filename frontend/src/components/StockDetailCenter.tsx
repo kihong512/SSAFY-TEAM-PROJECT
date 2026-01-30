@@ -180,7 +180,13 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
         chartFillStart: chartColor,
     };
 
-
+    // Helper for Korean Currency Formatting
+    const formatKRW = (amount: number) => {
+        if (amount >= 10000) {
+            return `${Math.floor(amount / 10000).toLocaleString()}만`;
+        }
+        return `₩${Math.floor(amount).toLocaleString()}`;
+    };
 
     // Generate unique monthly ticks (Stepping back 1 month from the LAST date)
     const monthlyTicks = (() => {
@@ -262,120 +268,119 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                         </div>
                     </div>
                 </div>
+
                 <div className="flex flex-col items-end">
                     <span className={`text-[12px] font-bold ${colors.neutral} uppercase tracking-widest mb-1`}>Current Price</span>
                     <div className="text-4xl font-bold text-slate-800 tracking-wider tabular-nums">
                         ₩{Math.floor(currentPrice).toLocaleString()}
                     </div>
                 </div>
-            </div >
+            </div>
 
             {/* 3. Main Chart Area */}
-            < div className="flex-1 min-h-0 relative w-full group bg-slate-50/30 p-4" >
+            <div className="flex-1 min-h-0 relative w-full group bg-slate-50/30 p-4">
                 {/* Chart Header Overlay */}
-                {
-                    loading ? (
-                        <div className="w-full h-full flex items-center justify-center">
-                            <div className="text-center">
-                                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-800 mx-auto mb-2"></div>
-                                <p className="text-sm text-slate-600">Loading chart data...</p>
-                            </div>
+                {loading ? (
+                    <div className="w-full h-full flex items-center justify-center">
+                        <div className="text-center">
+                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-800 mx-auto mb-2"></div>
+                            <p className="text-sm text-slate-600">Loading chart data...</p>
                         </div>
-                    ) : chartData.length === 0 ? (
-                        <div className="w-full h-full flex items-center justify-center">
-                            <p className="text-sm text-slate-600">No chart data available</p>
-                        </div>
-                    ) : (
-                        <div
-                            className="w-full h-full transition-[clip-path] duration-[900ms] ease-out"
-                            style={{
-                                clipPath: isIntroDone ? 'inset(0 0 0 0)' : 'inset(0 100% 0 0)'
-                            }}
-                        >
-                            <ResponsiveContainer width="100%" height="100%">
-                                <AreaChart data={chartData} margin={{ top: 30, right: 30, left: 10, bottom: 10 }}>
-                                    <defs>
-                                        <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor={colors.chartFillStart} stopOpacity={currentChange.percentage === 0 ? 0 : 0.1} />
-                                            <stop offset="95%" stopColor={colors.chartFillStart} stopOpacity={0} />
-                                        </linearGradient>
-                                    </defs>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#CBD5E1" vertical={false} opacity={0.4} />
-                                    <XAxis
-                                        dataKey="month"
-                                        ticks={monthlyTicks}
-                                        interval={0}
-                                        stroke="#94A3B8"
-                                        tick={{ fill: '#64748B', fontFamily: 'VT323', fontSize: 12 }}
-                                        tickFormatter={(value) => {
-                                            if (!chartData.length) return "";
-                                            const last = new Date(chartData[chartData.length - 1].month);
-                                            const cur = new Date(value);
-                                            const diff = (last.getFullYear() - cur.getFullYear()) * 12 + (last.getMonth() - cur.getMonth());
-                                            if (diff <= 0) return "현재";
-                                            return `${diff}달 전`;
-                                        }}
-                                        tickLine={false}
-                                        axisLine={false}
-                                        dy={10}
-                                        height={40}
-                                        padding={{ left: 20, right: 0 }}
-                                    />
-                                    <YAxis
-                                        stroke="#94A3B8"
-                                        tick={{ fill: '#64748B', fontFamily: 'VT323', fontSize: 12 }}
-                                        tickFormatter={(value) => `₩${(value / 1000).toFixed(0)}K`}
-                                        tickLine={false}
-                                        axisLine={false}
-                                        domain={[
-                                            (dataMin: number) => Math.floor(dataMin * 0.99),
-                                            (dataMax: number) => Math.ceil(dataMax * 1.01)
-                                        ]}
-                                    />
-                                    <Tooltip
-                                        cursor={{ stroke: colors.chartStroke, strokeWidth: 1, strokeDasharray: '4 4' }}
-                                        labelFormatter={(label) => {
-                                            if (!chartData.length) return "";
-                                            const last = new Date(chartData[chartData.length - 1].month);
-                                            const curr = new Date(label);
-                                            // Calculate difference in days
-                                            const diffTime = last.getTime() - curr.getTime();
-                                            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+                    </div>
+                ) : chartData.length === 0 ? (
+                    <div className="w-full h-full flex items-center justify-center">
+                        <p className="text-sm text-slate-600">No chart data available</p>
+                    </div>
+                ) : (
+                    <div
+                        className="w-full h-full transition-[clip-path] duration-[900ms] ease-out"
+                        style={{
+                            clipPath: isIntroDone ? 'inset(0 0 0 0)' : 'inset(0 100% 0 0)'
+                        }}
+                    >
+                        <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart data={chartData} margin={{ top: 30, right: 30, left: 10, bottom: 10 }}>
+                                <defs>
+                                    <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor={colors.chartFillStart} stopOpacity={currentChange.percentage === 0 ? 0 : 0.1} />
+                                        <stop offset="95%" stopColor={colors.chartFillStart} stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" stroke="#CBD5E1" vertical={false} opacity={0.4} />
+                                <XAxis
+                                    dataKey="month"
+                                    ticks={monthlyTicks}
+                                    interval={0}
+                                    stroke="#94A3B8"
+                                    tick={{ fill: '#64748B', fontFamily: 'VT323', fontSize: 12 }}
+                                    tickFormatter={(value) => {
+                                        if (!chartData.length) return "";
+                                        const last = new Date(chartData[chartData.length - 1].month);
+                                        const cur = new Date(value);
+                                        const diff = (last.getFullYear() - cur.getFullYear()) * 12 + (last.getMonth() - cur.getMonth());
+                                        if (diff <= 0) return "현재";
+                                        return `${diff}달 전`;
+                                    }}
+                                    tickLine={false}
+                                    axisLine={false}
+                                    dy={10}
+                                    height={40}
+                                    padding={{ left: 20, right: 0 }}
+                                />
+                                <YAxis
+                                    stroke="#94A3B8"
+                                    tick={{ fill: '#64748B', fontFamily: 'VT323', fontSize: 12 }}
+                                    tickFormatter={(value) => `₩${(value / 1000).toFixed(0)}K`}
+                                    tickLine={false}
+                                    axisLine={false}
+                                    domain={[
+                                        (dataMin: number) => Math.floor(dataMin * 0.99),
+                                        (dataMax: number) => Math.ceil(dataMax * 1.01)
+                                    ]}
+                                />
+                                <Tooltip
+                                    cursor={{ stroke: colors.chartStroke, strokeWidth: 1, strokeDasharray: '4 4' }}
+                                    labelFormatter={(label) => {
+                                        if (!chartData.length) return "";
+                                        const last = new Date(chartData[chartData.length - 1].month);
+                                        const curr = new Date(label);
+                                        // Calculate difference in days
+                                        const diffTime = last.getTime() - curr.getTime();
+                                        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
 
-                                            if (diffDays <= 0) return "Now";
-                                            return `D-${diffDays}`;
-                                        }}
-                                        contentStyle={{
-                                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                                            borderColor: colors.chartStroke,
-                                            borderRadius: '8px',
-                                            fontFamily: 'VT323',
-                                            fontSize: '14px',
-                                            color: '#1E293B',
-                                            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-                                        }}
-                                        itemStyle={{ color: colors.chartStroke }}
-                                        formatter={(value: any) => ['₩' + (Number(value) || 0).toLocaleString(), 'Price']}
-                                    />
-                                    <Area
-                                        type="monotone"
-                                        dataKey="price"
-                                        stroke={colors.chartStroke}
-                                        strokeWidth={2}
-                                        isAnimationActive={false} /* Disable intro animation for smooth live updates */
-                                        fillOpacity={1}
-                                        fill="url(#colorPrice)"
-                                        activeDot={{ r: 6, strokeWidth: 0 }}
-                                    />
-                                </AreaChart>
-                            </ResponsiveContainer>
-                        </div>
-                    )
-                }
-            </div >
+                                        if (diffDays <= 0) return "Now";
+                                        return `D-${diffDays}`;
+                                    }}
+                                    contentStyle={{
+                                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                                        borderColor: colors.chartStroke,
+                                        borderRadius: '8px',
+                                        fontFamily: 'VT323',
+                                        fontSize: '14px',
+                                        color: '#1E293B',
+                                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                                    }}
+                                    itemStyle={{ color: colors.chartStroke }}
+                                    formatter={(value: any) => ['₩' + (Number(value) || 0).toLocaleString(), 'Price']}
+                                />
+                                <Area
+                                    type="monotone"
+                                    dataKey="price"
+                                    stroke={colors.chartStroke}
+                                    strokeWidth={2}
+                                    isAnimationActive={false} /* Disable intro animation for smooth live updates */
+                                    fillOpacity={1}
+                                    fill="url(#colorPrice)"
+                                    activeDot={{ r: 6, strokeWidth: 0 }}
+                                />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    </div>
+                )}
+            </div>
 
             {/* 4. Unified Trade Panel */}
-            < div className="shrink-0 p-3 bg-white z-20" >
+            <div className="shrink-0 p-3 bg-white z-20">
                 <div className={`
                     relative rounded-xl border-2 bg-white
                     shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05),0_2px_4px_-1px_rgba(0,0,0,0.03)]
@@ -450,36 +455,40 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                         {/* 2. Estimate Block */}
                         <div className="flex-[2] flex flex-col justify-center px-2 h-full">
                             <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Estimate</label>
-                            <div className="text-lg font-bold text-slate-800 tracking-tighter">
+                            <div className="text-xl font-bold text-slate-800 tracking-tighter">
                                 {new Intl.NumberFormat('ko-KR').format(currentPrice * quantity)} 원
                             </div>
                         </div>
 
                         {/* 3. Info Block */}
-                        <div className="flex-[2] flex flex-col justify-center px-4 h-full">
-                            {tradeMode === 'sell' && (
-                                <>
-                                    <label className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Holding</label>
-                                    <div className="text-xl font-bold tracking-tighter">
-                                        {currentHolding}
-                                    </div>
-                                </>
-                            )}
-                            {tradeMode === 'buy' && (
-                                <>
-                                    <label className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Balance</label>
-                                    <div className="text-lg font-bold tracking-tighter">
-                                        {new Intl.NumberFormat('ko-KR').format(user.balance)} 원
-                                    </div>
-                                </>
-                            )}
+                        <div className="flex-[2] flex flex-col justify-center px-4 text-right h-full gap-0.5">
+                            <div className="flex justify-between items-baseline">
+                                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Holding</span>
+                                <span className={`font-bold transition-all tabular-nums
+                                    ${tradeMode === 'sell'
+                                        ? 'text-xl text-red-600'
+                                        : 'text-sm text-slate-400'
+                                    }`}>
+                                    {currentHolding}
+                                </span>
+                            </div>
+                            <div className="flex justify-between items-baseline">
+                                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Balance</span>
+                                <span className={`font-bold transition-all tabular-nums
+                                    ${tradeMode === 'buy'
+                                        ? 'text-xl text-red-600'
+                                        : 'text-sm text-slate-400'
+                                    }`}>
+                                    {formatKRW(user.balance)}
+                                </span>
+                            </div>
                         </div>
 
                         {/* 4. Execute Button */}
                         <div className="w-24 h-full flex items-center pl-2">
                             <button
                                 onClick={handleExecute}
-                                className={`w-full h-12 rounded-lg font-bold text-white shadow-md transition-all active:scale-95 flex items-center justify-center tracking-wider
+                                className={`w-full h-12 rounded-lg text-lg font-bold text-white shadow-md transition-all active:scale-95 flex items-center justify-center tracking-wider
                                     ${tradeMode === 'buy'
                                         ? 'bg-red-600 hover:bg-red-500 shadow-red-200'
                                         : 'bg-blue-600 hover:bg-blue-500 shadow-blue-200'
@@ -492,7 +501,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                     </div>
 
                 </div>
-            </div >
-        </div >
+            </div>
+        </div>
     );
 }
