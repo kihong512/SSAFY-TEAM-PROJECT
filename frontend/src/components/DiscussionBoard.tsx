@@ -12,7 +12,7 @@ interface DiscussionBoardProps {
 }
 
 export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
-    const { user, stompClient } = useUser();
+    const { user, stompClient, isWsConnected } = useUser();
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [inputValue, setInputValue] = useState("");
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -27,7 +27,7 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
         };
         loadHistory();
 
-        if (!stompClient || !stockId) return;
+        if (!stompClient || !stockId || !isWsConnected) return;
 
         // Subscribe
         const subscription = stompClient.subscribe(`/topic/chat/${stockId}`, (message) => {
@@ -51,7 +51,7 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
         return () => {
             subscription.unsubscribe();
         };
-    }, [stockId, stompClient]);
+    }, [stockId, stompClient, isWsConnected]);
 
     // Auto-scroll
     useLayoutEffect(() => {
