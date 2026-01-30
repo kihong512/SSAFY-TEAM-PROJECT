@@ -45,6 +45,7 @@ interface UserContextType {
     claimPrize: () => void;
     news: NewsItem[];
     stompClient: Client | null;
+    isWsConnected: boolean;
     refreshUser: () => Promise<void>;
     logout: () => void;
 }
@@ -94,6 +95,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         return [];
     });
     const stompClientRef = useRef<Client | null>(null);
+    const [isWsConnected, setIsWsConnected] = useState(false);
     const isLoadingNewsRef = useRef(false); // 뉴스 로딩 중복 방지
 
     // Persist local changes
@@ -109,7 +111,6 @@ export function UserProvider({ children }: { children: ReactNode }) {
         if (token) {
             try {
                 const fetchedUser = await getMyInfo(token);
-                console.log("🔍 getMyInfo Response:", fetchedUser); // DEBUG: Check if ROI is present
                 setUser(prev => ({
                     ...prev,
                     id: fetchedUser.id,
@@ -188,10 +189,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     // WebSocket Connection
     useEffect(() => {
         console.log("🔌 WebSocket useEffect 실행됨, isLoggedIn:", isLoggedIn);
-        // if (!isLoggedIn) {
-        //     console.log("⚠️ 로그인 안됨, WebSocket 연결 스킵");
-        //     return;
-        // }
+
 
         console.log("✅ WebSocket 연결 시도 중...");
         const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:8080/ws/ragohaltte';
@@ -203,6 +201,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             reconnectDelay: 5000,
             onConnect: () => {
                 console.log("✅ WebSocket Connected!");
+                setIsWsConnected(true);
 
                 // Subscribe to News (Public)
                 client.subscribe('/topic/news', (message) => {
@@ -247,11 +246,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
         stompClientRef.current = client;
 
         return () => {
-            if (client) {
-                console.log("Disconnecting WebSocket...");
-                client.deactivate();
-            }
-        };
+            console.log("Disconnecting WebSocket...");
+            client.deactivate();
+            setIsWsConnected(false);
+        }
     }, [isLoggedIn]);
 
     // Real-time ROI Updates (WebSocket)
@@ -460,6 +458,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             toast.error(errorMsg);
             return false;
         }
+
     };
 
     const verifyEmailCode = async (email: string, code: string): Promise<boolean> => {
@@ -493,7 +492,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             sendVerificationCode: sendVerification,
             verifyEmail: verifyEmailCode,
             trade, bankruptcy, buyLottery, claimPrize, news,
-            stompClient: stompClientRef.current, refreshUser,
+            stompClient: stompClientRef.current, isWsConnected, refreshUser,
             logout
         }}>
             {children}
