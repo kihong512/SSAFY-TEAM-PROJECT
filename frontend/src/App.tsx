@@ -59,26 +59,10 @@ function AppRoutes() {
             {/* Progress Bars Container */}
             <div className="flex flex-col gap-0.5 shrink-0">
               {/* Session Progress Bar */}
-              <div
-                className="h-3 w-full bg-white/80 backdrop-blur-sm border border-[var(--color-border)] rounded-full relative overflow-hidden shadow-[0_0_10px_var(--shadow-primary)]"
-                title="Current session progress: Day 3 out of 5 days (60% complete)"
-              >
-                {/* Gradient Bar */}
-                <div className="absolute inset-y-0 left-0 bg-gradient-to-r from-[var(--color-primary-light)] via-[var(--color-primary)] to-[var(--color-secondary)] w-[60%] animate-pulse" />
 
-                {/* Scanline/Glint */}
-                <div className="absolute inset-0 w-full h-full bg-[linear-gradient(90deg,transparent_0%,rgba(255,255,255,0.6)_50%,transparent_100%)] translate-x-[-100%] animate-[shimmer_3s_infinite]" />
-
-                {/* Text */}
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="text-[10px] font-mono font-bold text-[var(--color-text-primary)] drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)] tracking-wider z-10">
-                    SESSION: DAY 3/5
-                  </span>
-                </div>
-              </div>
 
               {/* Daily Cycle Progress */}
-              <GameProgressBoard gameStartTime={Date.now() - 300000} />
+              <GameProgressBoard />
             </div>
 
             {/* 메인 콘텐츠 영역 */}

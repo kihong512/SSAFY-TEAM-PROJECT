@@ -134,63 +134,133 @@ export function Header() {
 `}</style>
 
             <header className="w-full mb-1 z-50">
-                {/* Responsive Flex Container */}
-                <div className="flex flex-nowrap gap-1 md:gap-4 px-1 md:px-4 pt-1 md:pt-1.5 pb-3 items-center justify-between w-full">
+                {/* Responsive Flex Container - Matches Body Layout Logic */}
+                <div className="flex flex-nowrap gap-4 px-4 pt-2 pb-3 items-center w-full">
 
-                    {/* Left: Logo */}
-                    <div className="flex items-center shrink-0 pr-4">
-                        <div className="cursor-pointer hover:scale-105 transition-transform origin-left" onClick={() => navigate("/")}>
+                    {/* Left: Logo (Matches Left Sidebar approx width or shrink-0) - CENTERED */}
+                    <div className="shrink-0 flex items-center justify-center h-14 md:h-24 w-auto md:w-[260px]">
+                        <div className="cursor-pointer hover:scale-105 transition-transform origin-center h-full flex items-center" onClick={() => navigate("/")}>
                             <img
                                 src={logoImage}
                                 alt="Trade Quest Logo"
-                                className="h-6 md:h-12 xl:h-20 w-auto object-contain drop-shadow-lg"
+                                className="h-full w-auto object-contain drop-shadow-lg"
                             />
                         </div>
                     </div>
 
-                    {/* Center: User Info (Fluid Width) */}
-                    <div className="flex-1 flex justify-center items-center px-2 md:px-8 min-w-0">
+                    {/* Center: User Info (Fills available space) */}
+                    <div className="flex-1 min-w-0 flex justify-center items-center h-14 md:h-24">
 
-                        {/* User Info Capsule - Reduced size */}
                         {/* User Info Capsule - IMPROVED */}
                         <div
                             onClick={() => navigate("/mypage")}
                             className="
-                                w-full max-w-[320px] md:max-w-[700px] lg:max-w-[900px] shrink-1
-                                h-12 md:h-20 flex items-center px-4 md:px-6 gap-4 md:gap-6
+                                w-full h-full flex items-center px-4 md:px-6 gap-4 md:gap-6
                                 bg-white/90 backdrop-blur-xl border border-gray-200
                                 shadow-[0_4px_12px_rgba(0,0,0,0.05)]
                                 hover:border-[var(--color-primary)]/50 hover:bg-white
                                 hover:shadow-[0_8px_30px_var(--shadow-primary)] hover:-translate-y-0.5
                                 active:scale-[0.98]
                                 rounded-2xl cursor-pointer transition-all duration-300
-                                group relative overflow-hidden
+                                group relative
                             "
                         >
                             {/* Subtle Gradient Background */}
                             <div className="absolute inset-0 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 opacity-0 group-hover:opacity-50 transition-opacity duration-300"></div>
 
-                            {/* Sun Clock (Integrated) */}
-                            <div className="relative shrink-0 w-10 h-10 md:w-14 md:h-14 group-hover:scale-110 transition-transform duration-300">
-                                <div className="absolute inset-0 bg-[#FFD700] rounded-full blur-md opacity-40 animate-pulse"></div>
-                                <div className="w-full h-full rounded-full border-2 border-[#fff1ba]
-                                        bg-gradient-to-br from-[#FFD700] via-[#FFC800] to-[#FFA500]
-                                        shadow-[0_0_10px_rgba(255,215,0,0.5)]
-                                        flex flex-col items-center justify-center
-                                        relative overflow-hidden z-10">
+                            {/* Real-Time Day Tracker (5-Day Cycle) */}
+                            <div className="relative shrink-0 w-10 h-10 md:w-14 md:h-14 group-hover:scale-105 transition-transform duration-300 group/timer cursor-help">
+                                {/* Base Circle Background */}
+                                <div className="absolute inset-0 bg-gray-100 rounded-full shadow-inner"></div>
 
-                                    {/* Shine Effect */}
-                                    <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-bl from-white/40 to-transparent pointer-events-none"></div>
+                                {/* SVG Circular Progress */}
+                                <svg viewBox="0 0 100 100" className="w-full h-full rotate-[-90deg]">
+                                    {/* Definitions for gradients */}
+                                    <defs>
+                                        <linearGradient id="activeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stopColor="#3B82F6" />
+                                            <stop offset="100%" stopColor="#1E40AF" />
+                                        </linearGradient>
+                                    </defs>
 
-                                    <div className="text-center z-10 flex flex-col items-center leading-none mt-0.5">
-                                        <Sun size={10} className="text-[#995500] mb-0.5 animate-spin-slow" />
-                                        <span className="font-pixel text-[10px] md:text-sm font-black text-white drop-shadow-sm leading-none">
-                                            {gameDate.getDate()}
-                                        </span>
-                                        <span className="font-pixel text-[6px] md:text-[8px] text-[#995500]/80 font-bold uppercase mt-0.5 tracking-wide">
-                                            {gameDate.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}
-                                        </span>
+                                    {/* Render 5 Segments */}
+                                    {[1, 2, 3, 4, 5].map((day, index) => {
+                                        // Calculate segment geometry
+                                        const totalSegments = 5;
+                                        const gap = 8; // Gap in degrees
+                                        const segmentAngle = (360 - (totalSegments * gap)) / totalSegments;
+                                        const startAngle = index * (segmentAngle + gap);
+                                        const endAngle = startAngle + segmentAngle;
+
+                                        // Trig helper to get coordinates
+                                        const polarToCartesian = (centerX: number, centerY: number, radius: number, angleInDegrees: number) => {
+                                            const angleInRadians = (angleInDegrees - 90) * Math.PI / 180.0;
+                                            return {
+                                                x: centerX + (radius * Math.cos(angleInRadians)),
+                                                y: centerY + (radius * Math.sin(angleInRadians))
+                                            };
+                                        }
+
+                                        // Create path command
+                                        const start = polarToCartesian(50, 50, 45, endAngle); // 45% radius (stroke width 10%)
+                                        const end = polarToCartesian(50, 50, 45, startAngle);
+                                        const largeArcFlag = segmentAngle <= 180 ? "0" : "1";
+                                        const d = [
+                                            "M", start.x, start.y,
+                                            "A", 45, 45, 0, largeArcFlag, 0, end.x, end.y
+                                        ].join(" ");
+
+                                        // Determine active state (Real World Day)
+                                        // 0=Sun, 1=Mon, ..., 6=Sat
+                                        // We map Mon(1) -> 1, Fri(5) -> 5.
+                                        // If Sat(6) or Sun(0), we show full or empty? User said Mon-Fri cycle.
+                                        // Let's assume clamping: Weekends show as "Done" (5) or "Waiting" (1).
+                                        // Let's match typical expected behavior: Mon=1 segment, Fri=5 segments.
+                                        const today = new Date().getDay(); // 0-6
+                                        // Adjust so Mon(1)=1, Fri(5)=5. Sat(6)/Sun(0) handled as needed.
+                                        const currentDay = (today === 0 || today === 6) ? 5 : today;
+                                        const isActive = day <= currentDay;
+
+                                        return (
+                                            <path
+                                                key={day}
+                                                d={d}
+                                                fill="none"
+                                                stroke={isActive ? "url(#activeGradient)" : "#E5E7EB"}
+                                                strokeWidth="10"
+                                                strokeLinecap="round" // Round ends for modern look
+                                                style={{
+                                                    transformOrigin: "center",
+                                                    transform: `rotate(${90}deg)`, // Adjust rotation to verify start point
+                                                    transition: "stroke 0.5s ease"
+                                                }}
+                                            />
+                                        );
+                                    })}
+                                </svg>
+
+                                {/* Center Text */}
+                                {/* Center Text (D-Day) */}
+                                <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
+                                    <span className="font-pixel text-[12px] md:text-sm font-black text-[#1E40AF] leading-none tracking-tight mt-0.5">
+                                        {(() => {
+                                            const day = new Date().getDay();
+                                            if (day === 5) return "D-Day";
+                                            if (day === 0 || day === 6) return "END";
+                                            if (day >= 1 && day < 5) return `D-${5 - day}`;
+                                            return "END";
+                                        })()}
+                                    </span>
+                                </div>
+
+                                {/* Custom Tooltip (On Hover) */}
+                                <div className="absolute top-[120%] left-1/2 -translate-x-1/2 w-max bg-gray-900/90 backdrop-blur-md text-white text-[10px] md:text-xs rounded-lg px-3 py-2 shadow-xl opacity-0 group-hover/timer:opacity-100 transition-opacity duration-200 pointer-events-none z-[60] border border-white/10">
+                                    <div className="flex flex-col items-center gap-1">
+                                        <span className="text-[#FFD700] font-bold">📢 이번 시즌 종료</span>
+                                        <span className="text-gray-300">금요일 저녁 6시</span>
                                     </div>
+                                    {/* Arrow */}
+                                    <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-gray-900/90 rotate-45 border-t border-l border-white/10"></div>
                                 </div>
                             </div>
 
@@ -238,10 +308,10 @@ export function Header() {
                         </div> {/* End User Info Center Wrapper */}
                     </div>
 
-                    {/* Right: Lottery Banner - Fixed Right */}
-                    <div className="flex items-center justify-end shrink-0 pl-2 md:pl-4">
+                    {/* Right: Lottery Banner - Reduced & Fixed */}
+                    <div className="shrink-0 h-14 md:h-24 w-[180px] md:w-[240px] pl-2 md:pl-4">
                         <div
-                            className="w-[160px] md:w-[280px] shrink-0 h-14 md:h-20 relative group/lottery"
+                            className="w-full h-full relative group/lottery"
                             onMouseEnter={() => setShowTooltip(true)}
                             onMouseLeave={() => setShowTooltip(false)}
                         >
@@ -259,10 +329,10 @@ export function Header() {
                                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover/lottery:animate-[shimmer_1.5s_infinite] pointer-events-none"></div>
 
                                 {/* 내부 그리드 레이아웃 */}
-                                <div className="flex w-full items-center z-10">
+                                <div className="flex w-full items-center z-10 gap-2 md:gap-4 px-2 md:px-4">
 
                                     {/* 좌측: 라운드 정보 (메인 각인) */}
-                                    <div className="flex-[1.2] flex flex-col items-center justify-center border-r-2 border-dashed border-black/10 px-2">
+                                    <div className="flex-[1.2] flex flex-col items-center justify-center border-r-2 border-dashed border-black/10">
                                         <span className="text-[8px] md:text-[10px] font-bold text-black/60 tracking-tighter uppercase">Lottery</span>
                                         <span className="font-pixel text-base md:text-xl text-black font-black leading-none drop-shadow-sm">
                                             RD.{currentRound}
@@ -270,7 +340,7 @@ export function Header() {
                                     </div>
 
                                     {/* 우측: 액션 및 가격 영역 */}
-                                    <div className="flex-[1.5] flex flex-col items-center justify-center gap-1 px-1">
+                                    <div className="flex-[1.5] flex flex-col items-center justify-center gap-1">
                                         {/* 수량 조절기: 아케이드 스타일 */}
                                         <div className="flex items-center gap-1 bg-black/10 rounded-full px-1.5 py-0.5 backdrop-blur-sm">
                                             <button onClick={(e) => { e.stopPropagation(); handleQuantityChange(-1); }} className="hover:scale-125 text-black/70 hover:text-black transition-transform cursor-pointer">
