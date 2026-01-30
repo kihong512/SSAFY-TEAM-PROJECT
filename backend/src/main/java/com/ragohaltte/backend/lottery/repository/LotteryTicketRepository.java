@@ -52,4 +52,10 @@ public interface LotteryTicketRepository extends JpaRepository<LotteryTicket, Lo
      */
     @Query("SELECT COALESCE(SUM(t.purchasePrice), 0) FROM LotteryTicket t WHERE t.round = :round")
     java.math.BigDecimal sumPurchasePriceByRound(@Param("round") LotteryRound round);
+
+    /**
+     * 특정 라운드의 고유 참가자 수 조회 (중복 제거)
+     */
+    @Query("SELECT COUNT(DISTINCT t.user) FROM LotteryTicket t WHERE t.round = :round")
+    long countDistinctUsersByRound(@Param("round") LotteryRound round);
 }

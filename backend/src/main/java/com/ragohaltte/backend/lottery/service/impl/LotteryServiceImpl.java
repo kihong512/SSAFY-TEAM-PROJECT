@@ -178,6 +178,9 @@ public class LotteryServiceImpl implements LotteryService {
                         log.info("✅ [Data Sync OK] Round {} is consistent.", currentRound.getRoundNumber());
                 }
 
+                // 참가자 수 조회
+                long totalParticipants = lotteryTicketRepository.countDistinctUsersByRound(currentRound);
+
                 return LotteryCurrentResponse.builder()
                                 .roundNumber(currentRound.getRoundNumber())
                                 .soldTickets((int) totalRoundTicketsAllUsers) // 엔티티 필드가 아닌, 방금 조회한 확실한 값을 사용
@@ -187,6 +190,7 @@ public class LotteryServiceImpl implements LotteryService {
                                 .currentPool(currentRound.getTotalPool())
                                 .prizeAmount(currentRound.getPrizeAmount())
                                 .ticketPrice(currentRound.getUnitPrice())
+                                .totalParticipants((int) totalParticipants)
                                 .build();
         }
 
