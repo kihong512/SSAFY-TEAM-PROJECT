@@ -32,7 +32,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
         <div className="h-full flex flex-col bg-white/95 backdrop-blur-sm rounded-xl border-2 border-[var(--color-border)]/30 shadow-[0_8px_30px_var(--shadow-primary)] overflow-hidden">
 
             {/* Controls Bar */}
-            <div className="p-2 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-[var(--color-bg-secondary)] to-[var(--color-bg-gradient-end)] backdrop-blur border-b-2 border-[var(--color-border)]/20 shrink-0">
+            <div className="p-2 flex flex-wrap items-center justify-between gap-4 bg-[#f5f5f5] border-b-2 border-[var(--color-border)]/20 shrink-0">
 
                 {/* Tabs */}
                 <div className="flex items-center gap-4">
@@ -61,7 +61,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                             }
                         `}
                     >
-                        MY STOCKS
+                        보유주식
                     </button>
                 </div>
 
