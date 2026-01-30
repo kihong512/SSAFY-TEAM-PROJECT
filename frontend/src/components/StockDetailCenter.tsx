@@ -180,13 +180,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
         chartFillStart: chartColor,
     };
 
-    // Helper for Korean Currency Formatting
-    const formatKRW = (amount: number) => {
-        if (amount >= 10000) {
-            return `${Math.floor(amount / 10000).toLocaleString()}만`;
-        }
-        return `₩${Math.floor(amount).toLocaleString()}`;
-    };
+
 
     // Generate unique monthly ticks (Stepping back 1 month from the LAST date)
     const monthlyTicks = (() => {
@@ -250,15 +244,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
             <div className="px-6 py-4 flex items-end justify-between shrink-0 bg-white relative z-10">
                 <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-3">
-                        <img
-                            src={stock.logo}
-                            alt={stock.name}
-                            className="w-10 h-10 object-contain drop-shadow-sm"
-                            onError={(e) => {
-                                (e.target as HTMLImageElement).src = "/logos/default.png"; // Fallback if needed, or handle gracefully
-                                (e.target as HTMLImageElement).style.display = 'none'; // Or hide
-                            }}
-                        />
+                        <div className="text-3xl filter drop-shadow-sm">{stock.logo}</div>
                         <div className="flex flex-col">
                             <div className="flex items-baseline gap-2">
                                 <h1 className="text-2xl font-bold text-slate-800 tracking-wide">{stock.name}</h1>
