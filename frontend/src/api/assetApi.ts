@@ -46,7 +46,7 @@ export const getStockEmoji = (name: string): string => {
     if (name.includes("네이버")) return "🖥️"; // IT
     if (name.includes("셀트리온")) return "💊"; // Medicine
     if (name.includes("두산에너빌리티")) return "⚡"; // Energy
-    if (name.includes("신한금융지주")) return "💳"; // Bank
+    if (name.includes("신한금융지주")) return "🏦"; // Bank
     if (name.includes("현대건설")) return "🏗️"; // Construction :building_construction:
     if (name.includes("LG디스플레이")) return "📺"; // TV
     if (name.includes("엔씨소프트")) return "🎮"; // Game
@@ -58,6 +58,8 @@ export const getStockEmoji = (name: string): string => {
     if (name.includes("삼성중공업")) return "🚢"; // Shipment
     if (name.includes("한화에어로스페이스")) return "💣"; // Self-Propelled Artillery
     if (name.includes("현대제철")) return "⛓️"; // Iron
+    if (name.includes("삼성카드")) return "💳";
+    if (name.includes("HD현대일렉트릭")) return "🔌";
     if (name.includes("금")) return "💰"; // Gold
     return ""; // Default
 };

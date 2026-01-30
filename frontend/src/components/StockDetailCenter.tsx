@@ -234,20 +234,20 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
     })();
 
     return (
-        <div className="flex flex-col h-full overflow-hidden bg-white rounded-3xl shadow-xl border border-slate-200 relative">
+        <div className="flex flex-col h-full overflow-hidden bg-white rounded-xl border border-slate-200 relative">
 
             {/* 1. Top Thin Title Bar */}
-            <div className="flex items-center justify-between px-4 py-2 bg-slate-50 border-b border-slate-100 shrink-0">
+            <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 shrink-0 bg-[#f5f5f5]">
                 <button
                     onClick={() => navigate(-1)}
-                    className={`flex items-center gap-1 ${colors.neutral} hover:text-slate-900 transition-colors font-pixel text-xs uppercase`}
+                    className="flex items-center justify-center w-8 h-8 rounded-full bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95"
                 >
-                    <ArrowLeft size={12} /> BACK
+                    <ArrowLeft size={18} strokeWidth={2.5} />
                 </button>
             </div>
 
             {/* 2. Compact Header Section */}
-            <div className="px-6 py-4 flex items-end justify-between shrink-0 bg-white relative z-10">
+            <div className="px-6 py-4 flex items-end justify-between shrink-0 relative z-10">
                 <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-3">
                         <div className="text-3xl filter drop-shadow-sm">{stock.logo}</div>
