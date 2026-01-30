@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Grid, List, TrendingUp, Smartphone, Save, MessageCircle, Car } from "lucide-react";
+import { Grid, List } from "lucide-react";
 import { useMarket } from "../context/MarketContext";
 import { useUser } from "../context/UserContext";
 
@@ -15,14 +15,6 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
     const { stocks: liveStocks, isMarketOpen } = useMarket();
     const { user } = useUser();
 
-    // Mapping icons for demo (since removed RetroCard might have had context, re-adding specific icons here or usage)
-    const getIcon = (name: string) => {
-        if (name.includes("Samsung")) return <Smartphone />;
-        if (name.includes("Hynix")) return <Save />;
-        if (name.includes("Kakao")) return <MessageCircle />;
-        if (name.includes("Hyundai")) return <Car />;
-        return <TrendingUp />;
-    };
 
 
     const portfolioStockIds = new Set(user.portfolio?.map(p => p.stockId) || []);
@@ -75,7 +67,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
 
 
                 {/* View Toggles */}
-                <div className="flex bg-white/80 rounded-lg border-2 border-[var(--color-border)]/20 p-1 gap-1">
+                <div className="flex rounded-lg p-1 gap-1">
                     <button
                         onClick={() => setViewMode('list')}
                         className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'text-white bg-[var(--color-primary)] shadow-[0_0_10px_var(--shadow-strong)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]'}`}
@@ -114,8 +106,16 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                 onClick={() => onStockClick?.(stock.id)}
                                 className="grid grid-cols-[50px_2fr_1.5fr_1fr_1fr] items-center px-4 py-4 rounded-lg hover:bg-white/90 border-2 border-transparent hover:border-[var(--color-primary)]/30 hover:shadow-lg transition-all cursor-pointer group"
                             >
-                                <div className={`text-[var(--color-primary)] group-hover:scale-110 transition-transform`}>
-                                    {getIcon(stock.name)}
+                                <div className={`group-hover:scale-110 transition-transform`}>
+                                    <img
+                                        src={stock.logo}
+                                        alt={stock.name}
+                                        className="w-8 h-8 object-contain drop-shadow-sm"
+                                        onError={(e) => {
+                                            (e.target as HTMLImageElement).src = "/logos/default.png"; // Fallback if needed, or handle gracefully
+                                            (e.target as HTMLImageElement).style.display = 'none'; // Or hide
+                                        }}
+                                    />
                                 </div>
 
                                 <div className="flex flex-col">
@@ -127,24 +127,24 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                     </div>
                                 </div>
 
-                                <div className={`text-right text-base text-[var(--color-primary)] font-bold ${stock.change >= 0 ? "text-[var(--color-primary)]" : "text-[var(--color-text-muted)]"}`}>
+                                <div className={`text-right text-base text-[var(--color-primary)] font-bold ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-gray-500"}`}>
                                     ₩{stock.price.toLocaleString()}
                                 </div>
 
                                 {isMarketOpen ? (
                                     <>
-                                        <div className={`text-right text-sm ${stock.change >= 0 ? "text-[#059669]" : "text-[#E11D48]"}`}>
-                                            {stock.change >= 0 ? "▲" : "▼"} {stock.changeAmount ? Math.abs(stock.changeAmount).toLocaleString() : "0"}
+                                        <div className={`text-right text-sm ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-gray-500"}`}>
+                                            {stock.change > 0 ? "▲" : stock.change < 0 ? "▼" : ""} {stock.changeAmount ? Math.abs(stock.changeAmount).toLocaleString() : "0"}
                                         </div>
 
-                                        <div className={`text-right text-sm ${stock.change >= 0 ? "text-[#059669]" : "text-[#E11D48]"}`}>
-                                            {stock.change >= 0 ? "+" : ""}{stock.change ? stock.change.toFixed(2) : "0.00"}%
+                                        <div className={`text-right text-sm ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-gray-500"}`}>
+                                            {stock.change > 0 ? "+" : ""}{stock.change ? stock.change.toFixed(2) : "0.00"}%
                                         </div>
                                     </>
                                 ) : (
                                     <>
-                                        <div className="col-span-2 flex items-center justify-end">
-                                            <span className="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded border border-slate-200 uppercase tracking-wide">
+                                        <div className="col-span-2 flex items-center justify-center">
+                                            <span className="text-[12px] px-2 py-0.5 rounded uppercase tracking-wide translate-x-10">
                                                 MARKET CLOSED
                                             </span>
                                         </div>
@@ -162,22 +162,22 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                 >
                                     <div className="text-4xl mb-2 group-hover:-translate-y-1 transition-transform">{stock.logo}</div>
                                     <div className="flex items-center gap-1 mb-1">
-                                        <h3 className="text-xl text-[#1E293B]">{stock.name}</h3>
+                                        <h3 className="text-xl text-[var(--color-text-primary)]">{stock.name}</h3>
                                         {stock.isNew && (
-                                            <span className="animate-pulse bg-red-500 text-white text-[10px] px-1 py-0.5 rounded font-bold font-pixel leading-none">NEW</span>
+                                            <span className="animate-pulse bg-[var(--color-primary)] text-white text-[10px] px-1 py-0.5 rounded font-bold leading-none">NEW</span>
                                         )}
                                     </div>
 
-                                    <div className={`text-base font-bold mb-1.5 ${stock.change >= 0 ? "text-[var(--color-primary)]" : "text-[var(--color-text-muted)]"}`}>
+                                    <div className={`text-base font-bold mb-1.5 ${stock.change > 0 ? "text-[var(--color-primary)]" : stock.change < 0 ? "text-[var(--color-primary)]" : "text-[var(--color-text-secondary)]"}`}>
                                         ₩{stock.price.toLocaleString()}
                                     </div>
 
                                     {isMarketOpen ? (
-                                        <div className={`w-full text-center border py-1 rounded-none ${stock.change >= 0 ? "bg-[#D1FAE5] border-[#059669] text-[#059669]" : "bg-[#FFE4E6] border-[#E11D48] text-[#E11D48]"}`}>
+                                        <div className={`w-[150px] text-center py-1 rounded-lg ${stock.change > 0 ? "bg-[var(--color-primary)]" : stock.change < 0 ? "bg-[var(--color-primary)]" : "bg-white"}`}>
                                             {stock.change >= 0 ? "+" : ""}{stock.change}%
                                         </div>
                                     ) : (
-                                        <div className="w-full text-center border py-1 rounded-none bg-slate-100 border-slate-300 text-slate-500 text-sm">
+                                        <div className="w-[150px] text-center py-1 rounded-lg text-slate-500">
                                             MARKET CLOSED
                                         </div>
                                     )}
