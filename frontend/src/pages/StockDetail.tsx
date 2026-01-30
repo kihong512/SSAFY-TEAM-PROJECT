@@ -22,19 +22,19 @@ export function StockDetail({ user, onTrade }: StockDetailProps) {
   }
 
   return (
-    <div className="flex-1 grid grid-cols-1 md:grid-cols-[280px_1fr_300px] gap-6 min-h-0 h-full overflow-hidden pb-4 px-4">
+    <div className="flex-1 flex overflow-hidden p-2 gap-6 relative z-10">
       {/* Left Sidebar: News Feed (Persistent) */}
-      <div className="h-full min-h-0 hidden md:block overflow-hidden relative">
+      <div className="hidden xl:block w-64 shrink-0 h-full relative z-20">
         <NewsFeed />
       </div>
 
       {/* Center: Stock Detail & Chart */}
-      <div className="h-full min-h-0 overflow-hidden relative z-10 flex flex-col">
+      <div className="flex-1 flex flex-col gap-4 overflow-hidden min-w-0 relative z-20">
         <StockDetailCenter stock={stock} user={user} onTrade={onTrade} />
       </div>
 
       {/* Right Sidebar: Discussion Board */}
-      <div className="h-full min-h-0 hidden md:block overflow-hidden relative">
+      <div className="hidden xl:flex w-64 shrink-0 flex-col overflow-hidden h-full z-20">
         <DiscussionBoard stockName={stock.name} stockId={stock.id} />
       </div>
     </div>
