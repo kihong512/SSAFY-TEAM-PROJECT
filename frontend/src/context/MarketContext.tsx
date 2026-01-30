@@ -15,6 +15,7 @@ interface MarketContextType {
   refreshStocks: () => Promise<void>;
   gameDate: Date;
   isMarketOpen: boolean;
+  gameSpeed: number;
 }
 
 const MarketContext = createContext<MarketContextType | undefined>(undefined);
@@ -23,6 +24,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
   console.log("📊 MarketProvider 초기화 시작");
   // Game Date State (Global)
   const [gameDate, setGameDate] = useState<Date>(new Date('2023-01-01'));
+  const [gameSpeed, setGameSpeed] = useState<number>(26); // Default 26 seconds
 
   // Initialize stocks from localStorage cache
   const [liveStocks, setLiveStocks] = useState<LiveStock[]>(() => {
@@ -87,7 +89,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
         client.subscribe('/topic/assets', (message) => {
           try {
             const assets = JSON.parse(message.body);
-            console.log("📊 종목 데이터 수신:", assets);
+            // console.log("📊 종목 데이터 수신:", assets);
 
             setLiveStocks(prevStocks => {
               // Merge logic: keep existing stocks and update only changed ones
@@ -99,7 +101,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
 
                 // Skip if no valid price (unlisted stock or no data)
                 if (!newPrice || newPrice === 0) {
-                  console.log(`⚠️ Skipping asset ${asset.name} - no valid price`);
+                  // console.log(`⚠️ Skipping asset ${asset.name} - no valid price`);
                   return;
                 }
 
@@ -147,6 +149,22 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
             console.error("Failed to parse game date", e);
           }
         });
+
+        // 3. Subscribe to /topic/game-status (Speed & State)
+        client.subscribe('/topic/game-status', (message) => {
+          try {
+            const status = JSON.parse(message.body);
+            console.log("⚙️ Game Status Update:", status);
+            if (status.gameSpeed) {
+              setGameSpeed(status.gameSpeed);
+            }
+            if (status.gameDate) {
+              setGameDate(new Date(status.gameDate));
+            }
+          } catch (e) {
+            console.error("Failed to parse game status", e);
+          }
+        });
       },
       onStompError: (frame) => {
         console.error('Stock WebSocket error:', frame.headers['message']);
@@ -175,7 +193,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
   }, [gameDate]);
 
   return (
-    <MarketContext.Provider value={{ stocks: liveStocks, refreshStocks: loadStocks, gameDate, isMarketOpen }}>
+    <MarketContext.Provider value={{ stocks: liveStocks, refreshStocks: loadStocks, gameDate, isMarketOpen, gameSpeed }}>
       {children}
     </MarketContext.Provider>
   );
