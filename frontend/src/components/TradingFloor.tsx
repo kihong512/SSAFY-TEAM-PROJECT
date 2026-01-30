@@ -106,16 +106,8 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                 onClick={() => onStockClick?.(stock.id)}
                                 className="grid grid-cols-[50px_2fr_1.5fr_1fr_1fr] items-center px-4 py-4 rounded-lg hover:bg-white/90 border-2 border-transparent hover:border-[var(--color-primary)]/30 hover:shadow-lg transition-all cursor-pointer group"
                             >
-                                <div className={`group-hover:scale-110 transition-transform`}>
-                                    <img
-                                        src={stock.logo}
-                                        alt={stock.name}
-                                        className="w-8 h-8 object-contain drop-shadow-sm"
-                                        onError={(e) => {
-                                            (e.target as HTMLImageElement).src = "/logos/default.png"; // Fallback if needed, or handle gracefully
-                                            (e.target as HTMLImageElement).style.display = 'none'; // Or hide
-                                        }}
-                                    />
+                                <div className={`group-hover:scale-110 transition-transform text-2xl`}>
+                                    {stock.logo}
                                 </div>
 
                                 <div className="flex flex-col">

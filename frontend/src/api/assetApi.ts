@@ -39,13 +39,27 @@ export interface StockDetail {
     }>;
 }
 
-// Helper to map stock names to logo files
-export const getStockLogo = (name: string): string => {
-    // Handle specific file extensions or overrides
-    if (name === "두산에너빌리티") return "/logos/두산에너빌리티.jpg";
-
-    // Default to .png for others
-    return `/logos/${name}.png`;
+// Helper to map stock names to industry emojis
+export const getStockEmoji = (name: string): string => {
+    if (name.includes("삼성전자")) return "💾"; // Semiconductor
+    if (name.includes("현대차")) return "🚗"; // Automotive
+    if (name.includes("네이버")) return "🖥️"; // IT
+    if (name.includes("셀트리온")) return "💊"; // Medicine
+    if (name.includes("두산에너빌리티")) return "⚡"; // Energy
+    if (name.includes("신한금융지주")) return "💳"; // Bank
+    if (name.includes("현대건설")) return "🏗️"; // Construction :building_construction:
+    if (name.includes("LG디스플레이")) return "📺"; // TV
+    if (name.includes("엔씨소프트")) return "🎮"; // Game
+    if (name.includes("LG화학")) return "🧪"; // Chemical
+    if (name.includes("삼성화재")) return "🛡️"; // Insurance
+    if (name.includes("SK텔레콤")) return "📱"; // Mobile
+    if (name.includes("농심")) return "🍜"; // Food
+    if (name.includes("대한항공")) return "✈️"; // Airline
+    if (name.includes("삼성중공업")) return "🚢"; // Shipment
+    if (name.includes("한화에어로스페이스")) return "💣"; // Self-Propelled Artillery
+    if (name.includes("현대제철")) return "⛓️"; // Iron
+    if (name.includes("금")) return "💰"; // Gold
+    return ""; // Default
 };
 
 /**
@@ -64,7 +78,7 @@ export const fetchStocks = async (): Promise<Stock[]> => {
         return response.data.data.stocks.map(asset => ({
             id: asset.assetId.toString(),
             name: asset.name,
-            logo: getStockLogo(asset.name), // Use the helper to get logo path
+            logo: getStockEmoji(asset.name), // Use emoji helper
             price: asset.currentPrice,
             change: asset.changeRate,
             roi: 0, // Backend might not send ROI per stock in the list, defaulting to 0
