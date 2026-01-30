@@ -48,6 +48,23 @@ export function BroadcastProvider({ children }: { children: ReactNode }) {
         };
     }, [user.nickname]);
 
+    // Prevent Accidental Refresh/Leave while Broadcasting
+    useEffect(() => {
+        const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+            if (isBroadcasting) {
+                // Standard way to trigger browser's confirmation dialog
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        };
+
+        window.addEventListener('beforeunload', handleBeforeUnload);
+
+        return () => {
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+        };
+    }, [isBroadcasting]);
+
     const startBroadcast = async (title: string) => {
         if (!agoraClient || !user.nickname) return;
 
