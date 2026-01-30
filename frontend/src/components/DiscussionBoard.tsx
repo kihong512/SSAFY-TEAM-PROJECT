@@ -98,12 +98,12 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
     };
 
     return (
-        <div className="h-full flex flex-col bg-white rounded-xl border-4 border-[#1d293d] shadow-[0_8px_0_rgba(250,204,21,0.4)] overflow-hidden relative">
+        <div className="h-full flex flex-col bg-white rounded-xl border-4 border-[#f5f5f5] shadow-[0_8px_0_rgba(250,204,21,0.4)] overflow-hidden relative">
 
             {/* Header Strip */}
-            <div className="bg-[#1d293d] p-2 flex items-center justify-center shrink-0 border-b-2">
-                <div className="flex items-center gap-2 text-white font-bold text-lg tracking-wide">
-                    <MessageCircle size={20} className="fill-white" />
+            <div className="bg-[#f5f5f5] p-2 flex items-center justify-center shrink-0">
+                <div className="flex items-center gap-2 text-[#314158] font-bold text-lg tracking-wide">
+                    <MessageCircle size={20} className="fill-[#314158]" />
                     <span>COMMUNITY</span>
                 </div>
             </div>
