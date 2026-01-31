@@ -15,11 +15,12 @@ import java.time.LocalDate;
 public class NewsResponse {
     private Long newsId;
     private String title;
-    
+
     @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate marketDate;
     private Long assetId;
     private String assetName;
+    private String sector;
 
     public static NewsResponse from(News news) {
         return NewsResponse.builder()
@@ -28,6 +29,7 @@ public class NewsResponse {
                 .marketDate(news.getMarketDate())
                 .assetId(news.getAsset() != null ? news.getAsset().getId() : null)
                 .assetName(news.getAsset() != null ? news.getAsset().getName() : null)
+                .sector(news.getAsset() != null ? news.getAsset().getSector() : null)
                 .build();
     }
 }
