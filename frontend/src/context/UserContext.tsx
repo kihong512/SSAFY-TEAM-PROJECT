@@ -4,7 +4,7 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { guestLogin, getMyInfo } from '../api/userApi';
 import { sendVerificationCode, verifyEmail, upgradeAccount, login as loginWithCredentials } from '../api/authApi';
-import { buyStock, sellStock } from '../api/tradeApi';
+import { buyStock, sellStock, fetchTradeHistory } from '../api/tradeApi';
 import { fetchMyHoldings } from '../api/holdingApi';
 import { fetchRecentNews } from '../api/newsApi';
 import { lotteryApi } from '../api/lotteryApi';
@@ -126,13 +126,27 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
                 // Fetch holdings
                 const holdings = await fetchMyHoldings();
+
+                // Fetch trade history
+                const trades = await fetchTradeHistory();
+                const transactions = trades.map(t => ({
+                    id: t.id.toString(),
+                    stockId: '', // Backend history doesn't provide assetId currently, but we show stockName
+                    stockName: t.assetName,
+                    type: t.type.toLowerCase() as 'buy' | 'sell',
+                    quantity: t.quantity,
+                    price: t.price,
+                    timestamp: t.createdAt
+                })).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
                 setUser(prev => ({
                     ...prev,
                     portfolio: holdings.holdings.map(h => ({
                         stockId: h.assetId.toString(),
                         quantity: h.quantity,
                         averagePrice: h.averagePrice
-                    }))
+                    })),
+                    transactions: transactions
                 }));
             } catch (err: any) {
                 console.error("Failed to refresh user info", err);
@@ -388,7 +402,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const trade = async (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => {
+    const trade = async (stockId: string, stockName: string, quantity: number, isBuy: boolean) => {
         try {
             const assetId = parseInt(stockId);
 
@@ -403,24 +417,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
             // Refresh user data after trade
             await refreshUser();
 
-            // Add to local transactions for display
-            const timestamp = new Date().toLocaleString();
-            setUser(prev => ({
-                ...prev,
-                transactions: [
-                    {
-                        id: `tx-${Date.now()}`,
-                        stockId,
-                        stockName,
-                        type: (isBuy ? 'buy' : 'sell') as 'buy' | 'sell',
-                        quantity,
-                        price,
-                        timestamp
-                    },
-                    ...(prev.transactions || [])
-                ].slice(0, 100) // Keep last 100 transactions
-            }));
-
+            // Refresh user data after trade
+            await refreshUser();
         } catch (error: any) {
             console.error("Trade failed", error);
             toast.error(error.message || '거래에 실패했습니다');

@@ -393,7 +393,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                         </td>
                                                     </tr>
                                                 ) : (
-                                                    [...user.transactions].reverse().map((tx) => (
+                                                    user.transactions.map((tx) => (
                                                         <tr key={tx.id} className="hover:bg-slate-50 transition-colors">
                                                             <td className="py-2 text-center text-[#314158] font-medium">
                                                                 {new Date(tx.timestamp).toLocaleString(undefined, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}

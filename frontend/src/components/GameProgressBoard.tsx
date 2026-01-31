@@ -6,7 +6,6 @@ export const GameProgressBoard = () => {
     const { gameDate } = useMarket();
 
     const [progress, setProgress] = useState(0);
-
     const [overrunMs, setOverrunMs] = useState(0); // Track how long we are "waiting" after 100%
 
     const [serverSync, setServerSync] = useState<{
