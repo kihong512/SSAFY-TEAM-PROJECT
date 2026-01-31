@@ -238,15 +238,12 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
 
             {/* 1. Top Thin Title Bar */}
             <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 shrink-0 bg-[#f5f5f5]">
-                <div className="flex items-center justify-center gap-3">
-                    <button
-                        onClick={() => navigate(-1)}
-                        className="flex items-center justify-center w-8 h-8 rounded-full bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95"
-                    >
-                        <ArrowLeft size={18} strokeWidth={2.5} />
-                    </button>
-                    <span className="text-lg font-bold text-[#314158] tracking-wide">MAIN TRADING</span>
-                </div>
+                <button
+                    onClick={() => navigate(-1)}
+                    className="flex items-center justify-center w-8 h-8 rounded-full bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95"
+                >
+                    <ArrowLeft size={18} strokeWidth={2.5} />
+                </button>
             </div>
 
             {/* 2. Compact Header Section */}

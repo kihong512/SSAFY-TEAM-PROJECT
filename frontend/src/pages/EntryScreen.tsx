@@ -146,17 +146,17 @@ export function EntryScreen({ onLogin }: EntryScreenProps) {
               />
               <div className="flex gap-2 mt-2">
                 <button
-                  onClick={() => setShowLogin(false)}
-                  className="flex-1 py-2.5 font-pixel text-sm text-slate-500 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
-                >
-                  CANCEL
-                </button>
-                <button
                   onClick={handleEmailLogin}
                   disabled={isLoggingIn}
                   className="flex-[2] py-2.5 font-pixel text-sm text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoggingIn ? "LOADING..." : "LOGIN"}
+                </button>
+                <button
+                  onClick={() => setShowLogin(false)}
+                  className="flex-1 py-2.5 font-pixel text-sm text-slate-500 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+                >
+                  CANCEL
                 </button>
               </div>
             </div>
