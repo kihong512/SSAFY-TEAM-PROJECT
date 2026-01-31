@@ -27,7 +27,7 @@ function AppRoutes() {
 
   return (
     <BrowserRouter>
-      <Toaster position="top-right" expand={false} richColors />
+      <Toaster position="bottom-right" expand={false} richColors />
       {!isLoggedIn ? (
         <Routes>
           <Route path="/login" element={<LoginPage />} />
