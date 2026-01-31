@@ -61,79 +61,92 @@ public class SnapshotService {
 
     /**
      * 월간 스냅샷 생성 (매월 1일 실행)
-     * 게임 시간 기준
+     * 게임 시간 기준 - 비동기 실행으로 게임 루프 차단 방지
      */
+    @org.springframework.scheduling.annotation.Async
     @Transactional
     public void createMonthlySnapshots(LocalDate gameDate) {
-        log.info(">>>> Creating Monthly Snapshots for date: {}", gameDate);
+        log.info(">>>> [Async] Creating Monthly Snapshots for date: {}", gameDate);
+        long start = System.currentTimeMillis();
         
+        // 1. Bulk Fetch Data (Minimize DB I/O)
         List<User> users = userRepository.findAll();
+        List<Holding> allHoldings = holdingRepository.findAll();
+        
+        // 2. Prepare Data Maps
+        // Group holdings by User ID
+        Map<Long, List<Holding>> holdingsByUser = allHoldings.stream()
+                .collect(Collectors.groupingBy(h -> h.getUser().getId()));
+
+        // Fetch prices for all assets at once (Optimization)
+        List<Asset> allAssets = assetRepository.findAll();
+        Map<Long, BigDecimal> priceMap = new HashMap<>();
+        
+        for (Asset asset : allAssets) {
+            priceMap.put(asset.getId(), getCurrentPrice(asset, gameDate));
+        }
+
         List<UserSnapshot> snapshots = new ArrayList<>();
+        int capacity = users.size();
         
-        // 자산 평가용 Map 생성 (User ID -> Total Assets)
-        Map<Long, BigDecimal> userAssets = new HashMap<>();
-        
-        // 1. 모든 유저 자산 계산
+        // 3. User Asset Calculation (In-Memory)
+        // Store calculated assets for ranking
+        List<Map.Entry<User, BigDecimal>> userTotalAssetsList = new ArrayList<>(capacity);
+
         for (User user : users) {
-             if (user.getIsDeleted()) continue;
+             if (Boolean.TRUE.equals(user.getIsDeleted())) continue;
              
-             // 현금
              BigDecimal cash = user.getTotalBalance();
-             
-             // 주식 평가액
              BigDecimal stockValue = BigDecimal.ZERO;
-             List<Holding> holdings = holdingRepository.findByUser(user);
              
-             for (Holding holding : holdings) {
-                 if (holding.getQuantity().compareTo(BigDecimal.ZERO) > 0) {
-                     BigDecimal currentPrice = getCurrentPrice(holding.getAsset(), gameDate);
-                     stockValue = stockValue.add(currentPrice.multiply(holding.getQuantity()));
+             List<Holding> userHoldings = holdingsByUser.get(user.getId());
+             if (userHoldings != null) {
+                 for (Holding holding : userHoldings) {
+                     if (holding.getQuantity().compareTo(BigDecimal.ZERO) > 0) {
+                         BigDecimal price = priceMap.getOrDefault(holding.getAsset().getId(), BigDecimal.ZERO);
+                         stockValue = stockValue.add(price.multiply(holding.getQuantity()));
+                     }
                  }
              }
              
              BigDecimal totalAssets = cash.add(stockValue);
-             userAssets.put(user.getId(), totalAssets);
+             userTotalAssetsList.add(new AbstractMap.SimpleEntry<>(user, totalAssets));
         }
         
-        // 2. 랭킹 산정 (자산 내림차순)
-        List<Map.Entry<Long, BigDecimal>> sortedAssets = new ArrayList<>(userAssets.entrySet());
-        sortedAssets.sort((e1, e2) -> e2.getValue().compareTo(e1.getValue()));
+        // 4. Ranking Sort (Descending by Total Assets)
+        userTotalAssetsList.sort((e1, e2) -> e2.getValue().compareTo(e1.getValue()));
         
-        // 3. 스냅샷 엔티티 생성
+        // 5. Build Entities
         int rank = 1;
-        for (Map.Entry<Long, BigDecimal> entry : sortedAssets) {
-            User user = userRepository.findById(entry.getKey()).orElse(null);
-            if (user == null) continue;
-            
+        for (Map.Entry<User, BigDecimal> entry : userTotalAssetsList) {
+            User user = entry.getKey();
             BigDecimal totalAssets = entry.getValue();
             BigDecimal cash = user.getTotalBalance();
             BigDecimal stockValue = totalAssets.subtract(cash);
             
-            // ROI 계산
+            // ROI Calculation
             BigDecimal profit = totalAssets.subtract(INITIAL_BALANCE);
             BigDecimal roi = BigDecimal.ZERO;
             if (INITIAL_BALANCE.compareTo(BigDecimal.ZERO) > 0) {
                 roi = profit.divide(INITIAL_BALANCE, 4, RoundingMode.HALF_UP).multiply(new BigDecimal("100"));
             }
             
-            
-            // UserSnapshot 생성
-            UserSnapshot snapshot = UserSnapshot.builder()
+            snapshots.add(UserSnapshot.builder()
                     .user(user)
-                    .monthCount(gameDate) // 매월 1일이 들어옴
+                    .monthCount(gameDate)
                     .cashBalance(cash)
                     .stockValue(stockValue)
                     .totalAssets(totalAssets)
                     .monthlyProfitRate(roi)
                     .rank(rank++)
-                    .build();
-            
-            snapshots.add(snapshot);
+                    .build());
         }
         
-        // 4. Batch Save
+        // 6. Batch Save
         snapshotRepository.saveAll(snapshots);
-        log.info(">>>> Successfully created {} monthly snapshots.", snapshots.size());
+        
+        long end = System.currentTimeMillis();
+        log.info(">>>> [Async] Successfully created {} monthly snapshots in {} ms.", snapshots.size(), (end - start));
     }
     
     private BigDecimal getCurrentPrice(Asset asset, LocalDate date) {
