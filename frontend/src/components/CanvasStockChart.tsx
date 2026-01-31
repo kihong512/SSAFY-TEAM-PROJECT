@@ -41,7 +41,7 @@ export const CanvasStockChart = memo(({
         if (diffDays <= 0) return "현재";
         if (diffDays <= 31) return `${diffDays}일 전`;
         if (31 < diffDays && diffDays <= 365) return `${Math.floor(diffDays / 30)}달 전`;
-        if (diffDays > 365) return `${Math.floor(diffDays / 365)}년 전`;
+        return `${Math.floor(diffDays / 365)}년 전`;
     };
 
     useEffect(() => {
