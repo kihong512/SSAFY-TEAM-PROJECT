@@ -675,16 +675,16 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             <Dialog open={isBankruptcyOpen} onOpenChange={setIsBankruptcyOpen}>
                 <DialogContent className="border-red-300 bg-white text-slate-900">
                     <DialogHeader>
-                        <DialogTitle className="text-2xl text-red-600 font-bold text-center">경고: 계정 초기화</DialogTitle>
+                        <DialogTitle className="text-2xl text-red-600 font-bold text-center">경고: 회원 탈퇴 (파산 선언)</DialogTitle>
                         <DialogDescription className="text-slate-600 text-center">
-                            이 작업은 되돌릴 수 없습니다. 모든 자산, 자금 및 순위가 삭제됩니다.
-                            <br />
-                            계속하시겠습니까?
+                            이 작업은 되돌릴 수 없습니다. 모든 자산, 거래 내역, 업적이 <strong>영구 삭제</strong>되며 복구할 수 없습니다.
+                            <br /><br />
+                            정말로 파산 신고를 하고 탈퇴하시겠습니까?
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="sm:justify-center gap-4 mt-4">
                         <Button variant="outline" onClick={() => setIsBankruptcyOpen(false)} className="border-slate-300 text-slate-700 hover:bg-slate-100">취소</Button>
-                        <Button variant="destructive" onClick={onBankruptcy} className="bg-red-600 hover:bg-red-700 text-white font-semibold">초기화 확인</Button>
+                        <Button variant="destructive" onClick={onBankruptcy} className="bg-red-600 hover:bg-red-700 text-white font-semibold">파산 신고 및 탈퇴</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -694,6 +694,9 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 <DialogContent className="bg-white border-slate-200 text-slate-900">
                     <DialogHeader>
                         <DialogTitle className="text-xl font-bold text-slate-900">사용자 설정</DialogTitle>
+                        <DialogDescription className="text-slate-500 sr-only">
+                            내 정보를 수정하거나 계정을 관리합니다.
+                        </DialogDescription>
                     </DialogHeader>
 
                     <div className="space-y-6 py-4">

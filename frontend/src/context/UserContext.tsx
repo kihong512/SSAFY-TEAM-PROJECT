@@ -382,14 +382,19 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const bankruptcy = () => {
-        setUser(prev => ({
-            ...prev,
-            balance: 10000000,
-            portfolio: [],
-            roi: 0,
-            bankruptcyCount: (prev.bankruptcyCount || 0) + 1,
-        }));
+    const bankruptcy = async () => {
+        try {
+            // Call API to hard delete user
+            await import('../api/userApi').then(module => module.withdrawUser());
+            toast.success("파산 선언이 완료되었습니다. 안녕히 가세요.");
+
+            // Logout
+            logout();
+        } catch (e: any) {
+            console.error("Bankruptcy failed", e);
+            const errorMsg = e.response?.data?.message || "파산 처리 중 오류가 발생했습니다.";
+            toast.error(errorMsg);
+        }
     };
 
     const claimPrize = async () => {

@@ -47,6 +47,9 @@ public class SecurityConfig {
                                                 marketing -> marketing
                                                                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                                 .authorizeHttpRequests(authorize -> authorize
+                                                // Self-Delete (Authenticated User) - Explicitly allowed first
+                                                .requestMatchers(HttpMethod.DELETE, "/api/users/me").authenticated()
+
                                                 // Public Endpoints
                                                 .requestMatchers("/api/users/guest", "/api/users/login",
                                                                 "/api/users/signup")
@@ -62,7 +65,7 @@ public class SecurityConfig {
                                                 // Public: Lottery Info
                                                 .requestMatchers("/api/lottery/current", "/api/lottery/history",
                                                                 "/api/lottery/winners", "/api/lottery/participants")
-                                                .permitAll() 
+                                                .permitAll()
                                                 // Public: Game Status (for Progress Bar)
                                                 .requestMatchers("/api/admin/game/status").permitAll()
 
@@ -79,6 +82,8 @@ public class SecurityConfig {
                                                 .requestMatchers("/ws/ragohaltte/**").permitAll()
                                                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                                                 .requestMatchers("/**/*.html", "/**/*.js", "/**/*.css").permitAll()
+
+                                                // Admin Secured Endpoints
 
                                                 // All other requests require authentication (Trade, Lottery, Holdings,
                                                 // Other
