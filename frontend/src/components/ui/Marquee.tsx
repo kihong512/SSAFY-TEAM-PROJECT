@@ -10,10 +10,7 @@ interface Notice {
 }
 
 export const Marquee = () => {
-    const [notices, setNotices] = useState<string[]>([
-        "🎮 Welcome to Trade Quest!",
-        "🎟️ Check out the new Lottery system!",
-    ]);
+    const [notices, setNotices] = useState<string[]>([]);
 
     useEffect(() => {
         const fetchNotices = async () => {
@@ -45,16 +42,12 @@ export const Marquee = () => {
 
             {/* Scrolling Content */}
             <div className="flex-1 overflow-hidden relative h-full flex items-center bg-gradient-to-r from-[var(--color-bg-secondary)]/30 to-transparent">
-                <div className="whitespace-nowrap animate-[marquee_40s_linear_infinite] flex items-center gap-12 text-xs font-semibold text-[var(--color-text-primary)]">
+                <div
+                    key={notices.length}
+                    className="whitespace-nowrap animate-[marquee_30s_linear_infinite] flex items-center gap-12 text-xs font-semibold text-[var(--color-text-primary)] pl-[100%]"
+                >
                     {notices.map((item, index) => (
                         <span key={index} className="inline-flex items-center gap-2">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-primary)] animate-pulse"></span>
-                            {item}
-                        </span>
-                    ))}
-                    {/* Duplicate for seamless loop */}
-                    {notices.map((item, index) => (
-                        <span key={`dup-${index}`} className="inline-flex items-center gap-2">
                             <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-primary)] animate-pulse"></span>
                             {item}
                         </span>
@@ -65,7 +58,7 @@ export const Marquee = () => {
             <style>{`
                 @keyframes marquee {
                     0% { transform: translateX(0); }
-                    100% { transform: translateX(-50%); }
+                    100% { transform: translateX(-100%); }
                 }
             `}</style>
         </div>
