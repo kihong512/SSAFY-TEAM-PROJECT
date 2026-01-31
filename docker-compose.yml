@@ -9,10 +9,14 @@ services:
     ports:
       - "80:80"
       - "443:443"
+    environment:
+      - TZ=Asia/Seoul
     volumes:
       - ./nginx:/etc/nginx/conf.d
       - /etc/letsencrypt:/etc/letsencrypt:ro
       - /home/ubuntu/app/certbot_temp:/var/www/certbot
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
     # command 섹션 제거: nginx.conf에 설정을 미리 다 넣어두는게 훨씬 안전합니다.
     ulimits:
       nofile:
@@ -28,8 +32,11 @@ services:
       dockerfile: Dockerfile
     container_name: backend-blue
     volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       - /home/ubuntu/app/application-secret.yml:/app/application-secret.yml
     environment:
+      - TZ=Asia/Seoul
       - SPRING_PROFILES_ACTIVE=prod,secret
       - SPRING_CONFIG_IMPORT=file:/app/application-secret.yml
     ports:
@@ -71,9 +78,14 @@ services:
     image: mysql:8.0
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: "stock_B203admin"
-      MYSQL_DATABASE: "stock_game_db"
+      - TZ=Asia/Seoul
+      - MYSQL_ROOT_PASSWORD=stock_B203admin
+      - MYSQL_DATABASE=stock_game_db
+    command:
+      - --default-time-zone=+09:00
     volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       - mysql_data:/var/lib/mysql
     networks:
       - app-network
@@ -82,6 +94,8 @@ services:
   redis:
     image: redis:alpine
     restart: always
+    ports:
+      - "6379:6379" 
     networks:
       - app-network
 
