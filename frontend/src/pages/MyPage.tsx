@@ -197,19 +197,19 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 </div>
 
                 {/* Right Side: Balance + Actions */}
-                <div className="flex-1 flex flex-col md:flex-row items-center justify-center md:items-center gap-2 w-full xl:w-[500px] border border-slate-200 rounded-lg">
+                <div className="flex-1 flex flex-col md:flex-row items-center justify-center md:items-center gap-2 w-full xl:w-auto border border-slate-200 rounded-lg">
                     {/* Balance Info */}
-                    <div className="flex w-[500px] items-center  px-4 py-2 justify-between">
+                    <div className="flex w-full xl:w-auto items-center px-4 py-2 justify-between whitespace-nowrap gap-6">
                         <div className="flex items-baseline gap-2">
                             <span className="text-[#333d4b] tracking-wider text-lg font-semibold">총 자산:</span>
-                            <span className="text-xl md:text-xl text-[#333d4b] font-bold tabular-nums">
-                                ₩{totalAssets.toLocaleString()}
+                            <span className="text-lg text-[#333d4b] font-bold tabular-nums">
+                                ₩ {Math.floor(totalAssets).toLocaleString()}
                             </span>
                         </div>
                         <div className="flex items-baseline gap-2">
                             <span className="text-[#333d4b] tracking-wider text-lg font-semibold">수익률:</span>
-                            <div className={`text-lg font-semibold ${profitRate > 0 ? 'text-red-600' : 'text-blue-600'}`}>
-                                {totalProfit > 0 ? '+' : ''}₩{totalProfit.toLocaleString()} ({profitRate.toFixed(1)}%)
+                            <div className={`text-lg font-semibold ${profitRate > 0 ? 'text-red-600' : profitRate < 0 ? 'text-blue-600' : 'text-gray-600'}`}>
+                                {totalProfit > 0 ? '+' : ''}₩{Math.floor(totalProfit).toLocaleString()} ({profitRate.toFixed(1)}%)
                             </div>
                         </div>
                     </div>
@@ -325,6 +325,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                     <th className="py-3 text-center">수량</th>
                                                     <th className="py-3 text-center">평균 단가</th>
                                                     <th className="py-3 text-center">현재가</th>
+                                                    <th className="py-3 text-center">평가 금액</th>
                                                     <th className="py-3 text-center">수익률</th>
                                                 </tr>
                                             </thead>
@@ -351,10 +352,13 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                                 {item.quantity.toLocaleString()}
                                                             </td>
                                                             <td className="py-3 text-center text-[#314158]">
-                                                                ₩{Math.floor(item.averagePrice).toLocaleString()}
+                                                                {Math.floor(item.averagePrice).toLocaleString()}
                                                             </td>
                                                             <td className="py-3 text-center text-[#314158] font-medium">
-                                                                ₩{stock.price.toLocaleString()}
+                                                                {stock.price.toLocaleString()}
+                                                            </td>
+                                                            <td className="py-3 text-center text-[#314158] font-medium">
+                                                                {(stock.price * item.quantity).toLocaleString()}
                                                             </td>
                                                             <td className={`py-3 text-center font-semibold ${itemProfit >= 0 ? "text-red-600" : "text-blue-600"}`}>
                                                                 {itemProfit >= 0 ? "+" : ""}{itemProfit.toFixed(1)}%
