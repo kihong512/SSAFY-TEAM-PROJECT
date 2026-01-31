@@ -143,10 +143,15 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
         client.subscribe('/topic/game-date', (message) => {
           try {
             const dateStr = message.body; // "2023-01-02"
-            // console.log("📅 Game Date Received:", dateStr);
-            setGameDate(new Date(dateStr));
+            if (dateStr && dateStr.trim() !== "") {
+              setGameDate(new Date(dateStr));
+            } else {
+              console.warn("📅 Received empty/null game date");
+              setGameDate(new Date(NaN)); // Triggers "Closed" logic
+            }
           } catch (e) {
             console.error("Failed to parse game date", e);
+            setGameDate(new Date(NaN));
           }
         });
 
@@ -160,6 +165,8 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
             }
             if (status.gameDate) {
               setGameDate(new Date(status.gameDate));
+            } else {
+              setGameDate(new Date(NaN));
             }
           } catch (e) {
             console.error("Failed to parse game status", e);
@@ -184,13 +191,37 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
 
   const [isMarketOpen, setIsMarketOpen] = useState(true);
 
-  // Check if market is open whenever gameDate changes
+  // Check if market is open whenever gameDate or liveStocks changes
   useEffect(() => {
+    // 1. If date is null or invalid, treat as Closed (휴장)
+    if (!gameDate || isNaN(gameDate.getTime())) {
+      setIsMarketOpen(false);
+      return;
+    }
+
     const day = gameDate.getDay();
-    // 0: Sunday, 6: Saturday
-    const isWeekend = day === 0 || day === 6;
-    setIsMarketOpen(!isWeekend);
-  }, [gameDate]);
+    // 2. 0: Sunday, 6: Saturday - Weekend is Closed
+    if (day === 0 || day === 6) {
+      setIsMarketOpen(false);
+      return;
+    }
+
+    // 3. If no stocks are loaded, or ALL stocks have 0% change, treat as Closed
+    // This handles holidays or server-side-only closures where date doesn't advance
+    if (liveStocks.length === 0) {
+      setIsMarketOpen(false);
+      return;
+    }
+
+    const allZeroChange = liveStocks.every(s => (s.change || 0) === 0);
+    if (allZeroChange) {
+      setIsMarketOpen(false);
+      return;
+    }
+
+    // Default to Open if none of the closure conditions are met
+    setIsMarketOpen(true);
+  }, [gameDate, liveStocks]);
 
   return (
     <MarketContext.Provider value={{ stocks: liveStocks, refreshStocks: loadStocks, gameDate, isMarketOpen, gameSpeed }}>
