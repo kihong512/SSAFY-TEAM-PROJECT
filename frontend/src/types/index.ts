@@ -55,6 +55,7 @@ export interface NewsItem {
     isNew: boolean;
     receivedAt?: number;
     assetId?: number;
+    sector?: string;
 }
 
 export interface Stock {
