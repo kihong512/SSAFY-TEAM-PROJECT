@@ -59,9 +59,12 @@ public class SecurityConfig {
                                                                                                               // list
                                                                                                               // and
                                                                                                               // details
+                                                // Public: Lottery Info
                                                 .requestMatchers("/api/lottery/current", "/api/lottery/history",
                                                                 "/api/lottery/winners", "/api/lottery/participants")
-                                                .permitAll() // Public: Lottery Info
+                                                .permitAll() 
+                                                // Public: Game Status (for Progress Bar)
+                                                .requestMatchers("/api/admin/game/status").permitAll()
 
                                                 // Admin Secured Endpoints
                                                 .requestMatchers("/api/admin/**").hasRole("ADMIN")

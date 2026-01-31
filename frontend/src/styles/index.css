@@ -124,4 +124,18 @@ body {
     .animate-intense-glow {
         animation: intense-glow 2s infinite ease-in-out;
     }
+
+    @keyframes float {
+        0% {
+            transform: translateX(0);
+        }
+
+        50% {
+            transform: translateX(10px);
+        }
+
+        100% {
+            transform: translateX(0);
+        }
+    }
 }
