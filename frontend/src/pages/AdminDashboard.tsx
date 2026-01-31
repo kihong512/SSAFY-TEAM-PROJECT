@@ -60,6 +60,12 @@ export function AdminDashboard() {
     const [isNoticeModalOpen, setIsNoticeModalOpen] = useState(false);
     const [currentNotice, setCurrentNotice] = useState<Partial<Notice>>({});
 
+    // System Settings State
+    const [initialCapital, setInitialCapital] = useState("");
+    const [lotteryPrice, setLotteryPrice] = useState("");
+    const [scheduledPrice, setScheduledPrice] = useState("");
+    const [scheduledRound, setScheduledRound] = useState("");
+
     const logBoxRef = useRef<HTMLDivElement>(null);
 
     // Auto-scroll logs
@@ -114,6 +120,21 @@ export function AdminDashboard() {
             client.deactivate();
         };
     }, []);
+
+    // Fetch System Settings
+    const fetchSystemSettings = async () => {
+        try {
+            const res = await axiosClient.get('/admin/system/settings');
+            if (res.data) {
+                setInitialCapital(res.data.initialCapital);
+                setLotteryPrice(res.data.lotteryTicketPrice);
+                if (res.data.scheduledLotteryTicketPrice) setScheduledPrice(res.data.scheduledLotteryTicketPrice);
+                if (res.data.scheduledLotteryRound) setScheduledRound(res.data.scheduledLotteryRound);
+            }
+        } catch (e: any) {
+            console.error("Failed to fetch system settings:", e);
+        }
+    };
 
     const fetchGameStatus = async () => {
         try {
@@ -189,6 +210,7 @@ export function AdminDashboard() {
     useEffect(() => {
         loadAllUsers();
         loadNotices();
+        fetchSystemSettings(); // Load settings
     }, []);
 
     // User Delete Modal State
@@ -311,6 +333,33 @@ export function AdminDashboard() {
         }
     };
 
+    // --- System Settings Management ---
+    const handleSaveSystemSettings = async () => {
+        try {
+            const payload: any = {
+                initialCapital: parseFloat(initialCapital),
+                lotteryTicketPrice: parseFloat(lotteryPrice)
+            };
+
+            if (scheduledPrice && scheduledRound) {
+                payload.scheduledLotteryTicketPrice = parseFloat(scheduledPrice);
+                payload.scheduledLotteryRound = parseInt(scheduledRound);
+            }
+
+            await axiosClient.put('/admin/system/settings', payload);
+            toast.success("시스템 설정 저장 완료");
+
+            let logMsg = `⚙️ 시스템 설정 변경: 자본금(${initialCapital}), 로또(${lotteryPrice})`;
+            if (scheduledPrice && scheduledRound) {
+                logMsg += ` | 예약: ${scheduledPrice}원 (Round ${scheduledRound}부터)`;
+            }
+            addLog(logMsg);
+        } catch (e: any) {
+            toast.error("설정 저장 실패");
+            addLog(`❌ 설정 저장 실패: ${e.message}`);
+        }
+    };
+
     // --- Request Management (Mock) ---
 
 
@@ -326,10 +375,11 @@ export function AdminDashboard() {
 
             {/* Dashboard Content */}
             <Tabs defaultValue="overview" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 mb-4">
+                <TabsList className="grid w-full grid-cols-4 mb-4">
                     <TabsTrigger value="overview">개요 & 제어 (Overview)</TabsTrigger>
                     <TabsTrigger value="users">유저 관리 (Users)</TabsTrigger>
                     <TabsTrigger value="notices">공지사항 (Notices)</TabsTrigger>
+                    <TabsTrigger value="settings">시스템 설정 (Settings)</TabsTrigger>
                 </TabsList>
 
                 {/* 1. Overview Tab */}
@@ -527,6 +577,97 @@ export function AdminDashboard() {
                                     ))}
                                 </TableBody>
                             </Table>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                {/* 4. System Settings Tab */}
+                <TabsContent value="settings">
+                    <Card className="shadow-md border-t-4 border-t-slate-500">
+                        <CardHeader className="bg-slate-100 rounded-t-lg">
+                            <CardTitle className="flex items-center gap-2"><Settings className="w-5 h-5 text-slate-600" /> 시스템 환경 설정</CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-6 space-y-6">
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                                <div className="space-y-4">
+                                    <div>
+                                        <Label className="text-base font-bold text-slate-700">초기 지급 자본금 (Initial Capital)</Label>
+                                        <p className="text-xs text-gray-500 mb-2">신규 게스트 생성 시 지급되는 초기 자산입니다.</p>
+                                        <div className="flex items-center gap-2">
+                                            <Input
+                                                type="number"
+                                                value={initialCapital}
+                                                onChange={(e) => setInitialCapital(e.target.value)}
+                                                className="text-lg"
+                                            />
+                                            <span className="font-bold text-gray-600">KRW</span>
+                                        </div>
+                                    </div>
+                                    <div className="p-4 bg-yellow-50 text-yellow-800 text-sm rounded-lg border border-yellow-200">
+                                        💡 <strong>변경 시 주의사항</strong><br />
+                                        이미 생성된 유저에게는 영향을 주지 않습니다.<br />
+                                        변경 이후 생성되는 신규 게스트부터 적용됩니다.
+                                    </div>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <div>
+                                        <Label className="text-base font-bold text-slate-700">복권 티켓 가격 (Lottery Price)</Label>
+                                        <p className="text-xs text-gray-500 mb-2">복권 1장당 구매 가격입니다.</p>
+                                        <div className="flex items-center gap-2">
+                                            <Input
+                                                type="number"
+                                                value={lotteryPrice}
+                                                onChange={(e) => setLotteryPrice(e.target.value)}
+                                                className="text-lg"
+                                            />
+                                            <span className="font-bold text-gray-600">KRW</span>
+                                        </div>
+                                    </div>
+                                    <div className="p-4 bg-red-50 text-red-800 text-sm rounded-lg border border-red-200">
+                                        ⚠️ <strong>즉시 반영 확인</strong><br />
+                                        다음 라운드부터 적용됩니다. (현재 라운드 가격은 유지될 수 있습니다.)
+                                    </div>
+
+                                </div>
+
+                                <div className="space-y-4">
+                                    {/* Scheduling Section */}
+                                    <div className="h-full bg-slate-50 p-4 rounded-lg border border-slate-200">
+                                        <Label className="text-sm font-bold text-gray-700">📅 가격 변경 예약 (Schedule Change)</Label>
+                                        <div className="grid grid-cols-2 gap-4 mt-2">
+                                            <div>
+                                                <Label className="text-xs text-gray-500">변경할 가격 (Target Price)</Label>
+                                                <div className="flex items-center gap-2">
+                                                    <Input
+                                                        type="number"
+                                                        value={scheduledPrice}
+                                                        onChange={(e) => setScheduledPrice(e.target.value)}
+                                                        placeholder="예: 2000"
+                                                    />
+                                                    <span className="text-xs text-gray-500">KRW</span>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <Label className="text-xs text-gray-500">적용 시작 회차 (Start Round)</Label>
+                                                <Input
+                                                    type="number"
+                                                    value={scheduledRound}
+                                                    onChange={(e) => setScheduledRound(e.target.value)}
+                                                    placeholder="예: 10"
+                                                />
+                                            </div>
+                                        </div>
+                                        <p className="text-xs text-gray-400 mt-1">입력 시 해당 회차부터 가격이 자동 변경됩니다.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="pt-6 border-t flex justify-end">
+                                <Button size="lg" onClick={handleSaveSystemSettings} className="bg-slate-800 hover:bg-slate-900">
+                                    <Settings className="w-4 h-4 mr-2" /> 설정 저장 및 적용
+                                </Button>
+                            </div>
                         </CardContent>
                     </Card>
                 </TabsContent>
