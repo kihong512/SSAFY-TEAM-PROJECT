@@ -6,15 +6,7 @@ import { ArrowLeft, Plus, Minus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useMarket } from "../context/MarketContext";
-import {
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    ResponsiveContainer,
-    Area,
-    AreaChart
-} from "recharts";
+import { CanvasStockChart } from "./CanvasStockChart";
 import { Tooltip as CustomTooltip, TooltipTrigger, TooltipContent } from './ui/tooltip';
 
 interface StockDetailCenterProps {
@@ -71,10 +63,10 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
 
                 if (detail && detail.chartData) {
                     // Backend 데이터를 차트 형식으로 변환
+                    // Lightweight Charts: { time: string | number, value: number }
                     const formattedData = detail.chartData.map((item: any) => ({
-                        month: item.date || item.marketDate || '',
-                        price: item.close || item.price || 0,
-                        volume: item.volume || 0
+                        time: item.date || item.marketDate || '', // Ensure YYYY-MM-DD
+                        value: item.close || item.price || 0
                     })).reverse(); // Reverse to show oldest -> newest (Left -> Right)
 
                     setChartData(formattedData);
@@ -102,10 +94,10 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
         let basePrice = stock.price;
         if (chartData.length >= 2) {
             // chartData가 오름차순(과거->미래)이므로, 마지막 요소가 오늘, 뒤에서 두 번째가 어제
-            basePrice = chartData[chartData.length - 2].price;
+            basePrice = chartData[chartData.length - 2].value;
         } else if (chartData.length === 1) {
             // 데이터가 하나뿐이면 변동 없음으로 처리 (오늘 상장 등)
-            basePrice = chartData[0].price;
+            basePrice = chartData[0].value;
         }
 
         const changeValue = stock.price - basePrice;
@@ -189,51 +181,6 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
         return `₩${Math.floor(amount).toLocaleString()}`;
     };
 
-    // Generate unique monthly ticks (Stepping back 1 month from the LAST date)
-    const monthlyTicks = (() => {
-        if (chartData.length === 0) return [];
-        const ticks: string[] = [];
-        const lastItem = chartData[chartData.length - 1];
-        const lastDate = new Date(lastItem.month);
-
-        let targetDate = new Date(lastDate);
-        // Add current (latest) date
-        ticks.push(lastItem.month);
-
-        // Loop backwards to find previous months
-        while (true) {
-            // Subtract 1 month
-            targetDate.setMonth(targetDate.getMonth() - 1);
-
-            // Stop if target is before the first data point (with some buffer)
-            const firstDate = new Date(chartData[0].month);
-            if (targetDate < firstDate) break;
-
-            // Find closest data point to targetDate
-            let closestItem = chartData[0];
-            let minDiff = Number.MAX_VALUE;
-
-            for (const item of chartData) {
-                const d = new Date(item.month);
-                const diff = Math.abs(d.getTime() - targetDate.getTime());
-                if (diff < minDiff) {
-                    minDiff = diff;
-                    closestItem = item;
-                }
-            }
-
-            // Avoid duplicates
-            if (!ticks.includes(closestItem.month)) {
-                ticks.push(closestItem.month);
-            } else {
-                // If we hit a duplicate (e.g. data gap), break to avoid infinite loop or stacking
-                break;
-            }
-        }
-
-        return ticks.sort(); // Return sorted for XAxis
-    })();
-
     return (
         <div className="flex flex-col h-full overflow-hidden bg-white rounded-xl border border-slate-200 relative">
 
@@ -304,88 +251,16 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                     </div>
                 ) : (
                     <div
-                        className="w-full h-full transition-[clip-path] duration-[900ms] ease-out"
+                        className="w-full h-full transition-[opacity] duration-[900ms] ease-out"
                         style={{
-                            clipPath: isIntroDone ? 'inset(0 0 0 0)' : 'inset(0 100% 0 0)'
+                            opacity: isIntroDone ? 1 : 0
                         }}
                     >
-                        <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={chartData} margin={{ top: 30, right: 30, left: 10, bottom: 10 }}>
-                                <defs>
-                                    <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor={colors.chartFillStart} stopOpacity={currentChange.percentage === 0 ? 0 : 0.1} />
-                                        <stop offset="95%" stopColor={colors.chartFillStart} stopOpacity={0} />
-                                    </linearGradient>
-                                </defs>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#CBD5E1" vertical={false} opacity={0.4} />
-                                <XAxis
-                                    dataKey="month"
-                                    ticks={monthlyTicks}
-                                    interval={0}
-                                    stroke="#94A3B8"
-                                    tick={{ fill: '#64748B', fontFamily: 'VT323', fontSize: 12 }}
-                                    tickFormatter={(value) => {
-                                        if (!chartData.length) return "";
-                                        const last = new Date(chartData[chartData.length - 1].month);
-                                        const cur = new Date(value);
-                                        const diff = (last.getFullYear() - cur.getFullYear()) * 12 + (last.getMonth() - cur.getMonth());
-                                        if (diff <= 0) return "현재";
-                                        return `${diff}달 전`;
-                                    }}
-                                    tickLine={false}
-                                    axisLine={false}
-                                    dy={10}
-                                    height={40}
-                                    padding={{ left: 20, right: 0 }}
-                                />
-                                <YAxis
-                                    stroke="#94A3B8"
-                                    tick={{ fill: '#64748B', fontFamily: 'VT323', fontSize: 12 }}
-                                    tickFormatter={(value) => `₩${(value / 1000).toFixed(0)}K`}
-                                    tickLine={false}
-                                    axisLine={false}
-                                    domain={[
-                                        (dataMin: number) => Math.floor(dataMin * 0.99),
-                                        (dataMax: number) => Math.ceil(dataMax * 1.01)
-                                    ]}
-                                />
-                                <Tooltip
-                                    cursor={{ stroke: colors.chartStroke, strokeWidth: 1, strokeDasharray: '4 4' }}
-                                    labelFormatter={(label) => {
-                                        if (!chartData.length) return "";
-                                        const last = new Date(chartData[chartData.length - 1].month);
-                                        const curr = new Date(label);
-                                        // Calculate difference in days
-                                        const diffTime = last.getTime() - curr.getTime();
-                                        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
-                                        if (diffDays <= 0) return "Now";
-                                        return `D-${diffDays}`;
-                                    }}
-                                    contentStyle={{
-                                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                                        borderColor: colors.chartStroke,
-                                        borderRadius: '8px',
-                                        fontFamily: 'VT323',
-                                        fontSize: '14px',
-                                        color: '#1E293B',
-                                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-                                    }}
-                                    itemStyle={{ color: colors.chartStroke }}
-                                    formatter={(value: any) => ['₩' + (Number(value) || 0).toLocaleString(), 'Price']}
-                                />
-                                <Area
-                                    type="monotone"
-                                    dataKey="price"
-                                    stroke={colors.chartStroke}
-                                    strokeWidth={2}
-                                    isAnimationActive={false} /* Disable intro animation for smooth live updates */
-                                    fillOpacity={1}
-                                    fill="url(#colorPrice)"
-                                    activeDot={{ r: 6, strokeWidth: 0 }}
-                                />
-                            </AreaChart>
-                        </ResponsiveContainer>
+                        <CanvasStockChart
+                            data={chartData}
+                            currentPrice={currentPrice}
+                            color={chartColor}
+                        />
                     </div>
                 )}
             </div>

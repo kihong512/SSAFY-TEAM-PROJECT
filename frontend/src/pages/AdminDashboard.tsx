@@ -19,7 +19,7 @@ import {
     PaginationPrevious,
 } from "@/components/ui/pagination";
 import { toast } from "sonner";
-import { Shield, Settings, Play, Pause, RotateCcw, RefreshCw, FileText, MessageSquare, Trash2, Plus, Pencil, Coins, Bell } from 'lucide-react';
+import { Shield, Settings, Play, Pause, RotateCcw, RefreshCw, FileText, Trash2, Plus, Pencil, Coins, Bell } from 'lucide-react';
 
 
 
@@ -32,14 +32,7 @@ interface Notice {
     isActive: boolean;
 }
 
-interface UserRequest {
-    id: number;
-    username: string;
-    type: 'BUG' | 'FEATURE' | 'INQUIRY';
-    content: string;
-    status: 'PENDING' | 'RESOLVED';
-    createdAt: string;
-}
+
 
 export function AdminDashboard() {
     const { user } = useUser();
@@ -56,9 +49,7 @@ export function AdminDashboard() {
 
     // --- New State for Notices & Requests ---
     const [notices, setNotices] = useState<Notice[]>([]); // Real Data
-    const [requests, setRequests] = useState<UserRequest[]>([
-        { id: 1, username: "Guest_123", type: "INQUIRY", content: "로그인이 안돼요", status: "PENDING", createdAt: "2024-01-26 10:00" },
-    ]);
+
 
     // Modal state
     const [isBalanceModalOpen, setIsBalanceModalOpen] = useState(false);
@@ -321,11 +312,7 @@ export function AdminDashboard() {
     };
 
     // --- Request Management (Mock) ---
-    const handleResolveRequest = (id: number) => {
-        setRequests(prev => prev.map(r => r.id === id ? { ...r, status: 'RESOLVED' } : r));
-        toast.success("요청 처리 완료");
-        addLog(`✅ 요청 처리 완료 (ID:${id})`);
-    };
+
 
     return (
         <div className="p-6 space-y-6 bg-gray-50 min-h-screen font-sans text-slate-800">
@@ -339,11 +326,10 @@ export function AdminDashboard() {
 
             {/* Dashboard Content */}
             <Tabs defaultValue="overview" className="w-full">
-                <TabsList className="grid w-full grid-cols-4 mb-4">
+                <TabsList className="grid w-full grid-cols-3 mb-4">
                     <TabsTrigger value="overview">개요 & 제어 (Overview)</TabsTrigger>
                     <TabsTrigger value="users">유저 관리 (Users)</TabsTrigger>
                     <TabsTrigger value="notices">공지사항 (Notices)</TabsTrigger>
-                    <TabsTrigger value="requests">요청 관리 (Requests)</TabsTrigger>
                 </TabsList>
 
                 {/* 1. Overview Tab */}
@@ -545,56 +531,7 @@ export function AdminDashboard() {
                     </Card>
                 </TabsContent>
 
-                {/* 4. Requests Tab */}
-                <TabsContent value="requests">
-                    <Card className="shadow-md">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><MessageSquare className="w-5 h-5" /> 유저 요청 목록</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>유형</TableHead>
-                                        <TableHead>요청자</TableHead>
-                                        <TableHead>내용</TableHead>
-                                        <TableHead>상태</TableHead>
-                                        <TableHead className="text-right">처리</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {requests.map(req => (
-                                        <TableRow key={req.id}>
-                                            <TableCell>
-                                                <span className={`px-2 py-1 rounded text-xs font-bold ${req.type === 'BUG' ? 'bg-red-100 text-red-700' :
-                                                    req.type === 'FEATURE' ? 'bg-purple-100 text-purple-700' : 'bg-gray-100 text-gray-700'
-                                                    }`}>
-                                                    {req.type}
-                                                </span>
-                                            </TableCell>
-                                            <TableCell>{req.username}</TableCell>
-                                            <TableCell>{req.content}</TableCell>
-                                            <TableCell>
-                                                {req.status === 'RESOLVED' ? (
-                                                    <span className="text-green-600 font-bold text-xs">처리완료</span>
-                                                ) : (
-                                                    <span className="text-yellow-600 font-bold text-xs">대기중</span>
-                                                )}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                {req.status === 'PENDING' && (
-                                                    <Button size="sm" onClick={() => handleResolveRequest(req.id)}>
-                                                        완료 처리
-                                                    </Button>
-                                                )}
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
+
             </Tabs>
 
 

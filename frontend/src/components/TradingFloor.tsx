@@ -154,22 +154,22 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                 >
                                     <div className="text-4xl mb-2 group-hover:-translate-y-1 transition-transform">{stock.logo}</div>
                                     <div className="flex items-center gap-1 mb-1">
-                                        <h3 className="text-xl text-[var(--color-text-primary)]">{stock.name}</h3>
+                                        <h3 className="text-lg font-bold text-[var(--color-text-primary)]">{stock.name}</h3>
                                         {stock.isNew && (
                                             <span className="animate-pulse bg-[var(--color-primary)] text-white text-[10px] px-1 py-0.5 rounded font-bold leading-none">NEW</span>
                                         )}
                                     </div>
 
-                                    <div className={`text-base font-bold mb-1.5 text-slate-500`}>
+                                    <div className={`text-base font-bold mb-1.5 text-[var(--color-text-primary)]`}>
                                         ₩{stock.price.toLocaleString()}
                                     </div>
 
                                     {isMarketOpen ? (
-                                        <div className={`w-[150px] text-center py-1 rounded-lg ${stock.change > 0 ? "bg-[var(--color-primary)]" : stock.change < 0 ? "bg-[var(--color-primary)]" : "bg-white"}`}>
+                                        <div className={`w-[150px] text-center py-1 rounded-lg ${stock.change > 0 ? "bg-red-400" : stock.change < 0 ? "bg-blue-400" : "bg-white"}`}>
                                             {stock.change >= 0 ? "+" : ""}{stock.change}%
                                         </div>
                                     ) : (
-                                        <div className="w-[150px] text-center py-1 rounded-lg text-base font-bold">
+                                        <div className="w-[150px] text-center py-1 rounded-lg text-[var(--color-text-primary)] font-bold">
                                             휴장
                                         </div>
                                     )}

@@ -49,7 +49,7 @@ public class GameScheduler {
     private LocalDate autoStopDate = null;
     private int gameSpeedSeconds = 26; // Default 26 seconds
     private java.util.concurrent.ScheduledFuture<?> scheduledFuture;
-    
+
     // Track the start time of the current day for client synchronization
     private long lastDayStartTimeMillis = 0;
 
@@ -58,12 +58,13 @@ public class GameScheduler {
             return;
         gameStateService.setPlaying(true);
         isRunning.set(true);
-        
+
         // When starting/resuming, we treat "now" as the start of the current day cycle
         // to simplify sync logic for the first detailed tick.
-        // Ideally we would persist this too, but for now this is a good approximation for resume.
+        // Ideally we would persist this too, but for now this is a good approximation
+        // for resume.
         this.lastDayStartTimeMillis = System.currentTimeMillis();
-        
+
         startScheduling();
         log.info("Game Started/Resumed with speed: {}s", gameSpeedSeconds);
         messagingTemplate.convertAndSend("/topic/game-status", getStatus());
@@ -118,7 +119,7 @@ public class GameScheduler {
         redisTemplate.opsForValue().set(GAME_DATE_KEY, date.toString());
         // Reset day start time logically
         this.lastDayStartTimeMillis = System.currentTimeMillis();
-        
+
         log.info("Game Date manually set to: {}", date);
         messagingTemplate.convertAndSend("/topic/game-date", date.toString());
         // Force status update to sync progress bar
@@ -128,9 +129,10 @@ public class GameScheduler {
     public void setGameSpeed(int seconds) {
         gameStateService.setGameSpeed(seconds);
         this.gameSpeedSeconds = seconds;
-        // On speed change, we essentially restart the tick timer logic to avoid movement jumps
+        // On speed change, we essentially restart the tick timer logic to avoid
+        // movement jumps
         this.lastDayStartTimeMillis = System.currentTimeMillis();
-        
+
         if (isRunning.get()) {
             startScheduling(); // Restart with new speed
         }
@@ -157,11 +159,11 @@ public class GameScheduler {
         status.put("autoStopDate", autoStopDate);
         status.put("gameSpeed", gameSpeedSeconds);
         status.put("gameDate", getCurrentGameDate().toString());
-        
+
         // Time Synchronization Fields
         status.put("serverTime", System.currentTimeMillis());
         status.put("dayStartTime", lastDayStartTimeMillis);
-        
+
         return status;
     }
 
@@ -306,6 +308,8 @@ public class GameScheduler {
                             newsData.put("newsId", newsId);
                             newsData.put("title", "[" + asset.getName() + "] 신규 상장! 거래가 시작되었습니다.");
                             newsData.put("marketDate", currentDate.toString());
+                            newsData.put("assetId", asset.getId());
+                            newsData.put("sector", asset.getSector());
                             messagingTemplate.convertAndSend("/topic/news", newsData);
                         }
                     }
@@ -342,7 +346,7 @@ public class GameScheduler {
             }
 
             // 4. Fetch News for this Date
-            List<News> newsList = newsRepository.findAllByMarketDate(currentDate);
+            List<News> newsList = newsRepository.findAllByMarketDateWithAsset(currentDate);
             if (!newsList.isEmpty()) {
                 for (News news : newsList) {
                     // Broadcast News
@@ -350,6 +354,8 @@ public class GameScheduler {
                     newsData.put("newsId", news.getId());
                     newsData.put("title", news.getTitle());
                     newsData.put("marketDate", currentDate.toString());
+                    newsData.put("assetId", news.getAsset() != null ? news.getAsset().getId() : null);
+                    newsData.put("sector", news.getAsset() != null ? news.getAsset().getSector() : null);
 
                     messagingTemplate.convertAndSend("/topic/news",
                             newsData); // Broadcast to global news topic

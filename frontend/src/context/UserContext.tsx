@@ -231,7 +231,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
                             timestamp: newsData.marketDate || "Just now",
                             isNew: true,
                             receivedAt: Date.now(),
-                            assetId: newsData.assetId
+                            assetId: newsData.assetId,
+                            sector: newsData.sector
                         };
 
                         // 중복 체크 (같은 ID가 이미 있으면 추가하지 않음)

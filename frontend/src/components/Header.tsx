@@ -293,7 +293,7 @@ export function Header() {
                                 <div className="flex flex-col items-end md:items-start justify-center min-w-0 flex-[1.5]">
                                     <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-0.5 group-hover:!text-[#3B82F6] transition-colors">총 자산</span>
                                     <span className="font-mono text-base md:text-xl font-bold text-gray-900 tracking-tight group-hover:!text-[#1E40AF] transition-colors">
-                                        ₩{user.balance.toLocaleString()}
+                                        ₩ {Math.floor(user.balance).toLocaleString()}
                                     </span>
                                 </div>
 
