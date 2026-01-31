@@ -119,26 +119,26 @@ export function Header() {
     return (
         <>
             <style>{`
-    .ticket - shape {
-    mask: radial - gradient(circle at 0 50 %, transparent 12px, black 13px) 0 0 / 50 % 100 % no - repeat,
-        radial - gradient(circle at 100 % 50 %, transparent 12px, black 13px) 100 % 0 / 50 % 100 % no - repeat;
-    mask - composite: add;
-}
-@keyframes marquee {
-    0 % { transform: translateX(0); }
-    100 % { transform: translateX(-50 %); }
-}
-                .animate - marquee {
-    animation: marquee 30s linear infinite;
-}
-`}</style>
+                .ticket - shape {
+                mask: radial - gradient(circle at 0 50 %, transparent 12px, black 13px) 0 0 / 50 % 100 % no - repeat,
+                    radial - gradient(circle at 100 % 50 %, transparent 12px, black 13px) 100 % 0 / 50 % 100 % no - repeat;
+                mask - composite: add;
+            }
+            @keyframes marquee {
+                0 % { transform: translateX(0); }
+                100 % { transform: translateX(-50 %); }
+            }
+                            .animate - marquee {
+                animation: marquee 30s linear infinite;
+            }
+            `}</style>
 
             <header className="w-full mb-1 z-50">
                 {/* Responsive Flex Container - Matches Body Layout Logic */}
                 <div className="flex flex-nowrap gap-4 px-4 pt-2 pb-3 items-center w-full">
 
                     {/* Left: Logo (Matches Left Sidebar approx width or shrink-0) - CENTERED */}
-                    <div className="shrink-0 flex items-center justify-center h-14 md:h-24 w-auto md:w-[260px]">
+                    <div className="shrink-0 flex items-center justify-center h-14 md:h-20 w-auto md:w-[200px]">
                         <div className="cursor-pointer hover:scale-105 transition-transform origin-center h-full flex items-center" onClick={() => navigate("/")}>
                             <img
                                 src={logoImage}
@@ -149,13 +149,13 @@ export function Header() {
                     </div>
 
                     {/* Center: User Info (Fills available space) */}
-                    <div className="flex-1 min-w-0 flex justify-center items-center h-14 md:h-24">
+                    <div className="flex-1 min-w-0 flex justify-center items-center h-14 md:h-20">
 
                         {/* User Info Capsule - IMPROVED */}
                         <div
                             onClick={() => navigate("/mypage")}
                             className="
-                                w-full h-full flex items-center px-4 md:px-6 gap-4 md:gap-6
+                                w-[800px] h-full flex items-center px-4 md:px-6 gap-4 md:gap-6
                                 bg-white/90 backdrop-blur-xl border border-gray-200
                                 shadow-[0_4px_12px_rgba(0,0,0,0.05)]
                                 hover:border-[var(--color-primary)]/50 hover:bg-white
@@ -276,7 +276,7 @@ export function Header() {
                                 </div>
 
                                 {/* Vertical Divider (Very Subtle) */}
-                                <div className="w-[1px] h-8 bg-gradient-to-b from-transparent via-gray-200 to-transparent hidden md:block group-hover:via-blue-400 transition-colors"></div>
+                                <div className="w-[2px] h-8 bg-gradient-to-b from-transparent via-gray-200 to-transparent hidden md:block group-hover:via-blue-400 transition-colors"></div>
 
                                 {/* Balance */}
                                 <div className="flex flex-col items-end md:items-start justify-center min-w-0 flex-[1.5]">
@@ -285,6 +285,9 @@ export function Header() {
                                         ₩{user.balance.toLocaleString()}
                                     </span>
                                 </div>
+
+                                {/* Vertical Divider (Very Subtle) */}
+                                <div className="w-[2px] h-8 bg-gradient-to-b from-transparent via-gray-200 to-transparent hidden md:block group-hover:via-blue-400 transition-colors"></div>
 
                                 {/* ROI Badge (Desktop) */}
                                 <div className="hidden md:flex items-center shrink-0">

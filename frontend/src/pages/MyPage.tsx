@@ -4,7 +4,6 @@ import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { fetchMySnapshots, type Snapshot } from "../api/snapshotApi";
 import type { User } from "../types";
-import { RetroCard } from "../components/ui/RetroCard";
 import { Button } from "../components/ui/button";
 import { ArrowLeft, TrendingUp, AlertTriangle, Settings, Coins, Wallet, Link, Plus } from "lucide-react";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip } from 'recharts';
@@ -39,6 +38,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     // Lottery State
     const [localUnclaimedAmount, setLocalUnclaimedAmount] = useState(0);
     const [myTickets, setMyTickets] = useState<LotteryMyTicket[]>([]);
+    const [currentLotteryRound, setCurrentLotteryRound] = useState<number | null>(null);
 
 
 
@@ -57,6 +57,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
 
     const [loading, setLoading] = useState(true);
+
+    // Pagination for lottery tickets
+    const [ticketPage, setTicketPage] = useState(0);
+    const TICKETS_PER_PAGE = 5;
 
     useEffect(() => {
         if (!user.id) return;
@@ -84,6 +88,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 // History
                 const ticketsData = await lotteryApi.getMyTickets();
                 setMyTickets(ticketsData.tickets);
+
+                // Get current round
+                const currentRoundData = await lotteryApi.getCurrentRound();
+                setCurrentLotteryRound(currentRoundData.roundNumber);
 
 
 
@@ -150,181 +158,174 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         }
     };
 
-    const totalProfit = user.balance - 10000000; // Assuming initial 10m
+    // Calculate stock portfolio value
+    const stockPortfolioValue = user.portfolio.reduce((sum, item) => {
+        const stock = getStock(item.stockId);
+        return sum + (stock ? stock.price * item.quantity : 0);
+    }, 0);
+
+    // Calculate total assets: cash + stocks + unclaimed lottery winnings
+    const totalAssets = user.balance + stockPortfolioValue + localUnclaimedAmount;
+
+    const totalProfit = totalAssets - 10000000; // Assuming initial 10m
     const profitRate = (totalProfit / 10000000) * 100;
 
 
     return (
-        <div className="flex flex-col h-full gap-6 pb-4 overflow-y-auto custom-scrollbar px-4 relative">
+        <div className="flex flex-col h-full gap-4 pb-4 overflow-y-auto custom-scrollbar relative bg-slate-50">
 
             {/* Header: Back Button & Title & Balance & Actions */}
-            <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-6 shrink-0 mt-2 border-b border-cyan-500/20 pb-6">
-                <div className="flex items-center gap-4">
-                    <Button
+            <div className="flex flex-col xl:flex-row items-start xl:items-center w-full border-b border-slate-200 pb-2 mt-2">
+                <div className="flex-1 flex items-center justify-start gap-6">
+                    <button
                         onClick={() => navigate("/")}
-                        className="font-pixel bg-[#0F172A] hover:bg-[#1E293B] text-cyan-400 border border-cyan-500/50 shadow-[0_0_10px_rgba(34,211,238,0.2)] px-4 py-2 rounded transition-all hover:scale-105 uppercase tracking-wide font-bold flex items-center gap-2"
+                        className="flex items-center justify-center w-10 h-10 rounded-full bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95"
                     >
-                        <ArrowLeft className="w-4 h-4" />
-                        BACK
-                    </Button>
-                    <h1 className="text-4xl md:text-5xl font-black font-pixel text-[#FCD34D] drop-shadow-[0_0_15px_rgba(252,211,77,0.5)] tracking-widest uppercase">
-                        THE VAULT
+                        <ArrowLeft size={20} strokeWidth={2.5} />
+                    </button>
+                    <h1 className="text-3xl md:text-4xl font-bold text-[#333d4b] tracking-tight">
+                        Portfolio
                     </h1>
                 </div>
 
                 {/* Right Side: Balance + Actions */}
-                <div className="flex flex-col md:flex-row items-end md:items-center gap-6 w-full xl:w-auto">
+                <div className="flex-1 flex flex-col md:flex-row items-center justify-center md:items-center gap-2 w-full xl:w-[500px] border border-slate-200 rounded-lg">
                     {/* Balance Info */}
-                    <div className="flex flex-col items-end bg-[#020617] border border-[#22D3EE]/30 rounded-lg px-6 py-2 shadow-[0_0_20px_rgba(34,211,238,0.1)] relative overflow-hidden group">
-                        <div className="absolute inset-0 bg-[linear-gradient(rgba(34,211,238,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(34,211,238,0.05)_1px,transparent_1px)] bg-[size:10px_10px] pointer-events-none"></div>
-                        <div className="flex items-baseline gap-3 relative z-10">
-                            <span className="text-[#22D3EE] font-pixel tracking-[0.2em] text-3xl font-bold uppercase">TOTAL</span>
-                            <span className="text-5xl md:text-4xl font-black font-pixel text-white tracking-widest tabular-nums drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]">
-                                ₩{user.balance.toLocaleString()}
+                    <div className="flex w-[500px] items-center  px-4 py-2 justify-between">
+                        <div className="flex items-baseline gap-2">
+                            <span className="text-[#333d4b] tracking-wider text-lg font-semibold">총 자산:</span>
+                            <span className="text-xl md:text-xl text-[#333d4b] font-bold tabular-nums">
+                                ₩{totalAssets.toLocaleString()}
                             </span>
                         </div>
-                        <div className={`font-pixel text-xs tracking-wide font-bold relative z-10 ${profitRate >= 0 ? 'text-[#F87171]' : 'text-[#60A5FA]'}`}>
-                            {totalProfit > 0 ? '+' : ''}₩{totalProfit.toLocaleString()} ({profitRate.toFixed(1)}%)
+                        <div className="flex items-baseline gap-2">
+                            <span className="text-[#333d4b] tracking-wider text-lg font-semibold">수익률:</span>
+                            <div className={`text-lg font-semibold ${profitRate > 0 ? 'text-red-600' : 'text-blue-600'}`}>
+                                {totalProfit > 0 ? '+' : ''}₩{totalProfit.toLocaleString()} ({profitRate.toFixed(1)}%)
+                            </div>
                         </div>
                     </div>
 
                     {/* Actions */}
-                    <div className="flex items-center gap-2 pl-0 md:pl-2">
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="bg-[#0F172A] border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10 hover:text-cyan-300 w-10 h-10 rounded-lg transition-all"
-                            onClick={() => setIsLinkAccountOpen(true)}
-                            title="Link Account"
-                        >
-                            <Link className="w-5 h-5" />
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="bg-[#0F172A] border border-white/10 text-slate-400 hover:bg-white/10 hover:text-white w-10 h-10 rounded-lg transition-all"
+                    <div className="flex-1 flex justify-end gap-2 pr-2">
+                        {user.role === 'GUEST' && (
+                            <button
+                                className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-blue-600 text-blue-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm"
+                                onClick={() => setIsLinkAccountOpen(true)}
+                                title="계정 연동하기"
+                            >
+                                <Link size={18} />
+                            </button>
+                        )}
+                        <button
+                            className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-800 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-sm"
                             onClick={() => setIsEditProfileOpen(true)}
-                            title="Edit Profile"
+                            title="프로필 수정"
                         >
-                            <Settings className="w-5 h-5" />
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="bg-[#0F172A] border border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 w-10 h-10 rounded-lg transition-all"
+                            <Settings size={18} />
+                        </button>
+                        <button
+                            className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-red-200 text-red-500 hover:text-red-600 hover:border-red-300 hover:bg-red-50 transition-all shadow-sm"
                             onClick={logout}
-                            title="Logout"
+                            title="로그아웃"
                         >
-                            <ArrowLeft className="w-5 h-5 rotate-180" />
-                        </Button>
+                            <ArrowLeft size={18} className="rotate-180" />
+                        </button>
                     </div>
                 </div>
             </div>
 
             {/* Main Content Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="flex flex-col lg:flex-row gap-3 justify-center">
 
-                {/* Left Column: Asset Allocation & History (Span 2) */}
                 {/* Left Column: Asset Allocation & History (Span 2) */}
                 <div className="lg:col-span-2 space-y-6">
 
                     {/* Unified Assets & Activity Card */}
-                    <RetroCard variant="terminal" title="ASSETS & ACTIVITY" icon={<Wallet size={20} />} className="min-h-[500px]">
-                        <div className="flex flex-col h-full">
-                            {/* Tabs */}
-                            <div className="flex items-center gap-2 px-4 py-3 border-b border-white/10 bg-black/20">
+                    <div className="w-[850px] bg-white rounded-xl border border-slate-200 flex flex-col" style={{ height: '690px' }}>
+                        {/* Header with Tabs */}
+                        <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 bg-slate-50">
+                            <div className="flex items-center gap-2">
+                                <Wallet size={18} className="text-slate-600" />
+                                <span className="text-sm font-semibold text-slate-700">자산 및 활동</span>
+                            </div>
+                            <div className="flex items-center gap-2">
                                 <button
                                     onClick={() => setPortfolioView("holdings")}
-                                    className={`px-4 py-1.5 rounded text-xs font-pixel font-bold transition-all border ${portfolioView === "holdings"
-                                        ? "bg-[#22D3EE]/20 text-[#22D3EE] border-[#22D3EE]/50 shadow-[0_0_10px_rgba(34,211,238,0.1)]"
-                                        : "border-transparent text-slate-500 hover:text-slate-300 hover:bg-white/5"
+                                    className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${portfolioView === "holdings"
+                                        ? "bg-blue-600 text-white shadow-sm"
+                                        : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"
                                         }`}
                                 >
-                                    HOLDINGS
+                                    보유 자산
                                 </button>
                                 <button
                                     onClick={() => setPortfolioView("history")}
-                                    className={`px-4 py-1.5 rounded text-xs font-pixel font-bold transition-all border ${portfolioView === "history"
-                                        ? "bg-[#22D3EE]/20 text-[#22D3EE] border-[#22D3EE]/50 shadow-[0_0_10px_rgba(34,211,238,0.1)]"
-                                        : "border-transparent text-slate-500 hover:text-slate-300 hover:bg-white/5"
+                                    className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${portfolioView === "history"
+                                        ? "bg-blue-600 text-white shadow-sm"
+                                        : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"
                                         }`}
                                 >
-                                    HISTORY
+                                    거래 내역
                                 </button>
                             </div>
+                        </div>
+
+                        <div className="flex flex-col h-full">
 
                             {/* Content Area */}
                             <div className="p-4 flex-1">
                                 {portfolioView === "holdings" ? (
                                     <div className="overflow-x-auto">
-                                        <table className="w-full text-left font-mono text-sm">
-                                            <thead className="text-[#22D3EE] border-b border-[#22D3EE]/30">
-                                                <tr>
-                                                    <th className="py-3 pl-2">ASSET</th>
-                                                    <th className="py-3 text-right">QTY</th>
-                                                    <th className="py-3 text-right">AVG PRICE</th>
-                                                    <th className="py-3 text-right">CURRENT</th>
-                                                    <th className="py-3 text-right">RETURN</th>
-                                                    <th className="py-3 text-center">ACTION</th>
+                                        <table className="w-full text-left text-sm">
+                                            <thead className="bg-slate-50">
+                                                <tr className="text-xs text-[#314158] font-semibold">
+                                                    <th className="py-3 text-center">종목명</th>
+                                                    <th className="py-3 text-center">수량</th>
+                                                    <th className="py-3 text-center">평균 단가</th>
+                                                    <th className="py-3 text-center">현재가</th>
+                                                    <th className="py-3 text-center">수익률</th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-white/10">
+                                            <tbody className="divide-y divide-slate-100">
                                                 {user.portfolio.map((item) => {
                                                     const stock = getStock(item.stockId);
                                                     if (!stock) return null;
                                                     const itemProfit = (stock.price - item.averagePrice) / item.averagePrice * 100;
 
                                                     return (
-                                                        <tr key={item.stockId} className="group hover:bg-white/5 transition-colors">
-                                                            <td className="py-3 pl-2">
-                                                                <div className="flex items-center gap-3">
-                                                                    <div className="w-8 h-8 rounded bg-white/5 flex items-center justify-center border border-white/10 text-lg">
-                                                                        {stock.logo}
-                                                                    </div>
+                                                        <tr
+                                                            key={item.stockId}
+                                                            className="group hover:bg-slate-50 transition-colors cursor-pointer"
+                                                            onClick={() => navigate(`/stock/${stock.id}`)}
+                                                        >
+                                                            <td className="py-3">
+                                                                <div className="flex items-center justify-center gap-3">
                                                                     <div className="flex flex-col">
-                                                                        <span className="font-bold text-white">{stock.name}</span>
-                                                                        <span className="text-xs text-slate-500">{stock.id}</span>
+                                                                        <span className="font-semibold text-[#314158]">{stock.logo} {stock.name}</span>
                                                                     </div>
                                                                 </div>
                                                             </td>
-                                                            <td className="py-3 text-right text-white">
+                                                            <td className="py-3 text-center text-[#314158] font-medium">
                                                                 {item.quantity.toLocaleString()}
                                                             </td>
-                                                            <td className="py-3 text-right text-slate-400">
+                                                            <td className="py-3 text-center text-[#314158]">
                                                                 ₩{Math.floor(item.averagePrice).toLocaleString()}
                                                             </td>
-                                                            <td className="py-3 text-right text-white">
+                                                            <td className="py-3 text-center text-[#314158] font-medium">
                                                                 ₩{stock.price.toLocaleString()}
                                                             </td>
-                                                            <td className={`py-3 text-right font-bold ${itemProfit >= 0 ? "text-[#F87171]" : "text-[#60A5FA]"}`}>
+                                                            <td className={`py-3 text-center font-semibold ${itemProfit >= 0 ? "text-red-600" : "text-blue-600"}`}>
                                                                 {itemProfit >= 0 ? "+" : ""}{itemProfit.toFixed(1)}%
-                                                            </td>
-                                                            <td className="py-3 text-center">
-                                                                <div className="flex items-center justify-center gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
-                                                                    <Button
-                                                                        size="sm"
-                                                                        className="h-7 text-xs bg-[#1E293B] hover:bg-[#334155] text-[#22D3EE] border border-[#22D3EE]/50"
-                                                                        onClick={() => navigate(`/stock/${stock.id}`)}
-                                                                    >
-                                                                        BUY
-                                                                    </Button>
-                                                                    <Button
-                                                                        size="sm"
-                                                                        className="h-7 text-xs bg-[#331111] hover:bg-[#450a0a] text-red-400 border border-red-500/30"
-                                                                        onClick={() => navigate(`/stock/${stock.id}`)}
-                                                                    >
-                                                                        SELL
-                                                                    </Button>
-                                                                </div>
                                                             </td>
                                                         </tr>
                                                     );
                                                 })}
                                                 {/* Buy New Row */}
-                                                <tr className="hover:bg-white/5 transition-colors cursor-pointer border-t border-dashed border-white/20" onClick={() => navigate("/")}>
-                                                    <td colSpan={6} className="py-4 text-center text-[#22D3EE] font-pixel tracking-widest hover:text-cyan-300">
+                                                <tr className="hover:bg-slate-100 transition-colors cursor-pointer border-t border-dashed border-slate-200" onClick={() => navigate("/")}>
+                                                    <td colSpan={6} className="py-4 text-center text-[#314158] font-semibold tracking-wide hover:text-[#314158]">
                                                         <div className="flex items-center justify-center gap-2">
-                                                            <Plus className="w-4 h-4" /> BUY NEW ASSET
+                                                            <Plus className="w-4 h-4" /> 새 자산 매수하기
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -333,44 +334,44 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                     </div>
                                 ) : (
                                     <div className="overflow-x-auto max-h-[400px] custom-scrollbar">
-                                        <table className="w-full text-left font-mono text-sm">
-                                            <thead className="text-slate-400 border-b border-slate-700 bg-[#0F172A] sticky top-0 z-10">
-                                                <tr>
-                                                    <th className="py-2 pl-2">TIME</th>
-                                                    <th className="py-2">ASSET</th>
-                                                    <th className="py-2 text-center">TYPE</th>
-                                                    <th className="py-2 text-right">PRICE</th>
-                                                    <th className="py-2 text-right">QTY</th>
+                                        <table className="w-full text-left text-sm">
+                                            <thead className="bg-slate-50 sticky top-0">
+                                                <tr className="text-xs text-[#314158] font-semibold">
+                                                    <th className="py-3 text-center">시간</th>
+                                                    <th className="py-3 text-center">자산</th>
+                                                    <th className="py-3 text-center">구분</th>
+                                                    <th className="py-3 text-center">가격</th>
+                                                    <th className="py-3 text-center">수량</th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-white/5">
+                                            <tbody className="divide-y divide-slate-100">
                                                 {(!user.transactions || user.transactions.length === 0) ? (
                                                     <tr>
-                                                        <td colSpan={5} className="py-8 text-center text-slate-600 font-pixel">
-                                                            NO TRANSACTIONS RECORDED
+                                                        <td colSpan={5} className="py-8 text-center text-slate-400 font-medium">
+                                                            기록된 거래 내역이 없습니다
                                                         </td>
                                                     </tr>
                                                 ) : (
                                                     [...user.transactions].reverse().map((tx) => (
-                                                        <tr key={tx.id} className="hover:bg-white/5 transition-colors">
-                                                            <td className="py-2 pl-2 text-xs text-slate-500">
+                                                        <tr key={tx.id} className="hover:bg-slate-50 transition-colors">
+                                                            <td className="py-2 text-center text-[#314158] font-medium">
                                                                 {new Date(tx.timestamp).toLocaleString(undefined, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                                             </td>
-                                                            <td className="py-2 text-white font-bold">
+                                                            <td className="py-2 text-center text-[#314158] font-semibold">
                                                                 {tx.stockName}
                                                             </td>
                                                             <td className="py-2 text-center">
-                                                                <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${tx.type === 'buy'
-                                                                    ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                                                                    : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                                                                <span className={`text-[10px] px-2 py-0.5 rounded font-semibold ${tx.type === 'buy'
+                                                                    ? 'bg-blue-100 text-blue-700'
+                                                                    : 'bg-red-100 text-red-700'
                                                                     }`}>
-                                                                    {tx.type}
+                                                                    {tx.type === 'buy' ? '매수' : '매도'}
                                                                 </span>
                                                             </td>
-                                                            <td className="py-2 text-right text-slate-300">
+                                                            <td className="py-2 text-center text-[#314158] font-semibold">
                                                                 ₩{tx.price.toLocaleString()}
                                                             </td>
-                                                            <td className="py-2 text-right text-white">
+                                                            <td className="py-2 text-center text-[#314158] font-semibold">
                                                                 {tx.quantity.toLocaleString()}
                                                             </td>
                                                         </tr>
@@ -382,126 +383,241 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                 )}
                             </div>
                         </div>
-                    </RetroCard>
+                    </div>
                 </div>
 
                 {/* Right Column: Analytics & Lottery (Span 1) */}
-                <div className="space-y-6 flex flex-col h-full">
+                <div className="space-y-3.5 flex flex-col h-full w-[550px]">
 
-                    {/* 1. Account Analytics (Swapped to Top) */}
-                    <RetroCard variant="terminal" title="ACCOUNT METRICS" icon={<TrendingUp size={20} />} className="min-h-[300px] flex-1">
-                        <div className="p-4 h-full flex flex-col gap-4">
-                            {/* Toggle */}
-                            <div className="flex bg-[#0F172A] p-1 rounded-lg border border-slate-700 w-fit">
+                    {/* 1. Account Analytics */}
+                    <div className="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col" style={{ height: '315px' }}>
+                        {/* Header with Tabs */}
+                        <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 bg-slate-50">
+                            <div className="flex items-center gap-2">
+                                <TrendingUp size={18} className="text-slate-600" />
+                                <span className="text-sm font-semibold text-slate-700">계정 분석</span>
+                            </div>
+                            <div className="flex items-center gap-2">
                                 <button
                                     onClick={() => setChartView("roi")}
-                                    className={`px-4 py-1.5 rounded text-xs font-pixel font-bold transition-all ${chartView === "roi" ? "bg-[#3B82F6] text-white shadow-lg" : "text-slate-400 hover:text-white"}`}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${chartView === "roi" ? "bg-purple-600 text-white shadow-sm" : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"}`}
                                 >
-                                    ROI TREND
+                                    수익률 추이
                                 </button>
                                 <button
                                     onClick={() => setChartView("rank")}
-                                    className={`px-4 py-1.5 rounded text-xs font-pixel font-bold transition-all ${chartView === "rank" ? "bg-[#8B5CF6] text-white shadow-lg" : "text-slate-400 hover:text-white"}`}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${chartView === "rank" ? "bg-purple-600 text-white shadow-sm" : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"}`}
                                 >
-                                    RANKING HISTORY
+                                    순위 기록
                                 </button>
                             </div>
+                        </div>
 
-                            {/* Chart */}
-                            <div className="flex-1 bg-[#0F172A] border border-slate-700 rounded-lg p-2 min-h-[200px]">
+                        <div className="p-4 h-full flex flex-col gap-4">
+                            <div className="flex-1 bg-slate-50 border border-slate-200 rounded-lg min-h-[180px]">
                                 {loading ? (
-                                    <div className="h-full flex items-center justify-center text-slate-500 font-pixel animate-pulse">LOADING ANALYTICS...</div>
+                                    <div className="h-full flex items-center justify-center text-slate-400 font-medium animate-pulse">분석 중...</div>
                                 ) : snapshots.length > 0 ? (
                                     <ResponsiveContainer width="100%" height="100%">
                                         <LineChart data={snapshots}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" vertical={false} />
+                                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                                             <XAxis
                                                 dataKey="recordedAt"
-                                                stroke="#475569"
-                                                tick={{ fill: '#64748B', fontFamily: 'monospace', fontSize: 10 }}
+                                                stroke="#cbd5e1"
+                                                tick={{ fill: '#64748b', fontSize: 10 }}
                                                 tickFormatter={(val) => new Date(val).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' })}
                                             />
                                             <YAxis
-                                                stroke="#475569"
-                                                tick={{ fill: '#64748B', fontFamily: 'monospace', fontSize: 10 }}
+                                                stroke="#cbd5e1"
+                                                tick={{ fill: '#64748b', fontSize: 10 }}
                                                 domain={['auto', 'auto']}
+                                                reversed={chartView === "rank"}
                                             />
                                             <RechartsTooltip
-                                                contentStyle={{ backgroundColor: '#0F172A', border: '1px solid #334155', color: '#fff', fontFamily: 'monospace' }}
+                                                contentStyle={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', color: '#0f172a', borderRadius: '8px' }}
                                             />
                                             <Line
                                                 type="monotone"
                                                 dataKey={chartView === "roi" ? "totalBalance" : "rank"}
-                                                stroke={chartView === "roi" ? "#3B82F6" : "#8B5CF6"}
+                                                stroke={chartView === "roi" ? "#2563eb" : "#9333ea"}
                                                 strokeWidth={2}
                                                 dot={false}
                                             />
                                         </LineChart>
                                     </ResponsiveContainer>
                                 ) : (
-                                    <div className="h-full flex items-center justify-center text-slate-500 font-pixel">NO HISTORICAL DATA RECORDED</div>
+                                    <div className="h-full flex items-center justify-center text-slate-400 font-medium">기록된 데이터가 없습니다</div>
                                 )}
                             </div>
                         </div>
-                    </RetroCard>
+                    </div>
 
-                    {/* 2. Lottery Center (Swapped to Bottom) */}
-                    <RetroCard variant="terminal" title="LOTTERY CENTER" icon={<Coins size={20} />} className="flex-1 min-h-[300px] border-amber-500/50">
-                        <div className="h-full flex flex-col p-6">
+                    {/* 2. Lottery Center */}
+                    <div className="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col" style={{ height: '360px' }}>
+                        {/* Header */}
+                        <div className="flex items-center gap-2 px-4 py-2 border-b border-slate-100">
+                            <Coins size={18} className="text-amber-600" />
+                            <span className="text-sm font-semibold text-slate-700">복권 센터</span>
+                        </div>
+
+                        <div className="h-full flex flex-col p-2">
                             {/* Winnings Section */}
-                            <div className="flex items-center justify-between bg-amber-500/10 border border-amber-500/30 p-4 rounded-xl mb-6">
-                                <div>
-                                    <h3 className="text-amber-500 font-pixel text-sm mb-1">UNCLAIMED WINNINGS</h3>
-                                    <div className="text-3xl font-bold text-white font-pixel">
+                            <div className={`rounded-xl mb-2 overflow-hidden transition-all duration-300 ${localUnclaimedAmount > 0
+                                ? 'bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 shadow-[0_8px_20px_rgba(251,191,36,0.6)] border-2 border-amber-300'
+                                : 'bg-slate-100 border border-slate-200'}`}>
+                                <div className="px-4 py-1 flex flex-col gap-2">
+                                    {/* Prize Label */}
+                                    <div className="flex items-center justify-center gap-2">
+                                        <Coins size={18} className={localUnclaimedAmount > 0 ? "text-white" : "text-slate-400"} />
+                                        <span className={`text-xs font-bold uppercase tracking-wide ${localUnclaimedAmount > 0 ? 'text-white' : 'text-slate-500'}`}>
+                                            미수령 상금
+                                        </span>
+                                    </div>
+
+                                    {/* Prize Amount - Centered */}
+                                    <div className={`text-center text-2xl font-bold tabular-nums ${localUnclaimedAmount > 0 ? 'text-white drop-shadow-lg' : 'text-slate-600'}`}>
                                         ₩{localUnclaimedAmount.toLocaleString()}
                                     </div>
+
+                                    {/* Claim Button */}
+                                    <button
+                                        disabled={localUnclaimedAmount === 0}
+                                        onClick={handleClaim}
+                                        className={`w-full py-2 px-4 rounded-lg font-bold text-xs uppercase tracking-wide transition-all ${localUnclaimedAmount > 0
+                                            ? 'bg-white text-amber-600 hover:bg-amber-50 shadow-md hover:shadow-xl hover:scale-105 active:scale-95'
+                                            : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                                            }`}
+                                    >
+                                        {localUnclaimedAmount > 0 ? '💰 지금 수령하기' : '수령할 상금 없음'}
+                                    </button>
                                 </div>
-                                <Button
-                                    disabled={localUnclaimedAmount === 0}
-                                    onClick={handleClaim}
-                                    className={`font-pixel font-bold px-6 py-4 text-lg ${localUnclaimedAmount > 0 ? 'bg-amber-500 hover:bg-amber-400 text-black animate-pulse' : 'bg-slate-800 text-slate-500'}`}
-                                >
-                                    CLAIM PRIZE
-                                </Button>
                             </div>
 
                             {/* Ticket History Archive */}
                             <div className="flex-1 min-h-0 flex flex-col">
-                                <div className="flex items-center gap-2 mb-2 pb-2 border-b border-white/10">
-                                    <Wallet size={16} className="text-slate-400" />
-                                    <span className="text-sm font-pixel text-slate-400 tracking-wider">TICKET ARCHIVE</span>
+                                <div className="flex items-center gap-2 mb-2 pb-2 border-b border-slate-100">
+                                    <Wallet size={16} className="text-slate-500" />
+                                    <span className="text-sm font-semibold text-slate-600">티켓 기록</span>
                                 </div>
 
-                                <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 space-y-2 max-h-[200px]">
+                                <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-2">
                                     {myTickets.length === 0 ? (
-                                        <div className="text-center text-slate-600 font-pixel py-8">NO TICKET HISTORY FOUND</div>
-                                    ) : (
-                                        myTickets.map((ticket, i) => (
-                                            <div key={ticket.ticketId || i} className="flex items-center justify-between p-2 bg-slate-900/50 border border-slate-800 rounded hover:bg-slate-800 transition-colors">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-8 h-8 rounded bg-slate-800 flex items-center justify-center text-amber-500 font-bold font-mono text-xs border border-amber-500/20">
-                                                        #{ticket.roundNumber}
+                                        <div className="text-center text-slate-400 font-medium py-2">티켓 기록이 없습니다</div>
+                                    ) : (() => {
+                                        // Group tickets by round
+                                        const roundGroups = Object.entries(
+                                            myTickets.reduce((acc, ticket) => {
+                                                const roundKey = ticket.roundNumber;
+                                                if (!acc[roundKey]) {
+                                                    acc[roundKey] = {
+                                                        roundNumber: ticket.roundNumber,
+                                                        count: 0,
+                                                        winners: 0,
+                                                        latestTime: ticket.purchaseTime
+                                                    };
+                                                }
+                                                acc[roundKey].count += 1;
+                                                if (ticket.isWinner) acc[roundKey].winners += 1;
+                                                if (new Date(ticket.purchaseTime) > new Date(acc[roundKey].latestTime)) {
+                                                    acc[roundKey].latestTime = ticket.purchaseTime;
+                                                }
+                                                return acc;
+                                            }, {} as Record<number, { roundNumber: number; count: number; winners: number; latestTime: string }>)
+                                        ).sort((a, b) => b[1].roundNumber - a[1].roundNumber).map(([_, data]) => data);
+
+                                        // Separate current round and winning rounds
+                                        const currentRoundData = roundGroups.find(r => r.roundNumber === currentLotteryRound);
+                                        const winningRounds = roundGroups.filter(r => r.winners > 0);
+
+                                        const totalPages = Math.ceil(winningRounds.length / TICKETS_PER_PAGE);
+                                        const startIdx = ticketPage * TICKETS_PER_PAGE;
+                                        const endIdx = startIdx + TICKETS_PER_PAGE;
+                                        const currentPageWinners = winningRounds.slice(startIdx, endIdx);
+
+                                        return (
+                                            <>
+                                                {/* Current Round (if exists) */}
+                                                {currentRoundData && (
+                                                    <div className="p-1.5 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200 rounded-lg">
+                                                        <div className="flex items-center justify-between">
+                                                            <div className="flex items-center gap-3">
+                                                                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                                                                    #{currentRoundData.roundNumber}
+                                                                </div>
+                                                                <div className="flex flex-col">
+                                                                    <span className="text-xs text-amber-700 font-bold uppercase">진행중</span>
+                                                                    <span className="text-base font-bold text-amber-900">{currentRoundData.count}장 구매</span>
+                                                                </div>
+                                                            </div>
+                                                            <div className="px-3 py-1 bg-amber-500 text-white text-xs font-bold rounded-full shadow-sm">
+                                                                LIVE
+                                                            </div>
+                                                        </div>
                                                     </div>
-                                                    <div className="flex flex-col">
-                                                        <span className="text-xs text-slate-400 font-mono">TICKET NO.</span>
-                                                        <span className="text-sm font-bold text-white font-mono tracking-wider">{ticket.ticketNumber}</span>
+                                                )}
+
+                                                {/* Winning Rounds Only */}
+                                                {winningRounds.length > 0 && (
+                                                    <>
+                                                        <div className="border-t border-slate-200 pt-2 mt-1">
+                                                            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">당첨 기록</span>
+                                                        </div>
+                                                        {currentPageWinners.map((roundData) => (
+                                                            <div key={roundData.roundNumber} className="flex items-center justify-between p-2 bg-green-50 border border-green-200 rounded-lg hover:bg-green-100 transition-colors">
+                                                                <div className="flex items-center gap-3">
+                                                                    <div className="w-8 h-8 rounded bg-white flex items-center justify-center text-green-700 font-bold text-xs border border-green-300 shadow-sm">
+                                                                        #{roundData.roundNumber}
+                                                                    </div>
+                                                                    <div className="flex flex-col">
+                                                                        <span className="text-xs text-green-600 font-medium">구매 매수</span>
+                                                                        <span className="text-sm font-bold text-green-900">{roundData.count}장</span>
+                                                                    </div>
+                                                                </div>
+                                                                <div className="flex flex-col items-end gap-1">
+                                                                    <span className="text-xs font-bold text-green-700 bg-green-200 px-2 py-0.5 rounded">
+                                                                        🎉 당첨 {roundData.winners}건
+                                                                    </span>
+                                                                    <span className="text-[10px] text-green-600">{new Date(roundData.latestTime).toLocaleDateString()}</span>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                        {totalPages > 1 && (
+                                                            <div className="flex items-center justify-center gap-2 pt-2">
+                                                                <button
+                                                                    onClick={() => setTicketPage(Math.max(0, ticketPage - 1))}
+                                                                    disabled={ticketPage === 0}
+                                                                    className="px-3 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700"
+                                                                >
+                                                                    이전
+                                                                </button>
+                                                                <span className="text-xs text-slate-500">
+                                                                    {ticketPage + 1} / {totalPages}
+                                                                </span>
+                                                                <button
+                                                                    onClick={() => setTicketPage(Math.min(totalPages - 1, ticketPage + 1))}
+                                                                    disabled={ticketPage >= totalPages - 1}
+                                                                    className="px-3 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700"
+                                                                >
+                                                                    다음
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </>
+                                                )}
+
+                                                {/* Empty State for No Wins */}
+                                                {winningRounds.length === 0 && !currentRoundData && (
+                                                    <div className="text-center text-slate-400 font-medium py-4 text-xs">
+                                                        당첨 기록이 없습니다
                                                     </div>
-                                                </div>
-                                                <div className="flex flex-col items-end">
-                                                    <span className="text-[10px] text-slate-500">{new Date(ticket.purchaseTime).toLocaleDateString()}</span>
-                                                    {ticket.isWinner ? (
-                                                        <span className="text-xs font-bold text-green-400 font-pixel bg-green-900/30 px-2 py-0.5 rounded border border-green-500/30">WINNER</span>
-                                                    ) : (
-                                                        <span className="text-xs text-slate-600 font-pixel">MISS</span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        ))
-                                    )}
+                                                )}
+                                            </>
+                                        );
+                                    })()}
                                 </div>
                             </div>
                         </div>
-                    </RetroCard>
+                    </div>
                 </div>
 
 
@@ -512,39 +628,39 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
             {/* Bankruptcy Dialog */}
             <Dialog open={isBankruptcyOpen} onOpenChange={setIsBankruptcyOpen}>
-                <DialogContent className="border-red-600 bg-[#1a0505] text-red-100 font-pixel">
+                <DialogContent className="border-red-300 bg-white text-slate-900">
                     <DialogHeader>
-                        <DialogTitle className="text-3xl text-red-500 tracking-widest text-center">WARNING: SYSTEM RESET</DialogTitle>
-                        <DialogDescription className="text-red-300/70 text-center text-lg">
-                            This action is IRREVERSIBLE. All assets, money, and rankings will be wiped.
+                        <DialogTitle className="text-2xl text-red-600 font-bold text-center">경고: 계정 초기화</DialogTitle>
+                        <DialogDescription className="text-slate-600 text-center">
+                            이 작업은 되돌릴 수 없습니다. 모든 자산, 자금 및 순위가 삭제됩니다.
                             <br />
-                            Are you sure you want to proceed?
+                            계속하시겠습니까?
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="sm:justify-center gap-4 mt-4">
-                        <Button variant="outline" onClick={() => setIsBankruptcyOpen(false)} className="border-red-800 text-red-500 hover:bg-red-900/20">ABORT</Button>
-                        <Button variant="destructive" onClick={onBankruptcy} className="bg-red-600 hover:bg-red-700 text-black font-bold text-lg animate-pulse">CONFIRM WIPE</Button>
+                        <Button variant="outline" onClick={() => setIsBankruptcyOpen(false)} className="border-slate-300 text-slate-700 hover:bg-slate-100">취소</Button>
+                        <Button variant="destructive" onClick={onBankruptcy} className="bg-red-600 hover:bg-red-700 text-white font-semibold">초기화 확인</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
 
             {/* Settings Dialog (Link Account & Edit Profile) */}
             <Dialog open={isEditProfileOpen} onOpenChange={setIsEditProfileOpen}>
-                <DialogContent className="bg-[#0F172A] border-slate-700 text-slate-200">
+                <DialogContent className="bg-white border-slate-200 text-slate-900">
                     <DialogHeader>
-                        <DialogTitle className="text-xl font-bold font-pixel text-white">USER SETTINGS</DialogTitle>
+                        <DialogTitle className="text-xl font-bold text-slate-900">사용자 설정</DialogTitle>
                     </DialogHeader>
 
                     <div className="space-y-6 py-4">
                         {/* Link Account Section (Only if guest) */}
                         {user.id && user.id.toString().length > 10 && ( // Crude check for guest, ideally check role
-                            <div className="bg-blue-900/20 p-4 rounded-lg border border-blue-500/30">
-                                <h4 className="flex items-center gap-2 text-blue-400 font-bold mb-2">
-                                    <Link size={16} /> Link Account
+                            <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                                <h4 className="flex items-center gap-2 text-blue-700 font-semibold mb-2">
+                                    <Link size={16} /> 계정 연결
                                 </h4>
-                                <p className="text-sm text-slate-400 mb-3">Link your guest account to an email to save progress.</p>
-                                <Button onClick={() => setIsLinkAccountOpen(true)} className="w-full bg-blue-600 hover:bg-blue-500 text-white font-pixel">
-                                    LINK NOW
+                                <p className="text-sm text-slate-600 mb-3">게스트 계정을 이메일로 연결하여 진행상황을 저장하세요.</p>
+                                <Button onClick={() => setIsLinkAccountOpen(true)} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold">
+                                    지금 연결하기
                                 </Button>
                             </div>
                         )}
@@ -552,60 +668,60 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         {/* Edit Profile Section */}
                         <div className="space-y-4">
                             <div className="space-y-2">
-                                <Label>Current Password (Required)</Label>
+                                <Label>현재 비밀번호 (필수)</Label>
                                 <Input
                                     type="password"
                                     value={editCurrentPassword}
                                     onChange={(e) => setEditCurrentPassword(e.target.value)}
-                                    placeholder="Enter current password to unlock"
-                                    className="bg-slate-900 border-slate-700"
+                                    placeholder="현재 비밀번호를 입력하세요"
+                                    className="bg-white border-slate-300"
                                 />
                             </div>
                             {!isEditUnlocked ? (
-                                <Button onClick={handleUnlockEdit} className="w-full bg-slate-700 hover:bg-slate-600 text-white">
-                                    UNLOCK EDITING
+                                <Button onClick={handleUnlockEdit} className="w-full bg-slate-600 hover:bg-slate-700 text-white font-semibold">
+                                    수정 잠금 해제
                                 </Button>
                             ) : (
                                 <>
                                     <div className="space-y-2">
-                                        <Label>New Nickname</Label>
+                                        <Label>새 닉네임</Label>
                                         <Input
                                             value={editNickname}
                                             onChange={(e) => setEditNickname(e.target.value)}
-                                            className="bg-slate-900 border-slate-700"
+                                            className="bg-white border-slate-300"
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>New Password</Label>
+                                        <Label>새 비밀번호</Label>
                                         <Input
                                             type="password"
                                             value={editNewPassword}
                                             onChange={(e) => setEditNewPassword(e.target.value)}
-                                            className="bg-slate-900 border-slate-700"
-                                            placeholder="Leave empty to keep current"
+                                            className="bg-white border-slate-300"
+                                            placeholder="비워두면 기존 비밀번호 유지"
                                         />
                                     </div>
-                                    <Button onClick={handleSaveProfile} className="w-full bg-green-600 hover:bg-green-500 text-white font-pixel">
-                                        SAVE CHANGES
+                                    <Button onClick={handleSaveProfile} className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold">
+                                        변경사항 저장
                                     </Button>
                                 </>
                             )}
                         </div>
 
                         {/* Danger Zone */}
-                        <div className="pt-6 border-t border-slate-700">
-                            <h4 className="flex items-center gap-2 text-red-500 font-bold mb-4 font-pixel">
-                                <AlertTriangle size={16} /> DANGER ZONE
+                        <div className="pt-6 border-t border-slate-200">
+                            <h4 className="flex items-center gap-2 text-red-600 font-semibold mb-4">
+                                <AlertTriangle size={16} /> 위험 구역
                             </h4>
                             <Button
                                 variant="destructive"
-                                className="w-full bg-red-900/20 hover:bg-red-900/40 text-red-500 border border-red-900/50 font-pixel"
+                                className="w-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-semibold"
                                 onClick={() => {
                                     setIsEditProfileOpen(false); // Close settings
                                     setIsBankruptcyOpen(true); // Open bankruptcy warning
                                 }}
                             >
-                                DECLARE BANKRUPTCY
+                                파산 선언
                             </Button>
                         </div>
                     </div>
@@ -615,39 +731,75 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
             {/* Link Account Wizard Dialog */}
             <Dialog open={isLinkAccountOpen} onOpenChange={setIsLinkAccountOpen}>
-                <DialogContent className="bg-[#0F172A] border-slate-700 text-slate-200">
+                <DialogContent className="bg-white border-slate-200 text-slate-900">
                     <DialogHeader>
-                        <DialogTitle className="font-pixel text-blue-400">LINK ACCOUNT WIZARD</DialogTitle>
-                        <DialogDescription>
-                            Step {linkStep === "email" ? "1/3" : linkStep === "verify" ? "2/3" : "3/3"}
+                        <DialogTitle className="text-xl font-bold text-[#333d4b]">계정 연동</DialogTitle>
+                        <DialogDescription className="text-slate-500">
+                            {linkStep === "email" ? "1/3 단계" : linkStep === "verify" ? "2/3 단계" : "3/3 단계"}
                         </DialogDescription>
                     </DialogHeader>
 
                     {linkStep === "email" && (
                         <div className="space-y-4">
-                            <Label>Email Address</Label>
-                            <Input value={linkEmail} onChange={(e) => setLinkEmail(e.target.value)} placeholder="name@example.com" className="bg-slate-900 border-slate-700" />
-                            <Button onClick={handleLinkAccount} className="w-full bg-blue-600 hover:bg-blue-500 font-pixel">SEND CODE</Button>
+                            <Label className="text-sm font-semibold text-slate-700">이메일 주소</Label>
+                            <Input
+                                value={linkEmail}
+                                onChange={(e) => setLinkEmail(e.target.value)}
+                                placeholder="name@example.com"
+                                className="bg-white border-slate-200 focus:border-blue-500 text-slate-900"
+                            />
+                            <Button
+                                onClick={handleLinkAccount}
+                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+                            >
+                                인증 코드 전송
+                            </Button>
                         </div>
                     )}
                     {linkStep === "verify" && (
                         <div className="space-y-4">
-                            <Label>Verification Code</Label>
-                            <Input value={linkCode} onChange={(e) => setLinkCode(e.target.value)} placeholder="123456" className="bg-slate-900 border-slate-700" />
-                            <Button onClick={handleLinkAccount} className="w-full bg-green-600 hover:bg-green-500 font-pixel">VERIFY</Button>
+                            <Label className="text-sm font-semibold text-slate-700">인증 코드</Label>
+                            <Input
+                                value={linkCode}
+                                onChange={(e) => setLinkCode(e.target.value)}
+                                placeholder="123456"
+                                className="bg-white border-slate-200 focus:border-green-500 text-slate-900"
+                            />
+                            <Button
+                                onClick={handleLinkAccount}
+                                className="w-full bg-green-600 hover:bg-green-500 text-white font-semibold"
+                            >
+                                인증 확인
+                            </Button>
                         </div>
                     )}
                     {linkStep === "setup" && (
                         <div className="space-y-4">
                             <div className="space-y-2">
-                                <Label>Select Nickname</Label>
-                                <Input value={linkNickname} onChange={(e) => setLinkNickname(e.target.value)} className="bg-slate-900 border-slate-700" />
+                                <Label className="text-sm font-semibold text-slate-700">닉네임</Label>
+                                <Input
+                                    value={linkNickname}
+                                    onChange={(e) => setLinkNickname(e.target.value)}
+                                    className="bg-white border-slate-200 focus:border-purple-500 text-slate-900"
+                                    placeholder="닉네임을 입력하세요"
+                                />
                             </div>
                             <div className="space-y-2">
-                                <Label>Set Password</Label>
-                                <Input type="password" value={linkPassword} onChange={(e) => setLinkPassword(e.target.value)} className="bg-slate-900 border-slate-700" />
+                                <Label className="text-sm font-semibold text-slate-700">비밀번호</Label>
+                                <Input
+                                    type="password"
+                                    value={linkPassword}
+                                    onChange={(e) => setLinkPassword(e.target.value)}
+                                    className="bg-white border-slate-200 focus:border-purple-500 text-slate-900"
+                                    placeholder="비밀번호를 입력하세요"
+                                />
                             </div>
-                            <Button onClick={handleLinkAccount} className="w-full bg-purple-600 hover:bg-purple-500 font-pixel">COMPLETE SETUP</Button>
+                            <Button
+                                onClick={handleLinkAccount}
+                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+                            >
+                                설정 완료
+                            </Button>
                         </div>
                     )}
                 </DialogContent>
