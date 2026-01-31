@@ -89,7 +89,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                 {/* List Header */}
                 {viewMode === "list" && (
                     <div className="grid grid-cols-[60px_2fr_1.5fr_1fr_1fr] sticky top-0 z-20 px-6 py-4 mb-3 text-[var(--color-text-secondary)] text-xs font-bold uppercase tracking-[0.2em] bg-white/90 backdrop-blur-md border-b-2 border-[var(--color-border-light)] rounded-t-xl shadow-sm shrink-0">
-                        <div>LOGO</div>
+                        <div></div>
                         <div>종목명</div>
                         <div className="text-right">현재가</div>
                         <div className="text-right">변동</div>
@@ -119,25 +119,25 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                     </div>
                                 </div>
 
-                                <div className={`text-right text-base text-[var(--color-primary)] font-bold ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-gray-500"}`}>
+                                <div className={`text-right text-base font-bold ${stock.change > 0 ? "text-red-400" : stock.change < 0 ? "text-blue-400" : "text-gray-500"}`}>
                                     ₩{stock.price.toLocaleString()}
                                 </div>
 
                                 {isMarketOpen ? (
                                     <>
-                                        <div className={`text-right text-sm ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-gray-500"}`}>
+                                        <div className={`text-right text-sm ${stock.change > 0 ? "text-red-400" : stock.change < 0 ? "text-blue-400" : "text-gray-500"}`}>
                                             {stock.change > 0 ? "▲" : stock.change < 0 ? "▼" : ""} {stock.changeAmount ? Math.abs(stock.changeAmount).toLocaleString() : "0"}
                                         </div>
 
-                                        <div className={`text-right text-sm ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-gray-500"}`}>
+                                        <div className={`text-right text-sm ${stock.change > 0 ? "text-red-400" : stock.change < 0 ? "text-blue-400" : "text-gray-500"}`}>
                                             {stock.change > 0 ? "+" : ""}{stock.change ? stock.change.toFixed(2) : "0.00"}%
                                         </div>
                                     </>
                                 ) : (
                                     <>
                                         <div className="col-span-2 flex items-center justify-center">
-                                            <span className="text-[12px] px-2 py-0.5 rounded uppercase tracking-wide translate-x-10">
-                                                MARKET CLOSED
+                                            <span className="text-base font-bold px-2 py-0.5 rounded uppercase tracking-wide translate-x-10">
+                                                휴장
                                             </span>
                                         </div>
                                     </>
@@ -169,7 +169,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                             {stock.change >= 0 ? "+" : ""}{stock.change}%
                                         </div>
                                     ) : (
-                                        <div className="w-[150px] text-center py-1 rounded-lg text-slate-500">
+                                        <div className="w-[150px] text-center py-1 rounded-lg text-base font-bold">
                                             휴장
                                         </div>
                                     )}
