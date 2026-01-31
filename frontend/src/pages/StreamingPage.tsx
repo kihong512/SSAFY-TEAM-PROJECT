@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import AgoraRTC from "agora-rtc-sdk-ng";
 import { NewsFeed } from "../components/NewsFeed";
 import { RetroCard } from "../components/ui/RetroCard";
-import { ArrowLeft, Video, Zap } from "lucide-react";
+import { ArrowLeft, Video, Zap, Minus, Plus } from "lucide-react";
 import { useMarket } from "../context/MarketContext";
 import { useUser } from "../context/UserContext";
 import { useBroadcast } from "../context/BroadcastContext";
@@ -168,9 +168,9 @@ export function StreamingPage() {
                         <div className="flex items-center gap-4">
                             <button
                                 onClick={() => navigate('/')}
-                                className="flex items-center gap-2 bg-white px-2 py-1 border-2 border-black shadow-[2px_2px_0_#000] active:translate-y-1 active:shadow-none transition-all font-pixel text-sm hover:bg-gray-50 text-black"
+                                className="w-8 h-8 flex rounded-lg items-center gap-2 bg-white px-2 py-1 border-2 border-black shadow-[2px_2px_0_#000] active:translate-y-1 active:shadow-none transition-all text-sm hover:bg-gray-50 text-black"
                             >
-                                <ArrowLeft size={14} /> BACK_TO_BASE
+                                <ArrowLeft size={14} />
                             </button>
                             <span>STREAM: {decodedUserId}</span>
                         </div>
@@ -188,17 +188,17 @@ export function StreamingPage() {
                                         <div className="flex flex-col items-center gap-6 z-20">
                                             {showConfirm ? (
                                                 <div className="bg-white border-[3px] border-black p-6 shadow-[8px_8px_0_rgba(0,0,0,0.5)] text-center animate-in fade-in zoom-in duration-200">
-                                                    <h3 className="font-pixel text-xl mb-4">START BROADCAST?</h3>
+                                                    <h3 className="text-xl mb-4">START BROADCAST?</h3>
                                                     <div className="flex gap-4 justify-center">
                                                         <button
                                                             onClick={handleStartBroadcast}
-                                                            className="bg-green-500 hover:bg-green-600 text-white font-pixel text-lg px-6 py-2 border-b-4 border-green-700 active:border-b-0 active:translate-y-1"
+                                                            className="bg-green-500 hover:bg-green-600 text-white text-lg px-6 py-2 border-b-4 border-green-700 active:border-b-0 active:translate-y-1"
                                                         >
                                                             YES
                                                         </button>
                                                         <button
                                                             onClick={() => setShowConfirm(false)}
-                                                            className="bg-gray-500 hover:bg-gray-600 text-white font-pixel text-lg px-6 py-2 border-b-4 border-gray-700 active:border-b-0 active:translate-y-1"
+                                                            className="bg-gray-500 hover:bg-gray-600 text-white text-lg px-6 py-2 border-b-4 border-gray-700 active:border-b-0 active:translate-y-1"
                                                         >
                                                             NO
                                                         </button>
@@ -210,8 +210,8 @@ export function StreamingPage() {
                                                     className="group relative"
                                                 >
                                                     <div className="absolute inset-0 bg-red-600 blur-xl opacity-50 group-hover:opacity-100 transition-opacity animate-pulse"></div>
-                                                    <div className="relative bg-red-500 hover:bg-red-600 text-white font-pixel text-3xl px-8 py-4 border-[4px] border-white shadow-[0_0_20px_rgba(239,68,68,0.6)] active:scale-95 transition-all flex items-center gap-3">
-                                                        <div className="w-4 h-4 bg-white rounded-full animate-bounce"></div>
+                                                    <div className="relative bg-red-500 hover:bg-red-600 text-white text-3xl px-8 py-4 border-[4px] border-white shadow-[0_0_20px_rgba(239,68,68,0.6)] active:scale-95 transition-all flex items-center gap-3">
+                                                        <div className="w-4 h-4 bg-white rounded-lg animate-bounce"></div>
                                                         START BROADCAST
                                                     </div>
                                                 </button>
@@ -222,13 +222,13 @@ export function StreamingPage() {
                                             {/* Local Preview Container (Changed to DIV for Agora) */}
                                             <div ref={localVideoRef} className="absolute inset-0 w-full h-full bg-black" />
 
-                                            <div className="absolute top-4 left-4 bg-red-600 text-white px-2 py-1 font-pixel text-sm rounded animate-pulse z-20 shadow-lg">
+                                            <div className="absolute top-4 left-4 bg-red-600 text-white px-2 py-1 text-sm rounded animate-pulse z-20 shadow-lg">
                                                 ● ON AIR
                                             </div>
                                             {/* Stop Button */}
                                             <button
                                                 onClick={handleStopBroadcast}
-                                                className="absolute bottom-6 right-6 bg-gray-900/80 hover:bg-red-600 text-white font-pixel px-4 py-2 border-2 border-white/20 hover:border-white transition-all z-20 backdrop-blur-sm"
+                                                className="absolute bottom-6 right-6 bg-gray-900/80 hover:bg-red-600 text-white text-sm px-4 py-2 border-2 border-white/20 hover:border-white transition-all z-20 backdrop-blur-sm"
                                             >
                                                 STOP BROADCAST
                                             </button>
@@ -244,21 +244,23 @@ export function StreamingPage() {
                                     </div>
 
                                     {/* Overlay UI */}
-                                    <div className="absolute top-4 left-4 bg-black/50 text-white px-2 py-1 font-pixel text-sm rounded border border-white/20 z-10 pointer-events-none">
+                                    <div className="absolute top-4 left-4 bg-black/50 text-white px-2 py-1 text-sm rounded border border-white/20 z-10 pointer-events-none">
                                         🔴 REC
                                     </div>
-                                    <div className="absolute top-4 right-4 bg-red-600 text-white px-2 py-1 font-pixel text-sm rounded animate-pulse z-10 pointer-events-none">
+                                    <div className="absolute top-4 right-4 bg-red-600 text-white px-2 py-1 text-sm rounded animate-pulse z-10 pointer-events-none">
                                         LIVE
                                     </div>
 
                                     {/* Controls */}
-                                    <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent translate-y-full group-hover:translate-y-0 transition-transform z-20">
+                                    <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent translate-y-full group-hover:translate-y-0 transition-transform duration-300 z-20">
                                         <div className="flex items-center gap-4">
-                                            <button className="text-white hover:text-green-400"><Video size={24} /></button>
+                                            <div className="flex items-center gap-2">
+                                                <Video size={24} className="text-white" />
+                                            </div>
                                             <div className="flex-1 h-1 bg-gray-700 rounded-full overflow-hidden">
                                                 <div className="w-full h-full bg-red-500"></div>
                                             </div>
-                                            <span className="text-white font-pixel text-sm">LIVE</span>
+                                            <span className="text-white text-sm">LIVE</span>
                                         </div>
                                     </div>
                                 </>
@@ -275,8 +277,8 @@ export function StreamingPage() {
                 <div className="flex-1 min-h-0 bg-white border-2 border-[#818CF8] p-3 shadow-lg flex flex-col gap-3 rounded-t-xl rounded-b-none">
 
                     {/* Header */}
-                    <div className="bg-[#E0E7FF] border-2 border-[#818CF8] px-2 py-1 rounded-t-lg font-pixel font-bold text-[#3730A3] flex items-center gap-2 -mt-3 -mx-3 mb-0 border-b-2 border-x-0 border-t-0 rounded-none shrink-0">
-                        <Zap size={16} className="text-[#F59E0B]" /> MARKET_WATCH
+                    <div className="bg-[#E0E7FF] border-2 border-[#818CF8] px-2 py-1 rounded-t-lg font-bold text-[#3730A3] flex items-center gap-2 -mt-3 -mx-3 mb-0 border-b-2 border-x-0 border-t-0 rounded-none shrink-0">
+                        <Zap size={16} className="text-[#f59e0d]" /> MARKET_WATCH
                     </div>
                     {/* List */}
                     <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar -mr-1 pr-1">
@@ -285,18 +287,17 @@ export function StreamingPage() {
                                 <div className="flex items-center gap-2">
                                     <span className="text-xl">{stock.logo}</span>
                                     <div className="flex flex-col">
-                                        <span className="font-pixel text-sm font-bold truncate max-w-[80px]">{stock.name}</span>
-                                        <span className="text-[10px] text-gray-500">{stock.id}</span>
+                                        <span className="text-sm font-bold whitespace-nowrap">{stock.name}</span>
                                     </div>
                                 </div>
                                 <div className="flex flex-col items-end">
-                                    <span className="font-pixel text-base">{stock.price.toLocaleString()}</span>
+                                    <span className="text-base font-bold">{stock.price.toLocaleString()}</span>
                                     {isMarketOpen ? (
-                                        <span className={`font-pixel text-sm ${stock.change >= 0 ? "text-red-500" : "text-blue-500"}`}>
+                                        <span className={`text-sm font-bold ${stock.change >= 0 ? "text-red-500" : "text-blue-500"}`}>
                                             {stock.change}%
                                         </span>
                                     ) : (
-                                        <span className="font-pixel text-[10px] bg-gray-100 text-gray-500 px-1 rounded border border-gray-200 whitespace-nowrap">
+                                        <span className="text-[12px] bg-gray-100 text-gray-500 px-1 rounded border border-gray-200 whitespace-nowrap">
                                             CLOSED
                                         </span>
                                     )}
@@ -409,27 +410,36 @@ function MiniTradingConsole() {
             <div className="absolute inset-0.5 border border-black/5 pointer-events-none rounded z-0"></div>
 
             {/* Header */}
-            <div className={`relative z-10 ${bgColor} ${borderColor} border-b px-2 py-0.5 flex items-center gap-2 font-pixel font-bold ${textColor} text-xs`}>
-                <Zap size={12} className={mode === 'BUY' ? "text-blue-500" : "text-red-500"} />
-                <span className="tracking-wider">QUICK_TRADE</span>
+            <div className={`relative z-10 ${bgColor} ${borderColor} border-b px-2 py-0.5 flex items-center gap-2 font-bold ${textColor} text-xs`}>
+                <Zap size={16} className="text-[#f59e0d]" />
+                <span className="text-sm tracking-wider">미니 거래소</span>
                 <div className="flex-1"></div>
-                <div className={`w-1.5 h-1.5 rounded-full ${mode === 'BUY' ? 'bg-blue-500 animate-pulse' : 'bg-red-500 animate-pulse'}`}></div>
+                <div className={`w-1.5 h-1.5 rounded-lg ${mode === 'BUY' ? 'bg-blue-500 animate-pulse' : 'bg-red-500 animate-pulse'}`}></div>
             </div>
 
             {/* Stock Selector */}
-            <div className="relative z-10 px-1 pt-0.5">
+            <div className="relative z-10 px-1 pt-0.5 group">
                 <select
                     value={selectedStockId}
                     onChange={(e) => {
                         setSelectedStockId(e.target.value);
                         setQuantity('');
                     }}
-                    className="w-full font-pixel text-xs p-0 pl-1 border border-gray-300 focus:border-black focus:outline-none bg-white h-7 shadow-sm"
+                    className={`w-full h-9 text-sm pl-3 pr-8 border border-gray-200 rounded-lg 
+               bg-gray-50 hover:bg-white ${mode === 'BUY' ? 'hover:border-blue-500' : 'hover:border-red-500'} 
+               focus:ring-2 ${mode === 'BUY' ? 'focus:ring-blue-100' : 'focus:ring-red-100'} ${mode === 'BUY' ? 'focus:border-blue-500' : 'focus:border-red-500'} 
+               transition-all duration-200 outline-none appearance-none cursor-pointer`}
                 >
                     {stocks.map(s => (
-                        <option key={s.id} value={s.id}>{s.name} ({s.id})</option>
+                        <option key={s.id} value={s.id}>{s.name}</option>
                     ))}
                 </select>
+                {/* 커스텀 화살표 아이콘 (오른쪽 배치) */}
+                <div className={`absolute inset-y-0 right-3 flex items-center pointer-events-none text-gray-400 ${mode === 'BUY' ? 'group-hover:text-blue-500' : 'group-hover:text-red-500'}`}>
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </div>
             </div>
 
             {/* Buttons (Mode Toggles Only) */}
@@ -438,30 +448,30 @@ function MiniTradingConsole() {
                 <button
                     onClick={() => handleModeClick('BUY')}
                     className={`
-                        py-1 font-pixel text-base flex items-center justify-center transition-all relative group rounded-sm
+                        py-1 text-base flex items-center justify-center transition-all relative group rounded-lg
                         ${mode === 'BUY'
-                            ? 'bg-blue-500 text-white border-b-2 border-blue-700 active:border-b-0 active:translate-y-[2px] shadow-sm'
+                            ? 'bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] text-white border-b-2 border-blue-700 active:border-b-0 active:translate-y-[2px] shadow-[0_0_15px_var(--shadow-strong)] scale-105'
                             : 'bg-gray-100 text-gray-400 border-b-2 border-gray-200 hover:bg-gray-200'
                         }
                     `}
                 >
-                    {mode === 'BUY' && <span className="absolute left-1.5 top-1/2 -translate-y-1/2 w-1 h-1 bg-white rounded-full"></span>}
-                    BUY
+                    {mode === 'BUY' && <span className="absolute left-1.5 top-1/2 -translate-y-1/2 w-1 h-1 bg-white rounded-lg"></span>}
+                    매수
                 </button>
 
                 {/* SELL BUTTON */}
                 <button
                     onClick={() => handleModeClick('SELL')}
                     className={`
-                        py-1 font-pixel text-base flex items-center justify-center transition-all relative group rounded-sm
+                        py-1 text-base flex items-center justify-center transition-all relative group rounded-lg
                         ${mode === 'SELL'
-                            ? 'bg-red-500 text-white border-b-2 border-red-700 active:border-b-0 active:translate-y-[2px] shadow-sm'
+                            ? 'bg-gradient-to-r from-red-400 to-red-600 text-white border-b-2 border-red-700 active:border-b-0 active:translate-y-[2px] shadow-[0_0_15px_var(--shadow-strong)] scale-105'
                             : 'bg-gray-100 text-gray-400 border-b-2 border-gray-200 hover:bg-gray-200'
                         }
                     `}
                 >
-                    {mode === 'SELL' && <span className="absolute left-1.5 top-1/2 -translate-y-1/2 w-1 h-1 bg-white rounded-full"></span>}
-                    SELL
+                    {mode === 'SELL' && <span className="absolute left-1.5 top-1/2 -translate-y-1/2 w-1 h-1 bg-white rounded-lg"></span>}
+                    매도
                 </button>
             </div>
 
@@ -469,16 +479,16 @@ function MiniTradingConsole() {
             <div className="relative z-10 grid grid-cols-2 gap-2 px-1">
                 {/* HOLDING */}
                 <div className={`flex flex-col items-end p-1 rounded-sm border ${mode === 'SELL' ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-100'} transition-colors`}>
-                    <span className="font-pixel text-[9px] text-gray-500 uppercase leading-none mb-0.5">Holding</span>
-                    <span className={`font-pixel font-bold leading-none ${mode === 'SELL' ? 'text-lg text-red-600' : 'text-sm text-gray-800'}`}>
+                    <span className="text-[9px] text-gray-500 uppercase leading-none mb-0.5">보유 잔고</span>
+                    <span className={`font-bold leading-none ${mode === 'SELL' ? 'text-lg text-red-600' : 'text-sm text-gray-800'}`}>
                         {currentHolding.toLocaleString()}
                     </span>
                 </div>
 
                 {/* BALANCE */}
                 <div className={`flex flex-col items-end p-1 rounded-sm border ${mode === 'BUY' ? 'bg-blue-50 border-blue-200' : 'bg-gray-50 border-gray-100'} transition-colors`}>
-                    <span className="font-pixel text-[9px] text-gray-500 uppercase leading-none mb-0.5">Balance</span>
-                    <span className={`font-pixel font-bold leading-none ${mode === 'BUY' ? 'text-lg text-blue-600' : 'text-sm text-gray-800'}`}>
+                    <span className="text-[9px] text-gray-500 uppercase leading-none mb-0.5">잔액</span>
+                    <span className={`font-bold leading-none ${mode === 'BUY' ? 'text-lg text-blue-600' : 'text-sm text-gray-800'}`}>
                         {formatKRW(user.balance)}
                     </span>
                 </div>
@@ -490,24 +500,51 @@ function MiniTradingConsole() {
                 {/* Combined Row: QTY & TOT */}
                 <div className="grid grid-cols-2 gap-1 h-8">
                     {/* QTY Input */}
-                    <div className={`flex items-center gap-0 border ${mode === 'BUY' ? 'border-blue-300' : 'border-red-300'} bg-white p-0.5 rounded-sm h-full`}>
-                        <div className="px-1 font-pixel text-[10px] font-bold text-gray-400 shrink-0">QTY</div>
-                        <div className="w-px h-3 bg-gray-200 mx-1 shrink-0"></div>
+                    <div className={`flex items-center gap-1 border ${mode === 'BUY' ? 'border-blue-300' : 'border-red-300'} bg-white p-0.5 rounded-sm h-full`}>
+                        <div className="px-1 text-[12px] font-bold text-gray-500 shrink-0">수량</div>
+                        <div className="w-px h-3 bg-gray-200 shrink-0"></div>
+
+                        {/* Minus Button */}
+                        <button
+                            onClick={() => {
+                                const current = quantity === '' ? 0 : quantity;
+                                if (current > 0) handleQuantityChange(String(current - 1));
+                            }}
+                            className="w-5 h-full flex items-center justify-center bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all rounded-full"
+                        >
+                            <Minus size={10} className="text-gray-600" />
+                        </button>
+
                         <input
                             type="number"
-                            min="1"
                             placeholder="0"
                             value={quantity}
                             onChange={(e) => handleQuantityChange(e.target.value)}
-                            className="flex-1 font-pixel text-sm p-0 text-right focus:outline-none min-w-0"
+                            className="flex-1 text-base font-bold p-0 text-center focus:outline-none min-w-0 no-spinner"
                         />
+
+                        {/* Plus Button */}
                         <button
                             onClick={() => {
-                                if (mode === 'BUY') setQuantity(maxBuy > 0 ? maxBuy : 1);
-                                else setQuantity(currentHolding > 0 ? currentHolding : 1);
+                                const current = quantity === '' ? 0 : quantity;
+                                handleQuantityChange(String(current + 1));
+                            }}
+                            className="w-5 h-full flex items-center justify-center bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all rounded-full"
+                        >
+                            <Plus size={10} className="text-gray-600" />
+                        </button>
+
+                        <button
+                            onClick={() => {
+                                if (mode === 'BUY') {
+                                    setQuantity(maxBuy > 0 ? maxBuy : 1);
+                                } else {
+                                    // SELL Mode: Strictly use currentHolding, even if 0
+                                    setQuantity(currentHolding);
+                                }
                             }}
                             className={`
-                                ml-1 px-1 py-0 text-[9px] font-pixel font-bold hover:opacity-80 transition-opacity rounded bg-gray-100 shrink-0
+                                ml-1 px-1 py-0 text-[9px] font-bold hover:opacity-80 transition-opacity rounded bg-gray-100 shrink-0 h-full flex items-center
                                 ${mode === 'BUY' ? 'text-blue-500' : 'text-red-500'}
                             `}
                         >
@@ -517,10 +554,9 @@ function MiniTradingConsole() {
 
                     {/* TOT Display */}
                     <div className={`flex items-center gap-0 border ${mode === 'BUY' ? 'border-blue-300' : 'border-red-300'} bg-gray-50 p-0.5 rounded-sm h-full`}>
-                        <div className="px-1 font-pixel text-[10px] font-bold text-gray-400 shrink-0">TOT</div>
-                        <div className="w-px h-3 bg-gray-200 mx-1 shrink-0"></div>
-                        <div className={`flex-1 font-pixel text-sm font-bold text-right p-0 ${mode === 'BUY' ? 'text-blue-600' : 'text-red-600'} truncate`}>
-                            {formatKRW(totalCost)}
+                        <div className="px-1 text-[12px] font-bold text-gray-500 shrink-0">총액</div>
+                        <div className={`flex-1 text-base font-bold text-right p-0 truncate`}>
+                            {totalCost.toLocaleString()}
                         </div>
                     </div>
                 </div>
@@ -530,7 +566,7 @@ function MiniTradingConsole() {
                     onClick={handleExecute}
                     disabled={!numericQty || numericQty <= 0}
                     className={`
-                        w-full py-1.5 font-pixel text-base font-bold text-white rounded-sm shadow-sm
+                        w-full py-1.5 text-base font-bold text-white rounded-sm shadow-sm
                         transition-all flex items-center justify-center gap-2
                         ${mode === 'BUY'
                             ? 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 disabled:bg-blue-300'
@@ -539,7 +575,7 @@ function MiniTradingConsole() {
                         disabled:cursor-not-allowed disabled:shadow-none
                     `}
                 >
-                    {mode === 'BUY' ? 'BUY NOW' : 'SELL NOW'}
+                    {mode === 'BUY' ? '매수 주문' : '매도 주문'}
                 </button>
             </div>
 
