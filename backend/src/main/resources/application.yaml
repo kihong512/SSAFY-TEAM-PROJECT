@@ -12,6 +12,13 @@ spring:
       ddl-auto: update
     show-sql: true
 
+  # Server Tuning
+  server:
+    tomcat:
+      threads:
+        max: 400 # Optimized for 2000 users with Redis caching
+      max-connections: 10000
+
   # Mail 설정 (Gmail)
   mail:
     host: smtp.gmail.com
