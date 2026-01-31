@@ -38,9 +38,7 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
                     sender: body.sender,
                     content: body.content,
                     timestamp: new Date(body.timestamp).toLocaleTimeString(),
-                    assetId: Number(stockId),
-                    rank: 0,
-                    level: 1
+                    assetId: Number(stockId)
                 };
                 setMessages(prev => [...prev, incominMsg]);
             } catch (e) {
@@ -133,7 +131,6 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
                     </div>
                 )}
                 {messages.map((msg) => {
-                    const isTopRank = msg.rank && msg.rank <= 3;
                     const isUser = msg.sender === user.nickname;
 
                     return (
@@ -143,25 +140,10 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
                         )}>
                             {/* User Info Line */}
                             <div className="flex items-center gap-2 px-1">
-                                {isTopRank && (
-                                    <span className={cn(
-                                        "text-[10px] font-black px-1.5 rounded",
-                                        msg.rank === 1 ? 'bg-yellow-500 text-white' :
-                                            msg.rank === 2 ? 'bg-slate-400 text-white' :
-                                                'bg-amber-700 text-white'
-                                    )}>
-                                        #{msg.rank}
-                                    </span>
-                                )}
-                                {msg.level && (
-                                    <span className="text-[10px] bg-slate-200 text-slate-600 px-1 rounded font-bold font-pixel">
-                                        LV.{msg.level}
-                                    </span>
-                                )}
                                 <span className="text-xs font-bold text-slate-700">
                                     {msg.sender}
                                 </span>
-                                <span className="text-[10px] text-slate-400 ml-auto tabular-nums">
+                                <span className="text-[10px] text-slate-400 tabular-nums">
                                     {msg.timestamp}
                                 </span>
                             </div>
@@ -171,9 +153,7 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
                                 "relative p-2.5 rounded-xl text-sm font-medium border-2 shadow-sm max-w-[90%] break-words",
                                 isUser
                                     ? "bg-blue-500 text-white border-blue-600 rounded-tr-sm"
-                                    : msg.rank && msg.rank <= 3
-                                        ? "bg-yellow-50 border-yellow-200 text-yellow-900 rounded-tl-sm"
-                                        : "bg-white border-slate-200 text-slate-700 rounded-tl-sm"
+                                    : "bg-white border-slate-200 text-slate-700 rounded-tl-sm"
                             )}>
                                 {msg.content}
                             </div>
