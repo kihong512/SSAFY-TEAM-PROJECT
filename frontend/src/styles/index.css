@@ -78,22 +78,50 @@ body {
         0%,
         100% {
             transform: translateY(0) scale(1) rotate(-2deg);
-            opacity: 0.5;
+            opacity: 0.4;
         }
 
         25% {
-            transform: translateY(-10px) scale(1.1) rotate(2deg);
-            opacity: 0.85;
-        }
-
-        50% {
-            transform: translateY(-20px) scale(1.25) rotate(-1deg);
+            transform: translateY(-3px) scale(1.05) rotate(1deg);
             opacity: 0.7;
         }
 
-        75% {
-            transform: translateY(-10px) scale(1.1) rotate(1deg);
-            opacity: 0.95;
+        50% {
+            transform: translateY(-6px) scale(1.1) rotate(-1deg);
+            opacity: 0.5;
         }
+
+        75% {
+            transform: translateY(-3px) scale(1.05) rotate(1deg);
+            opacity: 0.8;
+        }
+    }
+
+    .ticket-shape {
+        mask-image: radial-gradient(circle at 0% 50%, transparent 8px, black 8.5px),
+            radial-gradient(circle at 100% 50%, transparent 8px, black 8.5px);
+        mask-composite: intersect;
+        -webkit-mask-image: radial-gradient(circle at 0% 50%, transparent 8px, black 8.5px),
+            radial-gradient(circle at 100% 50%, transparent 8px, black 8.5px);
+        -webkit-mask-composite: source-in;
+    }
+
+    .animate-shine {
+        animation: shine 3s infinite linear;
+    }
+
+    @keyframes shine {
+        0% {
+            transform: translateX(-100%) skewX(-35deg);
+        }
+
+        30%,
+        100% {
+            transform: translateX(200%) skewX(-35deg);
+        }
+    }
+
+    .animate-intense-glow {
+        animation: intense-glow 2s infinite ease-in-out;
     }
 }
