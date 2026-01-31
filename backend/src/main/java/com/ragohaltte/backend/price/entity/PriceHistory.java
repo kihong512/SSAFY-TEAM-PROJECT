@@ -31,6 +31,16 @@ public class PriceHistory {
 
 
 
+    @Column(name = "asset_name_snapshot", length = 100)
+    private String assetNameSnapshot;
+
     @Column(nullable = false)
     private LocalDate marketDate;
+
+    public PriceHistory(Asset asset, BigDecimal price, LocalDate marketDate) {
+        this.asset = asset;
+        this.assetNameSnapshot = asset.getName();
+        this.price = price;
+        this.marketDate = marketDate;
+    }
 }
