@@ -104,15 +104,15 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
             <div className="bg-[#f5f5f5] p-2 flex items-center justify-center shrink-0">
                 <div className="flex items-center gap-2 text-[#314158] font-bold text-lg tracking-wide">
                     <MessageCircle size={20} className="fill-[#314158]" />
-                    <span>COMMUNITY</span>
+                    <span>커뮤니티</span>
                 </div>
             </div>
 
             {/* Topic Row */}
             <div className="bg-yellow-100 px-3 py-2 flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-1 font-bold text-yellow-800 text">
-                    <Hash size={13} />
-                    <span className="text-[15px]">TOPIC:</span>
+                <div className="flex items-center gap-1 font-bold text-yellow-800">
+                    <Hash size={12} />
+                    <span className="text-[12px] font-bold">토픽:</span>
                     <span className="px-1.5 rounded border border-yellow-200">
                         {stockName}
                     </span>
@@ -129,7 +129,7 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
             <div className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-3 bg-slate-50 min-h-0">
                 {messages.length === 0 && (
                     <div className="flex flex-col items-center justify-center h-full text-slate-400 space-y-2 opacity-60">
-                        <p className="font-pixel text-xs">Waiting for messages...</p>
+                        <p className="text-xs">메시지 대기중...</p>
                     </div>
                 )}
                 {messages.map((msg) => {
@@ -196,7 +196,7 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
                         value={inputValue}
                         onChange={(e) => setInputValue(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        placeholder={user.nickname ? `Msg as ${user.nickname}...` : "Login to chat"}
+                        placeholder={user.nickname ? `메시지 보내기` : "로그인 후 메시지 보내기"}
                         disabled={!user.nickname}
                         className="flex-1 bg-slate-50 border-2 border-slate-200 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:border-yellow-400 focus:bg-white transition-all disabled:opacity-50"
                     />
