@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useMemo } from 'react';
+import { useEffect, useRef, useMemo, memo } from 'react';
 import { createChart, ColorType, AreaSeries } from 'lightweight-charts';
 
 interface CanvasStockChartProps {
@@ -7,7 +7,7 @@ interface CanvasStockChartProps {
     color?: string;
 }
 
-export const CanvasStockChart = ({
+export const CanvasStockChart = memo(({
     data,
     currentPrice,
     color = '#3b82f6',
@@ -15,15 +15,7 @@ export const CanvasStockChart = ({
     const chartContainerRef = useRef<HTMLDivElement>(null);
     const chartRef = useRef<ReturnType<typeof createChart> | null>(null);
     const seriesRef = useRef<any>(null);
-
-    // Tooltip State
-    const [tooltipData, setTooltipData] = useState<{
-        price: number;
-        dateStr: string;
-        x: number;
-        y: number;
-        visible: boolean;
-    } | null>(null);
+    const tooltipRef = useRef<HTMLDivElement>(null);
 
     // Determine Chart Color
     const chartColor = useMemo(() => {
@@ -114,29 +106,54 @@ export const CanvasStockChart = ({
             chart.timeScale().fitContent();
         }
 
-        // Subscribe to Crosshair Move for Custom Tooltip
+        // Subscribe to Crosshair Move for Custom Tooltip (Direct DOM Manipulation)
         chart.subscribeCrosshairMove((param) => {
+            if (!tooltipRef.current || !chartContainerRef.current) return;
+
             if (
                 param.point === undefined ||
                 !param.time ||
                 param.point.x < 0 ||
-                param.point.x > chartContainerRef.current!.clientWidth ||
+                param.point.x > chartContainerRef.current.clientWidth ||
                 param.point.y < 0 ||
-                param.point.y > chartContainerRef.current!.clientHeight
+                param.point.y > chartContainerRef.current.clientHeight
             ) {
-                setTooltipData(null);
+                tooltipRef.current.style.display = 'none';
             } else {
                 const dateStr = param.time as string;
                 const price = param.seriesData.get(areaSeries) as number | undefined;
 
                 if (price !== undefined) {
-                    setTooltipData({
-                        price,
-                        dateStr,
-                        x: param.point.x,
-                        y: param.point.y,
-                        visible: true
-                    });
+                    tooltipRef.current.style.display = 'flex';
+
+                    // Smart Position Logic
+                    const tooltipWidth = 130;
+                    const tooltipHeight = 60;
+                    const containerWidth = chartContainerRef.current.clientWidth;
+
+                    let left = param.point.x + 15;
+                    // If tooltip goes off right edge, move it to left of cursor
+                    if (left + tooltipWidth > containerWidth) {
+                        left = param.point.x - tooltipWidth - 15;
+                    }
+
+                    const top = Math.max(10, param.point.y - 40);
+
+                    tooltipRef.current.style.left = `${left}px`;
+                    tooltipRef.current.style.top = `${top}px`;
+
+                    // Update Content
+                    tooltipRef.current.innerHTML = `
+                        <div class="text-slate-500 text-xs font-bold border-b border-slate-100 pb-1 mb-1">
+                            ${dateStr}
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs text-slate-400 font-bold uppercase">PRICE</span>
+                            <div class="text-lg font-bold text-slate-800 tabular-nums">
+                                ₩${Math.round(price).toLocaleString()}
+                            </div>
+                        </div>
+                    `;
                 }
             }
         });
@@ -171,7 +188,6 @@ export const CanvasStockChart = ({
         if (!seriesRef.current || !data.length || currentPrice === undefined) return;
 
         // 1. Update the latest bar with the current price
-        // We assume the current price belongs to the last time point in the data
         const lastDataPoint = data[data.length - 1];
         if (lastDataPoint) {
             seriesRef.current.update({
@@ -196,27 +212,16 @@ export const CanvasStockChart = ({
         <div className="relative w-full h-full group">
             <div ref={chartContainerRef} className="w-full h-full" />
 
-            {/* Custom Tooltip Overlay */}
-            {tooltipData && (
-                <div
-                    className="absolute bg-white/95 backdrop-blur-sm border border-slate-200 shadow-lg px-3 py-2 rounded-lg pointer-events-none z-50 flex flex-col gap-1 min-w-[120px]"
-                    style={{
-                        left: Math.min(tooltipData.x + 15, (chartContainerRef.current?.clientWidth || 500) - 140),
-                        top: Math.max(10, tooltipData.y - 40),
-                        fontFamily: "'VT323', monospace"
-                    }}
-                >
-                    <div className="text-slate-500 text-xs font-bold border-b border-slate-100 pb-1 mb-1">
-                        {tooltipData.dateStr}
-                    </div>
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs text-slate-400 font-bold uppercase">PRICE</span>
-                        <div className="text-lg font-bold text-slate-800 tabular-nums">
-                            ₩{Math.round(tooltipData.price).toLocaleString()}
-                        </div>
-                    </div>
-                </div>
-            )}
+            {/* Direct DOM Manipulation Tooltip */}
+            <div
+                ref={tooltipRef}
+                className="absolute bg-white/95 backdrop-blur-sm border border-slate-200 shadow-lg px-3 py-2 rounded-lg pointer-events-none z-50 flex-col min-w-[120px]"
+                style={{
+                    display: 'none',
+                    fontFamily: "'VT323', monospace",
+                    transition: 'opacity 0.1s ease',
+                }}
+            />
         </div>
     );
-};
+});
