@@ -29,6 +29,21 @@ public class GameState {
     @Column(name = "auto_stop_date")
     private LocalDate autoStopDate;
 
+    // System Settings
+    @Column(name = "initial_capital", nullable = false)
+    @Builder.Default
+    private java.math.BigDecimal initialCapital = new java.math.BigDecimal("10000000"); // Default 10M
+
+    @Column(name = "lottery_ticket_price", nullable = false)
+    @Builder.Default
+    private java.math.BigDecimal lotteryTicketPrice = new java.math.BigDecimal("1000"); // Default 1000
+
+    @Column(name = "scheduled_lottery_ticket_price")
+    private java.math.BigDecimal scheduledLotteryTicketPrice;
+
+    @Column(name = "scheduled_lottery_round")
+    private Integer scheduledLotteryRound;
+
     public void update(Boolean isPlaying, LocalDate gameDate, Integer gameSpeed, LocalDate autoStopDate) {
         if (isPlaying != null)
             this.isPlaying = isPlaying;
@@ -38,5 +53,12 @@ public class GameState {
             this.gameSpeed = gameSpeed;
         if (autoStopDate != null)
             this.autoStopDate = autoStopDate;
+    }
+
+    public void updateSettings(java.math.BigDecimal initialCapital, java.math.BigDecimal lotteryTicketPrice) {
+        if (initialCapital != null)
+            this.initialCapital = initialCapital;
+        if (lotteryTicketPrice != null)
+            this.lotteryTicketPrice = lotteryTicketPrice;
     }
 }

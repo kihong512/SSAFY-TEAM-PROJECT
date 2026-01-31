@@ -38,13 +38,15 @@ public class LotteryServiceImpl implements LotteryService {
 
         // 복권 시스템 상수
         private static final int DEFAULT_TARGET_SEQUENCE = 100; // 라운드당 목표 티켓 수
-        private static final BigDecimal DEFAULT_UNIT_PRICE = BigDecimal.valueOf(1_000); // 티켓 가격 (1,000원) - 테스트용 인하
+        // private static final BigDecimal DEFAULT_UNIT_PRICE =
+        // BigDecimal.valueOf(1_000); // 티켓 가격 (1,000원) - 테스트용 인하
         private static final BigDecimal PRIZE_RATE = BigDecimal.valueOf(0.5); // 상금 비율 (50%)
 
         private final LotteryTicketRepository lotteryTicketRepository;
         private final LotteryRoundRepository lotteryRoundRepository;
         private final LotteryLogRepository lotteryLogRepository;
         private final UserRepository userRepository;
+        private final com.ragohaltte.backend.common.service.GameStateService gameStateService; // Changed
         private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate; // WebSocket 추가
 
         private final Random random = new Random();
@@ -61,12 +63,20 @@ public class LotteryServiceImpl implements LotteryService {
                         throw new IllegalArgumentException("구매 수량은 1장 이상이어야 합니다.");
                 }
 
-                // 전체 필요 금액 검증 (가격 변동이 없으므로 단순 계산)
-                // 주의: 라운드가 변경되어도 현재 로직상 가격은 상수로 고정(1000원)이므로 미리 체크 가능
-                BigDecimal estimatedTotalCost = DEFAULT_UNIT_PRICE.multiply(BigDecimal.valueOf(requestedCount));
+                // 2. 현재 활성 라운드 조회 (가격 확인용)
+                LotteryRound checkRound = getOrCreateActiveRoundWithLock();
+
+                // 전체 필요 금액 검증
+                BigDecimal currentPrice = checkRound.getUnitPrice();
+                BigDecimal estimatedTotalCost = currentPrice.multiply(BigDecimal.valueOf(requestedCount));
+
                 if (user.getTotalBalance().compareTo(estimatedTotalCost) < 0) {
-                        throw new IllegalArgumentException("INSUFFICIENT_BALANCE");
+                        String errorMsg = String.format("잔액이 부족합니다. (보유: %s원, 필요: %s원)",
+                                        user.getTotalBalance(), estimatedTotalCost);
+                        throw new IllegalArgumentException(errorMsg);
                 }
+
+                // (Original Step 2 removed as we moved it up)
 
                 List<LotteryTicket> allPurchasedTickets = new ArrayList<>();
                 int remainingToBuy = requestedCount;
@@ -323,11 +333,14 @@ public class LotteryServiceImpl implements LotteryService {
                                 .map(round -> round.getRoundNumber() + 1)
                                 .orElse(1);
 
+                // Check for scheduled price change
+                gameStateService.checkAndApplyScheduledPrice(nextRoundNumber);
+
                 LotteryRound newRound = LotteryRound.builder()
                                 .roundNumber(nextRoundNumber)
                                 .currentSequence(0)
                                 .targetSequence(DEFAULT_TARGET_SEQUENCE)
-                                .unitPrice(DEFAULT_UNIT_PRICE)
+                                .unitPrice(gameStateService.getLotteryTicketPrice()) // Dynamic Price (possibly updated)
                                 .totalPool(BigDecimal.ZERO)
                                 .prizeAmount(BigDecimal.ZERO)
                                 .burnAmount(BigDecimal.ZERO)

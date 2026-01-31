@@ -46,6 +46,9 @@ public class User extends BaseTimeEntity {
     @Column(precision = 5, scale = 4)
     private BigDecimal commissionRate;
 
+    @Column(precision = 20, scale = 2)
+    private BigDecimal initialBalance; // 가입 시 초기 자금 (ROI 계산용)
+
     private Integer currentRank;
     private Boolean canStream;
 
@@ -57,7 +60,8 @@ public class User extends BaseTimeEntity {
     private LocalDateTime lastLoginAt;
 
     @Builder
-    public User(String nickname, String loginId, String password, String guestIdentifier, String email) {
+    public User(String nickname, String loginId, String password, String guestIdentifier, String email,
+            BigDecimal initialBalance) {
         this.nickname = nickname;
         this.loginId = loginId;
         this.password = password;
@@ -65,7 +69,10 @@ public class User extends BaseTimeEntity {
         this.email = email;
         this.emailVerified = false;
         this.role = (loginId != null) ? UserRole.USER : UserRole.GUEST;
-        this.totalBalance = new BigDecimal("10000000");
+        this.emailVerified = false;
+        this.role = (loginId != null) ? UserRole.USER : UserRole.GUEST;
+        this.totalBalance = (initialBalance != null) ? initialBalance : new BigDecimal("10000000");
+        this.initialBalance = this.totalBalance; // 초기 자금 기록
         this.commissionRate = new BigDecimal("0.0015");
         this.canStream = true; // 모든 사용자 방송 가능
         this.totalStreamTimeSeconds = 0L;
@@ -98,6 +105,11 @@ public class User extends BaseTimeEntity {
 
     public void updateBalance(BigDecimal newBalance) {
         this.totalBalance = newBalance;
+    }
+
+    public BigDecimal getInitialBalance() {
+        // Migration support: return default if null
+        return (this.initialBalance != null) ? this.initialBalance : new BigDecimal("10000000");
     }
 
     public void setEmail(String email) {
