@@ -98,7 +98,7 @@ export function Leaderboard({ entries, onLiveClick, currentUserNickname }: Leade
                                 <span className="text-[var(--color-text-secondary)] font-bold w-10 text-center shrink-0">#{entry.rank}</span>
                                 <span className="text-[var(--color-text-primary)] font-bold text-left truncate">{entry.nickname}</span>
                             </div>
-                            <span className={`text-sm font-bold text-right shrink-0 ${entry.roi >= 0 ? "text-[var(--color-primary)]" : "text-[var(--color-text-muted)]"}`}>
+                            <span className={`text-sm font-bold text-right shrink-0 ${entry.roi > 0 ? "text-[#FF4D6D]" : "text-[var(--color-text-muted)]"}`}>
                                 {entry.roi}%
                             </span>
                         </div>

@@ -15,6 +15,7 @@ import {
     Area,
     AreaChart
 } from "recharts";
+import { Tooltip as CustomTooltip, TooltipTrigger, TooltipContent } from './ui/tooltip';
 
 interface StockDetailCenterProps {
     stock: Stock;
@@ -238,12 +239,22 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
 
             {/* 1. Top Thin Title Bar */}
             <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 shrink-0 bg-[#f5f5f5]">
-                <button
-                    onClick={() => navigate(-1)}
-                    className="flex items-center justify-center w-8 h-8 rounded-lg bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95"
-                >
-                    <ArrowLeft size={18} strokeWidth={2.5} />
-                </button>
+                <CustomTooltip>
+                    <TooltipTrigger asChild>
+                        <button
+                            onClick={() => navigate(-1)}
+                            className="flex items-center justify-center w-8 h-8 rounded-lg bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95"
+                        >
+                            <ArrowLeft size={18} strokeWidth={2.5} />
+                        </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="bg-gray-900/95 backdrop-blur-md border-white/10">
+                        <div className="flex items-center gap-2">
+                            <span className="text-lg">🏠</span>
+                            <span className="text-white font-medium">메인 화면으로 돌아가기</span>
+                        </div>
+                    </TooltipContent>
+                </CustomTooltip>
             </div>
 
             {/* 2. Compact Header Section */}
@@ -421,7 +432,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
 
                         {/* 1. Quantity Block */}
                         <div className="flex-[2] flex flex-col justify-center px-4 border border-slate-100 relative group h-full">
-                            <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Quantity</label>
+                            <label className="text-[12px] text-slate-400 font-bold uppercase tracking-wider mb-1">수량</label>
                             <div className="flex items-center gap-1">
                                 <input
                                     type="number"
@@ -454,7 +465,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
 
                         {/* 2. Estimate Block */}
                         <div className="flex-[2] flex flex-col justify-center px-2 h-full">
-                            <label className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Estimate</label>
+                            <label className="text-[12px] text-slate-400 font-bold uppercase tracking-wider mb-1">평가액</label>
                             <div className="text-xl font-bold text-slate-800 tracking-tighter">
                                 {new Intl.NumberFormat('ko-KR').format(currentPrice * quantity)} 원
                             </div>
@@ -463,7 +474,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                         {/* 3. Info Block */}
                         <div className="flex-[2] flex flex-col justify-center px-4 text-right h-full gap-0.5">
                             <div className="flex justify-between items-baseline">
-                                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Holding</span>
+                                <span className="text-[12px] text-slate-500 font-bold uppercase tracking-wider">잔고</span>
                                 <span className={`font-bold transition-all tabular-nums
                                     ${tradeMode === 'sell'
                                         ? 'text-xl text-red-600'
@@ -473,7 +484,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                                 </span>
                             </div>
                             <div className="flex justify-between items-baseline">
-                                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Balance</span>
+                                <span className="text-[12px] text-slate-500 font-bold uppercase tracking-wider">잔액</span>
                                 <span className={`font-bold transition-all tabular-nums
                                     ${tradeMode === 'buy'
                                         ? 'text-xl text-red-600'
