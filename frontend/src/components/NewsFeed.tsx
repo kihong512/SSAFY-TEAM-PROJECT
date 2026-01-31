@@ -13,6 +13,8 @@ export function NewsFeed() {
     const SECTOR_EMOJIS: Record<string, string> = {
         "반도체": "💾",
         "자동차": "🚗",
+        "차량": "🚗",
+        "차": "🚗",
         "IT/플랫폼": "🖥️",
         "바이오": "💊",
         "에너지": "⚡",
@@ -29,6 +31,7 @@ export function NewsFeed() {
         "조선": "🚢",
         "방산": "💣",
         "철강": "⛓️",
+        "제철": "⛓️",
         "원자재": "💰",
         "코인": "🪙",
         "시장": "📈",
@@ -38,9 +41,18 @@ export function NewsFeed() {
     const getRefinedCategory = (item: any) => {
         let category = item.sector;
 
-        // If no sector from backend, try to deduce or fallback
+        // If no sector from backend, try to find matching keyword in headline
         if (!category) {
-            category = "뉴스";
+            const headline = (item.headline || "").toLowerCase();
+            const matchedSector = Object.keys(SECTOR_EMOJIS).find(sector =>
+                headline.includes(sector) || headline.includes(sector.replace('/', ''))
+            );
+
+            if (matchedSector) {
+                category = matchedSector;
+            } else {
+                category = "뉴스";
+            }
         }
 
         // Emoji lookup
