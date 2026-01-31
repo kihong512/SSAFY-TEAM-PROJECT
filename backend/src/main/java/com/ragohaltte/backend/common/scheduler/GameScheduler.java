@@ -49,18 +49,24 @@ public class GameScheduler {
     private LocalDate autoStopDate = null;
     private int gameSpeedSeconds = 26; // Default 26 seconds
     private java.util.concurrent.ScheduledFuture<?> scheduledFuture;
+    
+    // Track the start time of the current day for client synchronization
+    private long lastDayStartTimeMillis = 0;
 
     public void startGame() {
         if (isRunning.get())
             return;
         gameStateService.setPlaying(true);
         isRunning.set(true);
+        
+        // When starting/resuming, we treat "now" as the start of the current day cycle
+        // to simplify sync logic for the first detailed tick.
+        // Ideally we would persist this too, but for now this is a good approximation for resume.
+        this.lastDayStartTimeMillis = System.currentTimeMillis();
+        
         startScheduling();
         log.info("Game Started/Resumed with speed: {}s", gameSpeedSeconds);
-        messagingTemplate.convertAndSend("/topic/game-status", Map.of(
-                "isPlaying", true,
-                "gameDate", getCurrentGameDate().toString(),
-                "gameSpeed", gameSpeedSeconds));
+        messagingTemplate.convertAndSend("/topic/game-status", getStatus());
     }
 
     @jakarta.annotation.PostConstruct
@@ -82,6 +88,8 @@ public class GameScheduler {
             log.info(">>>> Resuming game from persisted state...");
             // Manually set true to avoid double DB write in startGame (optimization)
             isRunning.set(true);
+            // On hard restart, we restart the tick.
+            this.lastDayStartTimeMillis = System.currentTimeMillis();
             startScheduling();
         }
     }
@@ -91,10 +99,7 @@ public class GameScheduler {
         isRunning.set(false);
         stopScheduling();
         log.info("Game Stopped/Paused");
-        messagingTemplate.convertAndSend("/topic/game-status", Map.of(
-                "isPlaying", false,
-                "gameDate", getCurrentGameDate().toString(),
-                "gameSpeed", gameSpeedSeconds));
+        messagingTemplate.convertAndSend("/topic/game-status", getStatus());
     }
 
     public LocalDate getCurrentGameDate() {
@@ -111,21 +116,26 @@ public class GameScheduler {
     public void setGameDate(LocalDate date) {
         gameStateService.setGameDate(date);
         redisTemplate.opsForValue().set(GAME_DATE_KEY, date.toString());
+        // Reset day start time logically
+        this.lastDayStartTimeMillis = System.currentTimeMillis();
+        
         log.info("Game Date manually set to: {}", date);
         messagingTemplate.convertAndSend("/topic/game-date", date.toString());
+        // Force status update to sync progress bar
+        messagingTemplate.convertAndSend("/topic/game-status", getStatus());
     }
 
     public void setGameSpeed(int seconds) {
         gameStateService.setGameSpeed(seconds);
         this.gameSpeedSeconds = seconds;
+        // On speed change, we essentially restart the tick timer logic to avoid movement jumps
+        this.lastDayStartTimeMillis = System.currentTimeMillis();
+        
         if (isRunning.get()) {
             startScheduling(); // Restart with new speed
         }
         log.info("Game Speed set to: {} seconds", seconds);
-        messagingTemplate.convertAndSend("/topic/game-status", Map.of(
-                "isPlaying", isRunning.get(),
-                "gameDate", getCurrentGameDate().toString(),
-                "gameSpeed", gameSpeedSeconds));
+        messagingTemplate.convertAndSend("/topic/game-status", getStatus());
     }
 
     private void startScheduling() {
@@ -143,12 +153,15 @@ public class GameScheduler {
 
     public Map<String, Object> getStatus() {
         Map<String, Object> status = new HashMap<>();
-        status.put("isPlaying", isRunning.get()); // Key matching frontend
+        status.put("isPlaying", isRunning.get());
         status.put("autoStopDate", autoStopDate);
         status.put("gameSpeed", gameSpeedSeconds);
-
-        // Include the current game date
         status.put("gameDate", getCurrentGameDate().toString());
+        
+        // Time Synchronization Fields
+        status.put("serverTime", System.currentTimeMillis());
+        status.put("dayStartTime", lastDayStartTimeMillis);
+        
         return status;
     }
 
@@ -159,6 +172,9 @@ public class GameScheduler {
         }
 
         try {
+            // Update Start Time for this new day
+            this.lastDayStartTimeMillis = System.currentTimeMillis();
+
             // 1. Get Current Game Date from Redis (Primary Cache)
             Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
             LocalDate currentDate;
