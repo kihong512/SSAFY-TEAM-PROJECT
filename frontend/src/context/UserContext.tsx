@@ -308,8 +308,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 id: fetchedUser.id,
                 nickname: fetchedUser.nickname || nickname,
                 role: fetchedUser.role,
-                totalBalance: fetchedUser.totalBalance || 10000000,
-                balance: fetchedUser.totalBalance || 10000000,
+                totalBalance: fetchedUser.totalBalance ?? 10000000,
+                balance: fetchedUser.totalBalance ?? 10000000,
                 token: fetchedUser.token
             }));
             setIsLoggedIn(true);

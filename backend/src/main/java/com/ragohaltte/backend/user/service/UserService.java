@@ -34,6 +34,7 @@ public class UserService {
     private final JwtTokenProvider jwtTokenProvider;
     private final HoldingRepository holdingRepository;
     private final PriceHistoryRepository priceHistoryRepository;
+    private final com.ragohaltte.backend.common.service.GameStateService gameStateService;
     private final GameScheduler gameScheduler;
     private final PasswordEncoder passwordEncoder;
 
@@ -43,17 +44,17 @@ public class UserService {
             JwtTokenProvider jwtTokenProvider,
             HoldingRepository holdingRepository,
             PriceHistoryRepository priceHistoryRepository,
+            com.ragohaltte.backend.common.service.GameStateService gameStateService,
             @Lazy GameScheduler gameScheduler,
             PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.jwtTokenProvider = jwtTokenProvider;
         this.holdingRepository = holdingRepository;
         this.priceHistoryRepository = priceHistoryRepository;
+        this.gameStateService = gameStateService;
         this.gameScheduler = gameScheduler;
         this.passwordEncoder = passwordEncoder;
     }
-
-    private static final BigDecimal INITIAL_BALANCE = new BigDecimal("10000000"); // 초기 자금 1천만원
 
     public java.util.List<UserResponse> getAllUsers() {
         return userRepository.findAll().stream()
@@ -97,10 +98,12 @@ public class UserService {
         // 2. Create Guest User
         // Nickname format: Guest_ShortUuid
         String nickname = "Guest_" + guestId.substring(0, 8);
+        java.math.BigDecimal initialCapital = gameStateService.getInitialCapital();
 
         User guestUser = User.builder()
                 .guestIdentifier(guestId)
                 .nickname(nickname)
+                .initialBalance(initialCapital)
                 .build();
 
         userRepository.save(guestUser);
@@ -122,9 +125,10 @@ public class UserService {
     @Transactional
     public UserResponse adjustROI(CustomUserDetails userDetails, int percentage) {
         User user = userDetails.getUser();
+        BigDecimal initialBalance = user.getInitialBalance();
 
         // ROI 10% = 잔액 1,000,000원 (초기 자금의 10%)
-        BigDecimal adjustment = INITIAL_BALANCE.multiply(new BigDecimal(percentage)).divide(new BigDecimal("100"));
+        BigDecimal adjustment = initialBalance.multiply(new BigDecimal(percentage)).divide(new BigDecimal("100"));
         BigDecimal newBalance = user.getTotalBalance().add(adjustment);
 
         // 잔액 업데이트
@@ -139,7 +143,7 @@ public class UserService {
 
     public UserResponse buildUserResponse(User user, String token) {
         BigDecimal totalAssets = calculateTotalAssets(user);
-        BigDecimal roi = calculateROI(totalAssets);
+        BigDecimal roi = calculateROI(user, totalAssets);
         long rank = userRepository.countByTotalBalanceGreaterThanAndIsDeletedFalse(user.getTotalBalance()) + 1;
 
         UserResponse response = UserResponse.builder()
@@ -158,12 +162,14 @@ public class UserService {
         return response;
     }
 
-    private BigDecimal calculateROI(BigDecimal currentBalance) {
-        if (currentBalance == null || INITIAL_BALANCE.compareTo(BigDecimal.ZERO) == 0) {
+    private BigDecimal calculateROI(User user, BigDecimal currentBalance) {
+        BigDecimal initialBalance = user.getInitialBalance();
+
+        if (currentBalance == null || initialBalance.compareTo(BigDecimal.ZERO) == 0) {
             return BigDecimal.ZERO;
         }
-        BigDecimal profit = currentBalance.subtract(INITIAL_BALANCE);
-        return profit.divide(INITIAL_BALANCE, 4, RoundingMode.HALF_UP)
+        BigDecimal profit = currentBalance.subtract(initialBalance);
+        return profit.divide(initialBalance, 4, RoundingMode.HALF_UP)
                 .multiply(new BigDecimal("100"))
                 .setScale(1, RoundingMode.HALF_UP);
     }
