@@ -6,7 +6,6 @@ export const GameProgressBoard = () => {
     const { gameDate } = useMarket();
 
     const [progress, setProgress] = useState(0);
-    const [secondsLeft, setSecondsLeft] = useState(0);
     const [overrunMs, setOverrunMs] = useState(0); // Track how long we are "waiting" after 100%
 
     const [serverSync, setServerSync] = useState<{
@@ -77,11 +76,8 @@ export const GameProgressBoard = () => {
                 if (newProgress < 0) newProgress = 0;
             }
 
-            const realTotalMs = activeGameSpeed * 1000;
-            const timeLeft = Math.max(Math.ceil((realTotalMs - elapsedMs) / 1000), 0);
 
             setProgress(newProgress);
-            setSecondsLeft(timeLeft);
 
             animationFrameRef.current = requestAnimationFrame(animate);
         };
