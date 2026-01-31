@@ -14,6 +14,7 @@ export interface NewsResponse {
     marketDate: string;
     assetName: string;
     fluctuationRate: number;
+    assetId?: number;
 }
 
 /**
@@ -32,7 +33,8 @@ export const fetchNews = async (): Promise<NewsItem[]> => {
             id: news.id.toString(),
             headline: news.title,
             timestamp: new Date(news.marketDate).toLocaleDateString(),
-            isNew: false
+            isNew: false,
+            assetId: news.assetId
         }));
     } catch (error) {
         console.error('❌ Failed to fetch news:', error);
@@ -52,7 +54,8 @@ export const fetchRecentNews = async (days: number = 7): Promise<NewsItem[]> => 
             id: news.id.toString(),
             headline: news.title,
             timestamp: new Date(news.marketDate).toLocaleDateString(),
-            isNew: false
+            isNew: false,
+            assetId: news.assetId
         }));
     } catch (error) {
         console.error('❌ Failed to fetch recent news:', error);

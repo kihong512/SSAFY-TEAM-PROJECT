@@ -88,7 +88,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
 
                 {/* List Header */}
                 {viewMode === "list" && (
-                    <div className="grid grid-cols-[60px_2fr_1.5fr_1fr_1fr] sticky top-0 z-20 px-6 py-4 mb-3 text-[var(--color-text-secondary)] text-xs font-bold uppercase tracking-[0.2em] bg-white/90 backdrop-blur-md border-b-2 border-[var(--color-border-light)] rounded-t-xl shadow-sm shrink-0">
+                    <div className="grid grid-cols-[60px_2fr_1.5fr_1fr_1fr] sticky top-0 z-20 px-6 py-4 mb-3 text-[var(--color-text-secondary)] text-xs font-bold uppercase tracking-[0.2em] bg-[#f5f5f5] border-b-2 border-[var(--color-border-light)] rounded-t-xl shadow-sm shrink-0">
                         <div></div>
                         <div>종목명</div>
                         <div className="text-right">현재가</div>
@@ -119,7 +119,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                     </div>
                                 </div>
 
-                                <div className={`text-right text-base font-bold ${stock.change > 0 ? "text-red-400" : stock.change < 0 ? "text-blue-400" : "text-gray-500"}`}>
+                                <div className={`text-right text-base font-bold text-slate-600`}>
                                     ₩{stock.price.toLocaleString()}
                                 </div>
 
@@ -136,7 +136,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                 ) : (
                                     <>
                                         <div className="col-span-2 flex items-center justify-center">
-                                            <span className="text-base font-bold px-2 py-0.5 rounded uppercase tracking-wide translate-x-10">
+                                            <span className="text-slate-600 font-bold px-2 py-0.5 rounded uppercase tracking-wide translate-x-10">
                                                 휴장
                                             </span>
                                         </div>
@@ -160,7 +160,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                         )}
                                     </div>
 
-                                    <div className={`text-base font-bold mb-1.5 ${stock.change > 0 ? "text-[var(--color-primary)]" : stock.change < 0 ? "text-[var(--color-primary)]" : "text-[var(--color-text-secondary)]"}`}>
+                                    <div className={`text-base font-bold mb-1.5 text-slate-500`}>
                                         ₩{stock.price.toLocaleString()}
                                     </div>
 

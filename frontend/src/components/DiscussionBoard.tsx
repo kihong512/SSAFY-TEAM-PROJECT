@@ -98,29 +98,29 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
     };
 
     return (
-        <div className="h-full flex flex-col bg-white rounded-xl border-4 border-[#f5f5f5] shadow-[0_8px_0_rgba(250,204,21,0.4)] overflow-hidden relative">
+        <div className="h-full flex flex-col bg-white rounded-xl border-4 border-[#f5f5f5] overflow-hidden relative">
 
             {/* Header Strip */}
             <div className="bg-[#f5f5f5] p-2 flex items-center justify-center shrink-0">
                 <div className="flex items-center gap-2 text-[#314158] font-bold text-lg tracking-wide">
                     <MessageCircle size={20} className="fill-[#314158]" />
-                    <span>커뮤니티</span>
+                    <span>토론방</span>
                 </div>
             </div>
 
             {/* Topic Row */}
-            <div className="bg-yellow-100 px-3 py-2 flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-1 font-bold text-yellow-800">
-                    <Hash size={12} />
-                    <span className="text-[12px] font-bold">토픽:</span>
-                    <span className="px-1.5 rounded border border-yellow-200">
+            <div className="bg-blue-100 px-3 py-2 flex items-center justify-between shrink-0">
+                <div className="flex flex-1 items-center gap-1 font-bold text-blue-800 overflow-hidden">
+                    <Hash size={14} className="shrink-0" />
+                    <span className="text-sm font-bold shrink-0">종목:</span>
+                    <span className="px-1.5 rounded text-sm truncate flex-1 min-w-0">
                         {stockName}
                     </span>
                 </div>
                 {stompClient && (
                     <div className="flex items-center gap-1 bg-green-100 px-1.5 py-0.5 rounded-full border border-green-200">
                         <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
-                        <span className="text-[10px] font-bold text-green-700">LIVE</span>
+                        <span className="text-sm font-bold text-green-700">LIVE</span>
                     </div>
                 )}
             </div>
@@ -185,7 +185,7 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
             </div>
 
             {/* Input Area (Fixed) */}
-            <div className="shrink-0 p-3 bg-white border-t-2 border-yellow-200 z-20">
+            <div className="shrink-0 p-3 bg-white border-t-2 border-blue-200 z-20">
                 <form
                     className="flex gap-2"
                     onSubmit={handleSendMessage}
@@ -203,7 +203,7 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
                     <button
                         type="submit"
                         disabled={!inputValue.trim() || !user.nickname}
-                        className="bg-yellow-400 hover:bg-yellow-300 text-yellow-900 p-2 rounded-lg border-b-4 border-yellow-600 active:border-b-0 active:translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="bg-blue-400 hover:bg-blue-300 text-blue-900 p-2 rounded-lg border-b-4 border-blue-600 active:border-b-0 active:translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         <Send size={18} />
                     </button>
