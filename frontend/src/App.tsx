@@ -43,9 +43,9 @@ function AppRoutes() {
 
           <style>{`
             .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
-            .custom-scrollbar::-webkit-scrollbar-track { background: rgba(243, 244, 246, 0.5); border-left: 1px solid #fff; }
-            .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #374151; border: 2px solid rgba(243, 244, 246, 0.5); border-radius: 4px; }
-            .custom-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #1F2937; }
+            .custom-scrollbar::-webkit-scrollbar-track { background: #f5f5f5; border-left: 1px solid #fff; }
+            .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #d0d0d0ff; border: 1px solid rgba(243, 244, 246, 0.5); border-radius: 4px; }
+            .custom-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #d0d0d0ff; }
             .font-pixel { font-family: 'VT323', monospace; }
             .font-rounded { font-family: 'Quicksand', sans-serif; }
           `}</style>
