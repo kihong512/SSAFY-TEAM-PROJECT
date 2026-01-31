@@ -110,7 +110,7 @@ export function LotterySection() {
                     onClick={() => setActiveTab('buy')}
                     className={`flex-1 py-3 text-sm font-bold flex items-center justify-center gap-2 transition-colors ${activeTab === 'buy' ? 'text-orange-500 border-b-2 border-orange-500 bg-orange-50' : 'text-gray-400 hover:bg-gray-50'}`}
                 >
-                    <Ticket size={16} /> Buy
+                    <Ticket size={16} /> buy|₩{(buyQuantity * currentRound.ticketPrice).toLocaleString()}
                 </button>
                 <button
                     onClick={() => setActiveTab('participants')}
@@ -193,9 +193,9 @@ export function LotterySection() {
                                 type="button"
                                 onClick={handleBuy}
                                 disabled={currentRound.ticketsRemaining === 0}
-                                className="w-full pym-3 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold py-3 rounded-lg shadow-md hover:shadow-lg transform active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold py-3 rounded-lg shadow-md hover:shadow-lg transform active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                {currentRound.ticketsRemaining === 0 ? 'SOLD OUT' : `Purchase for ₩${(buyQuantity * currentRound.ticketPrice).toLocaleString()}`}
+                                {currentRound.ticketsRemaining === 0 ? 'SOLD OUT' : `buy|₩${(buyQuantity * currentRound.ticketPrice).toLocaleString()}`}
                             </button>
                         </div>
                     </div>
@@ -270,6 +270,6 @@ export function LotterySection() {
             <div className="bg-gray-50 border-t border-gray-100 p-2 text-center text-[10px] text-gray-400">
                 Auto-draws at {currentRound.totalTickets} tickets • 50% Win • 50% Burn
             </div>
-        </div>
+        </div >
     );
 }

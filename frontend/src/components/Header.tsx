@@ -5,7 +5,7 @@ import axios from "axios";
 
 // Wait, Step 1073 says line 5.
 
-import { Ticket, Plus, Minus, ChevronRight, TrendingUp, TrendingDown } from "lucide-react";
+import { Zap, Plus, Minus, ChevronRight, TrendingUp, TrendingDown } from "lucide-react";
 import { useUser } from "../context/UserContext";
 
 import logoImage from "../assets/images/logo.png";
@@ -312,76 +312,121 @@ export function Header() {
                     </div>
 
                     {/* Right: Lottery Banner - Reduced & Fixed */}
-                    <div className="shrink-0 h-14 md:h-24 w-[180px] md:w-[240px] pl-2 md:pl-4">
+                    {/* Right: Lottery Banner - Reduced & Fixed */}
+                    <div className="shrink-0 h-14 md:h-24 w-[170px] md:w-[240px] pl-2 md:pl-4">
                         <div
                             className="w-full h-full relative group/lottery"
                             onMouseEnter={() => setShowTooltip(true)}
                             onMouseLeave={() => setShowTooltip(false)}
                         >
-                            {/* 메인 티켓 본체 */}
-                            <div
-                                className="w-full h-full flex relative overflow-hidden transition-all duration-300 transform group-hover/lottery:-translate-y-1 group-hover/lottery:rotate-1
-                                /* 티켓 형태 구현: 양 옆 반원 컷아웃 */
-                                bg-gradient-to-br from-[#FFD700] via-[#FFB800] to-[#FF8A00]
-                                shadow-[0_8px_25px_rgba(255,184,0,0.3)]
-                                before:content-[''] before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2 before:w-6 before:h-6 before:bg-[var(--color-bg-primary)] before:rounded-full
-                                after:content-[''] after:absolute after:-right-3 after:top-1/2 after:-translate-y-1/2 after:w-6 after:h-6 after:bg-[var(--color-bg-primary)] after:rounded-full
-                                rounded-xl cursor-default border-y-2 border-[#FFE866]/50"
-                            >
-                                {/* Shimmer 효과: 빛이 지나가는 애니메이션 */}
-                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover/lottery:animate-[shimmer_1.5s_infinite] pointer-events-none"></div>
+                            {/* Background Glow & Flames (Behind Ticket) */}
+                            {soldCount >= 80 && (
+                                <div className="absolute inset-0 z-0 pointer-events-none">
+                                    <div className="absolute -bottom-6 left-[15%] w-10 h-20 bg-orange-600/40 blur-2xl rounded-full animate-[flame_1.2s_infinite]"></div>
+                                    <div className="absolute -bottom-6 left-[35%] w-8 h-18 bg-red-500/40 blur-2xl rounded-full animate-[flame_1.8s_infinite_0.2s]"></div>
+                                    <div className="absolute -bottom-6 left-[55%] w-12 h-22 bg-amber-500/30 blur-2xl rounded-full animate-[flame_1.5s_infinite_0.4s]"></div>
+                                    <div className="absolute -bottom-6 left-[75%] w-9 h-19 bg-orange-400/40 blur-2xl rounded-full animate-[flame_2s_infinite_0.1s]"></div>
+                                </div>
+                            )}
 
-                                {/* 내부 그리드 레이아웃 */}
-                                <div className="flex w-full items-center z-10 gap-2 md:gap-4 px-2 md:px-4">
+                            {/* Ticket Wrapper for Shadow/Glow (Preserves shadow through masking) */}
+                            <div className="relative w-full h-full p-[2px] drop-shadow-[0_10px_30px_rgba(180,83,9,0.35)]">
+                                {/* Premium Ticket Body with Physical Cutouts */}
+                                <div className={`ticket-shape relative w-full h-full flex items-center 
+                                     bg-gradient-to-br from-[#FDE68A] via-[#F59E0B] to-[#B45309] 
+                                     rounded-2xl overflow-hidden 
+                                     border border-white/40 backdrop-blur-[2px] z-10
+                                     transition-all duration-500 ease-out
+                                     group-hover/lottery:-translate-y-1 group-hover/lottery:rotate-1
+                                     ${soldCount >= 80 ? 'animate-[intense-glow_2s_infinite]' : ''}`}>
 
-                                    {/* 좌측: 라운드 정보 (메인 각인) */}
-                                    <div className="flex-[1.2] flex flex-col items-center justify-center border-r-2 border-dashed border-black/10">
-                                        <span className="text-[8px] md:text-[10px] font-bold text-black/60 tracking-tighter uppercase">Lottery</span>
-                                        <span className="font-pixel text-base md:text-xl text-black font-black leading-none drop-shadow-sm">
-                                            RD.{currentRound}
-                                        </span>
-                                    </div>
+                                    {/* Persistent Shine Sweep Animation */}
+                                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-[-35deg] -translate-x-full animate-shine pointer-events-none"></div>
 
-                                    {/* 우측: 액션 및 가격 영역 */}
-                                    <div className="flex-[1.5] flex flex-col items-center justify-center gap-1">
-                                        {/* 수량 조절기: 아케이드 스타일 */}
-                                        <div className="flex items-center gap-1 bg-black/10 rounded-full px-1.5 py-0.5 backdrop-blur-sm">
-                                            <button onClick={(e) => { e.stopPropagation(); handleQuantityChange(-1); }} className="hover:scale-125 text-black/70 hover:text-black transition-transform cursor-pointer">
-                                                <Minus size={8} strokeWidth={4} />
-                                            </button>
-                                            <span className="font-pixel text-xs md:text-sm text-black font-bold min-w-[12px] text-center">{ticketQuantity}</span>
-                                            <button onClick={(e) => { e.stopPropagation(); handleQuantityChange(1); }} className="hover:scale-125 text-black/70 hover:text-black transition-transform cursor-pointer">
-                                                <Plus size={8} strokeWidth={4} />
-                                            </button>
+                                    {/* Critical Participation Effects (Inner Heat) */}
+                                    {soldCount >= 80 && (
+                                        <div className="absolute inset-0 bg-gradient-to-t from-yellow-500/40 via-transparent to-transparent animate-pulse pointer-events-none"></div>
+                                    )}
+
+                                    {/* Laminated Finish Overlay */}
+                                    <div className="absolute inset-0 bg-white/10 pointer-events-none"></div>
+
+                                    <div className="flex w-full h-full items-center z-10 px-4">
+                                        {/* Left: Round Info */}
+                                        <div className="flex-[1.2] flex flex-col items-center justify-center pr-3 border-r border-black/10">
+                                            <span className="text-[8px] md:text-[9px] font-bold text-black/50 tracking-[0.2em] uppercase mb-0.5">LOTTERY</span>
+                                            <div className="flex items-baseline gap-1">
+                                                <span className="text-[10px] md:text-xs font-bold text-black/40 leading-none">RD.</span>
+                                                <span className="text-xl md:text-2xl font-black text-black leading-none tracking-tighter drop-shadow-sm">
+                                                    {currentRound}
+                                                </span>
+                                            </div>
                                         </div>
 
-                                        {/* 구매 버튼 */}
-                                        <button
-                                            onClick={handleBuyTicket}
-                                            className="w-full bg-black text-[#FFD700] font-pixel text-[8px] md:text-[10px] py-0.5 rounded-md
-                                            shadow-[0_2px_0_rgba(0,0,0,0.3)] hover:shadow-[0_1px_0_rgba(0,0,0,0.3)]
-                                            hover:translate-y-[1px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer"
-                                        >
-                                            BUY
-                                        </button>
+                                        {/* Right: Quantity & Action */}
+                                        <div className="flex-[1.8] flex flex-col items-center justify-center pl-3 gap-1.5 md:gap-2">
+
+                                            {/* Premium Quantity Selector */}
+                                            <div className="flex items-center gap-2 bg-black/5 rounded-full px-2 py-1 backdrop-blur-md border border-white/20 group/qty shadow-inner">
+                                                <button
+                                                    onClick={(e) => { e.stopPropagation(); handleQuantityChange(-1); }}
+                                                    className="w-4 h-4 md:w-5 md:h-5 rounded-full bg-black/10 flex items-center justify-center text-black hover:bg-black/20 transition-all active:scale-90"
+                                                >
+                                                    <Minus size={10} strokeWidth={3} />
+                                                </button>
+
+                                                <div className="relative flex items-center justify-center gap-1 min-w-[30px] md:min-w-[40px]">
+                                                    {/* Mini Sphere Motif */}
+                                                    <div className="w-1.5 h-1.5 rounded-full bg-gradient-to-br from-white to-orange-300 shadow-[0_0_5px_white] hidden md:block"></div>
+                                                    <span className="font-bold text-sm md:text-lg text-black leading-none">{ticketQuantity}</span>
+                                                </div>
+
+                                                <button
+                                                    onClick={(e) => { e.stopPropagation(); handleQuantityChange(1); }}
+                                                    className="w-4 h-4 md:w-5 md:h-5 rounded-full bg-black/10 flex items-center justify-center text-black hover:bg-black/20 transition-all active:scale-90"
+                                                >
+                                                    <Plus size={10} strokeWidth={3} />
+                                                </button>
+                                            </div>
+
+                                            {/* Premium BUY Button (Action Chip) */}
+                                            <button
+                                                onClick={handleBuyTicket}
+                                                className="w-full bg-[#1A1A1A] hover:bg-black text-[#FDE68A] font-bold text-[9px] md:text-[11px] py-1 md:py-1.5 px-3 rounded-full
+                                                 shadow-[0_4px_15px_rgba(0,0,0,0.3)] hover:shadow-[0_6px_20px_rgba(0,0,0,0.4)]
+                                                 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer relative overflow-hidden group/btn"
+                                            >
+                                                {/* Energy Glow */}
+                                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#F59E0B]/20 to-transparent -translate-x-full group-hover/btn:animate-[shimmer_2s_infinite]"></div>
+                                                <span className="relative z-10 flex items-center justify-center gap-1 tracking-tight">
+                                                    buy<span className="opacity-40">|</span>₩{(ticketQuantity * ticketPrice).toLocaleString()}
+                                                </span>
+                                            </button>
+                                        </div>
                                     </div>
-
-
                                 </div>
                             </div>
 
-                            {/* 툴팁: 디자인 일관성 유지 */}
+                            {/* Refined Tooltip */}
                             {showTooltip && (
-                                <div className="absolute top-[110%] right-0 w-[260px] bg-black/90 backdrop-blur-xl border-2 border-[#FFD700] rounded-2xl shadow-2xl p-4 z-[100] animate-in fade-in zoom-in-95 duration-200">
-                                    <div className="flex items-center gap-2 mb-3 border-b border-[#FFD700]/30 pb-2">
-                                        <Ticket className="text-[#FFD700]" size={16} fill="#FFD700" />
-                                        <h3 className="font-pixel text-[12px] text-[#FFD700] tracking-wider">복권 규칙</h3>
+                                <div className="absolute top-[110%] right-0 w-[260px] bg-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-amber-500/30 rounded-2xl p-4 z-[100] animate-in fade-in zoom-in-95 duration-200 backdrop-blur-xl">
+                                    <div className="flex items-center gap-2 mb-3 border-b border-white/10 pb-2">
+                                        <Zap className="text-amber-400" size={16} fill="currentColor" />
+                                        <h3 className="font-bold text-xs text-amber-200 tracking-wider">PREMIUM DRAW SYSTEM</h3>
                                     </div>
-                                    <div className="font-pixel text-[10px] text-gray-300 space-y-2">
-                                        <p className="flex justify-between"><span>완판 조건:</span> <span className="text-white">100장</span></p>
-                                        <p className="flex justify-between"><span>당첨 상금:</span> <span className="text-[#FFD700]">판매금 50%</span></p>
-                                        <p className="flex justify-between"><span>소각 비율:</span> <span className="text-red-400">50% 소각</span></p>
-                                        <p className="flex justify-between border-t border-white/10 pt-2"><span>현재 판매량:</span> <span className="text-blue-400">{soldCount}/100장</span></p>
+                                    <div className="text-[10px] text-slate-300 space-y-2 font-medium">
+                                        <p className="flex justify-between"><span>CAPACITY:</span> <span className="text-white font-bold">100 TICKETS</span></p>
+                                        <p className="flex justify-between"><span>PRIZE POOL:</span> <span className="text-amber-400 font-bold">50% OF SALES</span></p>
+                                        <p className="flex justify-between"><span>BURN RATE:</span> <span className="text-red-400 font-bold">50% BURNED</span></p>
+                                        <div className="mt-3 pt-2 border-t border-white/5">
+                                            <div className="flex justify-between mb-1.5">
+                                                <span className="text-slate-400 uppercase">Current Progress</span>
+                                                <span className="text-blue-400 font-bold">{soldCount}%</span>
+                                            </div>
+                                            <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                                <div className="h-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-500" style={{ width: `${soldCount}%` }}></div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             )}
