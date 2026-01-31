@@ -14,6 +14,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.http.HttpMethod;
 
 @Configuration
 @EnableWebSecurity
@@ -25,50 +26,49 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            .httpBasic(AbstractHttpConfigurer::disable)
-            .csrf(AbstractHttpConfigurer::disable)
-            .cors(cors -> cors.configurationSource(request -> {
-                var corsConfig = new org.springframework.web.cors.CorsConfiguration();
-                // allowedOrigins 대신 allowedOriginPatterns 사용 (credentials와 함께 사용 가능)
-                corsConfig.setAllowedOriginPatterns(java.util.List.of(
-                    "http://localhost:*",
-                    "http://127.0.0.1:*",
-                    "https://i14b203.p.ssafy.io",
-                    "null"));
-                corsConfig.setAllowedMethods(
-                    java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-                corsConfig.setAllowedHeaders(java.util.List.of("*"));
-                corsConfig.setExposedHeaders(java.util.List.of("Authorization")); // Expose headers
-                corsConfig.setAllowCredentials(true);
-                return corsConfig;
-            }))
-            .sessionManagement(
-                marketing -> marketing.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(authorize -> authorize
-                .requestMatchers("/api/users/guest", "/api/users/login", "/api/users/signup")
-                .permitAll()
-                .requestMatchers("/api/auth/**")
-                .permitAll() // Auth API (login, email verification, upgrade)
-                .requestMatchers("/api/rankings/**").permitAll()
-                .requestMatchers("/api/news/recent").permitAll() // Public: news history
-                .requestMatchers("/api/stocks", "/api/stocks/**")
-                .permitAll() // Public: stock list and details
-                .requestMatchers("/api/lottery/**").permitAll() // Lottery API
-                .requestMatchers("/api/trade/**").permitAll() // Trade API
-                .requestMatchers("/api/holdings/**").permitAll() // Holdings API
-                .requestMatchers("/api/users/**").permitAll() // User API
-                .requestMatchers("/api/broadcast/**").permitAll() // Broadcast API
-                .requestMatchers("/api/chat/**").permitAll() // Chat API
-                .requestMatchers("/api/snapshot/**").permitAll() // Snapshot API
-                .requestMatchers("/api/admin/**").permitAll() // Allow Admin API for testing
-                .requestMatchers("/actuator/**", "/api/actuator/**").permitAll() // Monitoring
-                // (Grafana/Prometheus)
-                .requestMatchers("/ws/ragohaltte/**").permitAll() // WebSocket
-                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                .requestMatchers("/**/*.html", "/**/*.js", "/**/*.css").permitAll() // Static files
-                .anyRequest().authenticated())
-            .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider),
-                UsernamePasswordAuthenticationFilter.class);
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(cors -> cors.configurationSource(request -> {
+                    var corsConfig = new org.springframework.web.cors.CorsConfiguration();
+                    // allowedOrigins 대신 allowedOriginPatterns 사용 (credentials와 함께 사용 가능)
+                    corsConfig.setAllowedOriginPatterns(java.util.List.of(
+                            "http://localhost:*",
+                            "http://127.0.0.1:*",
+                            "https://i14b203.p.ssafy.io"));
+                    corsConfig.setAllowedMethods(
+                            java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+                    corsConfig.setAllowedHeaders(java.util.List.of("*"));
+                    corsConfig.setExposedHeaders(java.util.List.of("Authorization")); // Expose headers
+                    corsConfig.setAllowCredentials(true);
+                    return corsConfig;
+                }))
+                .sessionManagement(
+                        marketing -> marketing.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(authorize -> authorize
+                        // Public Endpoints
+                        .requestMatchers("/api/users/guest", "/api/users/login", "/api/users/signup").permitAll()
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/rankings/**").permitAll()
+                        .requestMatchers("/api/news/recent").permitAll()
+                        .requestMatchers("/api/stocks", "/api/stocks/**").permitAll() // Public: stock list and details
+
+                        // Admin Secured Endpoints
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/users").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/users/{userId}/balance").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/users/{userId}").hasRole("ADMIN")
+
+                        // Monitoring & Static Files
+                        .requestMatchers("/actuator/**", "/api/actuator/**").hasRole("ADMIN")
+                        .requestMatchers("/ws/ragohaltte/**").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/**/*.html", "/**/*.js", "/**/*.css").permitAll()
+
+                        // All other requests require authentication (Trade, Lottery, Holdings, Other
+                        // User APIs)
+                        .anyRequest().authenticated())
+                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider),
+                        UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
@@ -81,6 +81,6 @@ public class SecurityConfig {
     @Bean
     public WebSecurityCustomizer webSecurityCustomizer() {
         return (web) -> web.ignoring()
-            .requestMatchers("/api/actuator/**", "/actuator/**");
+                .requestMatchers("/api/actuator/**", "/actuator/**");
     }
 }
