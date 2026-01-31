@@ -40,7 +40,7 @@ export const Marquee = () => {
             {/* Notice Badge */}
             <div className="bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-light)] h-full px-3 flex items-center justify-center shrink-0 z-10 border-r-2 border-[var(--color-border)]/30">
                 <AlertCircle size={12} className="text-white animate-pulse" />
-                <span className="ml-1.5 font-bold text-[10px] tracking-wider text-white">NOTICE</span>
+                <span className="ml-1.5 font-bold text-[10px] tracking-wider text-white">공지사항</span>
             </div>
 
             {/* Scrolling Content */}

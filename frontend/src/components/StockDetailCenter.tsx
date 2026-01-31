@@ -240,7 +240,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
             <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 shrink-0 bg-[#f5f5f5]">
                 <button
                     onClick={() => navigate(-1)}
-                    className="flex items-center justify-center w-8 h-8 rounded-full bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95"
+                    className="flex items-center justify-center w-8 h-8 rounded-lg bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95"
                 >
                     <ArrowLeft size={18} strokeWidth={2.5} />
                 </button>
@@ -261,7 +261,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                                     </span>
                                 ) : (
                                     <span className={`text-xs ${colors.neutral} font-bold px-1.5 py-0.5 rounded`}>
-                                        MARKET CLOSED
+                                        휴장
                                     </span>
                                 )}
                             </div>
@@ -270,7 +270,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                 </div>
 
                 <div className="flex flex-col items-end">
-                    <span className={`text-[12px] font-bold ${colors.neutral} uppercase tracking-widest mb-1`}>Current Price</span>
+                    <span className={`text-[12px] font-bold ${colors.neutral} uppercase tracking-widest mb-1`}>현재가</span>
                     <div className="text-4xl font-bold text-slate-800 tracking-wider tabular-nums">
                         ₩{Math.floor(currentPrice).toLocaleString()}
                     </div>
@@ -284,12 +284,12 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                     <div className="w-full h-full flex items-center justify-center">
                         <div className="text-center">
                             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-800 mx-auto mb-2"></div>
-                            <p className="text-sm text-slate-600">Loading chart data...</p>
+                            <p className="text-sm text-slate-600">로딩 중...</p>
                         </div>
                     </div>
                 ) : chartData.length === 0 ? (
                     <div className="w-full h-full flex items-center justify-center">
-                        <p className="text-sm text-slate-600">No chart data available</p>
+                        <p className="text-sm text-slate-600">차트 데이터가 없습니다.</p>
                     </div>
                 ) : (
                     <div
@@ -386,8 +386,8 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                     shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05),0_2px_4px_-1px_rgba(0,0,0,0.03)]
                     flex h-28 overflow-hidden transition-all duration-300
                     ${tradeMode === 'buy'
-                        ? 'border-red-600 border-[6px] shadow-[inset_0_0_0_1px_rgba(37,99,235,0.2)]'
-                        : 'border-blue-600 border-[6px] shadow-[inset_0_0_0_1px_rgba(220,38,38,0.2)]'
+                        ? 'border-red-600 border-[2px] shadow-[inset_0_0_0_1px_rgba(37,99,235,0.2)]'
+                        : 'border-blue-600 border-[2px] shadow-[inset_0_0_0_1px_rgba(220,38,38,0.2)]'
                     }
                 `}>
                     {/* Left: Stacked Mode Switches */}
@@ -401,7 +401,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                                 }
                             `}
                         >
-                            BUY
+                            매수
                         </button>
                         <button
                             onClick={() => setTradeMode("sell")}
@@ -412,7 +412,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                                 }
                             `}
                         >
-                            SELL
+                            매도
                         </button>
                     </div>
 

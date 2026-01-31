@@ -51,8 +51,8 @@ export function NewsFeed() {
 
             {/* Header */}
             <div className="h-15 flex items-center justify-center font-bold bg-[#f5f5f5] border-b border-slate-100 px-4 gap-2 shrink-0">
-                <Newspaper className="w-4 h-4 text-slate-600" />
-                <span className="text-lg text-slate-700">MARKET NEWS</span>
+                <Newspaper className="w-8 h-8 text-slate-600" />
+                <span className="text-lg text-slate-700">뉴스</span>
             </div>
 
             {/* News List */}

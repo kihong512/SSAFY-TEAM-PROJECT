@@ -19,9 +19,9 @@ export function Leaderboard({ entries, onLiveClick, currentUserNickname }: Leade
 
             {/* Header */}
             <div className="h-15 border-[var(--color-border)]/20 flex items-center justify-center gap-2 px-4 bg-[#f5f5f5] text-white">
-                <Trophy size={25} className="text-[#ffbf00]" />
+                <Trophy className="w-8 h-8 text-[#ffbf00]" />
                 <span className="text-[#314158] font-extrabold text-lg tracking-wider">
-                    RANKING
+                    순위
                 </span>
             </div>
 

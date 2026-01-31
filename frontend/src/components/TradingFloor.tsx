@@ -170,7 +170,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                         </div>
                                     ) : (
                                         <div className="w-[150px] text-center py-1 rounded-lg text-slate-500">
-                                            MARKET CLOSED
+                                            휴장
                                         </div>
                                     )}
                                 </div>

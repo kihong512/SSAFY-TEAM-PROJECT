@@ -179,13 +179,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 <div className="flex-1 flex items-center justify-start gap-6">
                     <button
                         onClick={() => navigate("/")}
-                        className="flex items-center justify-center w-10 h-10 rounded-full bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95"
+                        className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95"
                     >
-                        <ArrowLeft size={20} strokeWidth={2.5} />
+                        <ArrowLeft size={18} strokeWidth={2.5} />
                     </button>
-                    <h1 className="text-3xl md:text-4xl font-bold text-[#333d4b] tracking-tight">
-                        Portfolio
-                    </h1>
                 </div>
 
                 {/* Right Side: Balance + Actions */}
@@ -253,7 +250,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                 <button
                                     onClick={() => setPortfolioView("holdings")}
                                     className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${portfolioView === "holdings"
-                                        ? "bg-blue-600 text-white shadow-sm"
+                                        ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105"
                                         : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"
                                         }`}
                                 >
@@ -262,7 +259,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                 <button
                                     onClick={() => setPortfolioView("history")}
                                     className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${portfolioView === "history"
-                                        ? "bg-blue-600 text-white shadow-sm"
+                                        ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105"
                                         : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"
                                         }`}
                                 >
@@ -400,13 +397,13 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             <div className="flex items-center gap-2">
                                 <button
                                     onClick={() => setChartView("roi")}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${chartView === "roi" ? "bg-purple-600 text-white shadow-sm" : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"}`}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${chartView === "roi" ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105" : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"}`}
                                 >
                                     수익률 추이
                                 </button>
                                 <button
                                     onClick={() => setChartView("rank")}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${chartView === "rank" ? "bg-purple-600 text-white shadow-sm" : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"}`}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${chartView === "rank" ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105" : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"}`}
                                 >
                                     순위 기록
                                 </button>
