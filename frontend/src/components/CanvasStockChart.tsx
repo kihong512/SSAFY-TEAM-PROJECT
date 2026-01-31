@@ -16,6 +16,12 @@ export const CanvasStockChart = memo(({
     const chartRef = useRef<ReturnType<typeof createChart> | null>(null);
     const seriesRef = useRef<any>(null);
     const tooltipRef = useRef<HTMLDivElement>(null);
+    const dataRef = useRef(data);
+
+    // Sync dataRef
+    useEffect(() => {
+        dataRef.current = data;
+    }, [data]);
 
     // Determine Chart Color
     const chartColor = useMemo(() => {
@@ -24,6 +30,19 @@ export const CanvasStockChart = memo(({
         const end = currentPrice ?? data[data.length - 1].value;
         return end >= start ? '#ef4444' : '#3b82f6';
     }, [data, currentPrice, color]);
+
+    // Helper for relative time
+    const getRelativeTime = (time: string, baseTime: string) => {
+        const target = new Date(time);
+        const base = new Date(baseTime);
+        const diffTime = base.getTime() - target.getTime();
+        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+        if (diffDays <= 0) return "현재";
+        if (diffDays <= 31) return `${diffDays}일 전`;
+        if (31 < diffDays && diffDays <= 365) return `${Math.floor(diffDays / 30)}달 전`;
+        return `${Math.floor(diffDays / 365)}년 전`;
+    };
 
     useEffect(() => {
         if (!chartContainerRef.current) return;
@@ -37,39 +56,45 @@ export const CanvasStockChart = memo(({
             }
         };
 
+        // 1. 윈도우 리사이즈 이벤트에 연결
+        window.addEventListener('resize', handleResize);
+
         // Create Chart
         const chart = createChart(chartContainerRef.current, {
             layout: {
                 background: { type: ColorType.Solid, color: 'transparent' },
                 textColor: '#64748B',
-                fontFamily: "'VT323', monospace",
+                fontFamily: "'GmarketSans'",
+                attributionLogo: false, // Hide TradingView logo
             },
             grid: {
                 vertLines: { color: '#E2E8F0', style: 0, visible: false },
                 horzLines: { color: '#E2E8F0', style: 0, visible: true },
             },
-            rightPriceScale: {
+            leftPriceScale: {
+                visible: true,
                 borderVisible: false,
                 scaleMargins: {
-                    top: 0.1,
-                    bottom: 0.1,
+                    top: 0.2,
+                    bottom: 0.2,
                 },
             },
+            rightPriceScale: {
+                visible: false,
+            },
             timeScale: {
-                borderVisible: false,
-                timeVisible: true,
-                secondsVisible: false,
+                visible: false, // Hide native axis
             },
             crosshair: {
                 vertLine: {
                     width: 1,
                     color: '#94A3B8',
                     style: 3, // Dashed
-                    labelBackgroundColor: '#94A3B8',
+                    labelVisible: false,
                 },
                 horzLine: {
                     color: '#94A3B8',
-                    labelBackgroundColor: '#94A3B8',
+                    labelVisible: false,
                 },
             },
             localization: {
@@ -86,10 +111,14 @@ export const CanvasStockChart = memo(({
             topColor: chartColor,
             bottomColor: 'rgba(255, 255, 255, 0)',
             lineColor: chartColor,
+            priceLineColor: 'transparent',
             lineWidth: 2,
-            crosshairMarkerRadius: 5,
+            crosshairMarkerRadius: 3,
             crosshairMarkerBorderColor: 'white',
             crosshairMarkerBackgroundColor: chartColor,
+            priceLineVisible: false,
+            lastValueVisible: false, // Hide current price label on axis
+            priceScaleId: 'left', // Bind to left scale
         });
 
         seriesRef.current = areaSeries;
@@ -121,7 +150,17 @@ export const CanvasStockChart = memo(({
                 tooltipRef.current.style.display = 'none';
             } else {
                 const dateStr = param.time as string;
-                const price = param.seriesData.get(areaSeries) as number | undefined;
+                const dataPoint = param.seriesData.get(areaSeries) as { value: number } | undefined;
+                const price = dataPoint?.value;
+
+                // Calculate relative date for tooltip
+                let displayDate = dateStr;
+                const currentData = dataRef.current;
+                if (currentData.length > 0) {
+                    const lastTime = currentData[currentData.length - 1].time;
+                    // Ensure both are strings
+                    displayDate = getRelativeTime(String(dateStr), String(lastTime));
+                }
 
                 if (price !== undefined) {
                     tooltipRef.current.style.display = 'flex';
@@ -144,12 +183,12 @@ export const CanvasStockChart = memo(({
                     // Update Content
                     tooltipRef.current.innerHTML = `
                         <div class="text-slate-500 text-xs font-bold border-b border-slate-100 pb-1 mb-1">
-                            ${dateStr}
+                            ${displayDate}
                         </div>
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-xs text-slate-400 font-bold uppercase">PRICE</span>
                             <div class="text-lg font-bold text-slate-800 tabular-nums">
-                                ₩${Math.round(price).toLocaleString()}
+                                ${Math.round(price).toLocaleString()}
                             </div>
                         </div>
                     `;
@@ -162,10 +201,22 @@ export const CanvasStockChart = memo(({
         resizeObserver.observe(chartContainerRef.current);
 
         return () => {
+            window.removeEventListener('resize', handleResize); // Cleanup window listener
             resizeObserver.disconnect();
             chart.remove();
         };
-    }, []);
+    }, []); // Only re-run if data length changes drastically or on mount? 
+    // Actually, data is used inside tickMarkFormatter closure. 
+    // If 'data' changes, we might need to recreate the chart or at least update the formatter?
+    // Lightweight charts API doesn't easily support updating formatter closure without re-creating options or chart.
+    // For simplicity, we can depend on empty array [] but use a ref for data if we want strictness, 
+    // OR just depending on [] is fine if 'data' is populated initially.
+    // However, since 'data' comes from props and can be async loaded, relying on [] might capture empty data in closure.
+    // Better to depend on [data] or recreate chart when data arrives visually.
+    // But recreating chart on every real-time update is bad.
+    // Let's use a ref for data in the formatter to access latest data without re-running effect.
+
+    // ... (logic continues)
 
     // Handle Data / Color Updates
     useEffect(() => {
@@ -208,8 +259,15 @@ export const CanvasStockChart = memo(({
 
 
     return (
-        <div className="relative w-full h-full group">
-            <div ref={chartContainerRef} className="w-full h-full" />
+        <div className="relative w-full h-full group flex flex-col">
+            <div ref={chartContainerRef} className="w-full flex-1 min-h-0" />
+
+            {/* Custom Static X-Axis Overlay */}
+            <div className="h-6 w-full flex items-center relative border-t border-slate-100 bg-white/50">
+                <span className="absolute right-[4%] text-[11px] font-bold text-slate-400 font-['GmarketSans']">현재</span>
+                <span className="absolute right-[22%] text-[11px] font-bold text-slate-400 font-['GmarketSans']">1달 전</span>
+                <span className="absolute right-[66%] text-[11px] font-bold text-slate-400 font-['GmarketSans']">3달 전</span>
+            </div>
 
             {/* Direct DOM Manipulation Tooltip */}
             <div
@@ -217,7 +275,7 @@ export const CanvasStockChart = memo(({
                 className="absolute bg-white/95 backdrop-blur-sm border border-slate-200 shadow-lg px-3 py-2 rounded-lg pointer-events-none z-50 flex-col min-w-[120px]"
                 style={{
                     display: 'none',
-                    fontFamily: "'VT323', monospace",
+                    fontFamily: "'GmarketSans'",
                     transition: 'opacity 0.1s ease',
                 }}
             />

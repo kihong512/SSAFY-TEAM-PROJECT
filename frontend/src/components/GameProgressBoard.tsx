@@ -121,7 +121,7 @@ export const GameProgressBoard = () => {
 
             {/* Sun / Moon Container */}
             <div
-                className="absolute top-1/2 w-6 h-6 md:w-8 md:h-8 transition-all duration-75 ease-linear will-change-transform"
+                className="absolute top-1/2 w-6 h-6 md:w-8 md:h-8 will-change-transform"
                 style={{
                     left: `${progress}%`,
                     transform: `translate(-${progress}%, -50%)`,
