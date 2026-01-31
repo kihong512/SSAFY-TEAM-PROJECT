@@ -17,6 +17,7 @@ import {
 } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
+import { Tooltip, TooltipTrigger, TooltipContent } from "../components/ui/tooltip";
 import { lotteryApi, type LotteryMyTicket } from "../api/lotteryApi";
 
 interface MyPageProps {
@@ -177,12 +178,22 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             {/* Header: Back Button & Title & Balance & Actions */}
             <div className="flex flex-col xl:flex-row items-start xl:items-center w-full border-b border-slate-200 pb-2 mt-2">
                 <div className="flex-1 flex items-center justify-start gap-6">
-                    <button
-                        onClick={() => navigate("/")}
-                        className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95"
-                    >
-                        <ArrowLeft size={18} strokeWidth={2.5} />
-                    </button>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <button
+                                onClick={() => navigate("/")}
+                                className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95"
+                            >
+                                <ArrowLeft size={18} strokeWidth={2.5} />
+                            </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom" className="bg-gray-900/95 backdrop-blur-md border-white/10">
+                            <div className="flex items-center gap-2">
+                                <span className="text-lg">🏠</span>
+                                <span className="text-white font-medium">메인 화면으로 돌아가기</span>
+                            </div>
+                        </TooltipContent>
+                    </Tooltip>
                 </div>
 
                 {/* Right Side: Balance + Actions */}
@@ -206,28 +217,61 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     {/* Actions */}
                     <div className="flex-1 flex justify-end gap-2 pr-2">
                         {user.role === 'GUEST' && (
-                            <button
-                                className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-blue-600 text-blue-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm"
-                                onClick={() => setIsLinkAccountOpen(true)}
-                                title="계정 연동하기"
-                            >
-                                <Link size={18} />
-                            </button>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <button
+                                        className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-blue-600 text-blue-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm"
+                                        onClick={() => setIsLinkAccountOpen(true)}
+                                    >
+                                        <Link size={18} />
+                                    </button>
+                                </TooltipTrigger>
+                                <TooltipContent side="bottom" className="bg-gray-900/95 backdrop-blur-md border-white/10">
+                                    <div className="flex flex-col gap-1">
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-lg">🔗</span>
+                                            <span className="text-[#FFD700] font-bold">계정 연동</span>
+                                        </div>
+                                        <span className="text-gray-300 text-[11px] pl-7">게스트 기록을 이메일에 연동하세요</span>
+                                    </div>
+                                </TooltipContent>
+                            </Tooltip>
                         )}
-                        <button
-                            className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-800 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-sm"
-                            onClick={() => setIsEditProfileOpen(true)}
-                            title="프로필 수정"
-                        >
-                            <Settings size={18} />
-                        </button>
-                        <button
-                            className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-red-200 text-red-500 hover:text-red-600 hover:border-red-300 hover:bg-red-50 transition-all shadow-sm"
-                            onClick={logout}
-                            title="로그아웃"
-                        >
-                            <ArrowLeft size={18} className="rotate-180" />
-                        </button>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <button
+                                    className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-800 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-sm"
+                                    onClick={() => setIsEditProfileOpen(true)}
+                                >
+                                    <Settings size={18} />
+                                </button>
+                            </TooltipTrigger>
+                            <TooltipContent side="bottom" className="bg-gray-900/95 backdrop-blur-md border-white/10">
+                                <div className="flex flex-col gap-1">
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-lg">⚙️</span>
+                                        <span className="text-[#FFD700] font-bold">계정 설정</span>
+                                    </div>
+                                    <span className="text-gray-300 text-[11px] pl-7">회원정보 수정 및 계정 초기화</span>
+                                </div>
+                            </TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <button
+                                    className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-red-200 text-red-500 hover:text-red-600 hover:border-red-300 hover:bg-red-50 transition-all shadow-sm"
+                                    onClick={logout}
+                                >
+                                    <ArrowLeft size={18} className="rotate-180" />
+                                </button>
+                            </TooltipTrigger>
+                            <TooltipContent side="bottom" className="bg-gray-900/95 backdrop-blur-md border-white/10">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-lg">🚪</span>
+                                    <span className="text-white font-medium">로그아웃</span>
+                                </div>
+                            </TooltipContent>
+                        </Tooltip>
                     </div>
                 </div>
             </div>
