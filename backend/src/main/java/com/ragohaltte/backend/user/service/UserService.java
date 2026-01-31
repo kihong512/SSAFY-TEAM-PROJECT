@@ -39,13 +39,12 @@ public class UserService {
 
     // Manual constructor to apply @Lazy
     public UserService(
-        UserRepository userRepository,
-        JwtTokenProvider jwtTokenProvider,
-        HoldingRepository holdingRepository,
-        PriceHistoryRepository priceHistoryRepository,
-        @Lazy GameScheduler gameScheduler,
-        PasswordEncoder passwordEncoder
-    ) {
+            UserRepository userRepository,
+            JwtTokenProvider jwtTokenProvider,
+            HoldingRepository holdingRepository,
+            PriceHistoryRepository priceHistoryRepository,
+            @Lazy GameScheduler gameScheduler,
+            PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.jwtTokenProvider = jwtTokenProvider;
         this.holdingRepository = holdingRepository;
@@ -76,6 +75,18 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         user.ban(); // Soft delete
+    }
+
+    @Transactional
+    public void withdraw(User user) {
+        // Safe Delete: Fetch fresh entity to ensure it's managed and exists
+        User targetUser = userRepository.findById(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        // Hard Delete
+        userRepository.delete(targetUser);
+        log.info("User {} (ID: {}) has withdrawn and data has been permanently deleted.", targetUser.getNickname(),
+                targetUser.getId());
     }
 
     @Transactional
@@ -141,8 +152,8 @@ public class UserService {
                 .isStreaming(user.getIsStreaming())
                 .token(token)
                 .build();
-        
-        log.debug("🔍 UserResponse built for {}: ROI={}, Rank={}, TotalAssets={}", 
+
+        log.debug("🔍 UserResponse built for {}: ROI={}, Rank={}, TotalAssets={}",
                 user.getNickname(), response.getRoi(), response.getRank(), totalAssets);
         return response;
     }
@@ -161,7 +172,8 @@ public class UserService {
      * 프로필 업데이트 (닉네임, 비밀번호 변경)
      */
     @Transactional
-    public UserResponse updateProfile(CustomUserDetails userDetails, String nickname, String currentPassword, String newPassword) {
+    public UserResponse updateProfile(CustomUserDetails userDetails, String nickname, String currentPassword,
+            String newPassword) {
         User user = userDetails.getUser();
 
         // 1. 닉네임 변경
@@ -174,12 +186,12 @@ public class UserService {
             if (user.getRole() == com.ragohaltte.backend.user.enums.UserRole.GUEST) {
                 throw new IllegalArgumentException("게스트 계정은 비밀번호를 변경할 수 없습니다");
             }
-            
+
             // 현재 비밀번호 확인 필요 시 추가 (Spring Security PasswordEncoder 사용)
             // if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
-            //     throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다");
+            // throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다");
             // }
-            
+
             user.updatePassword(passwordEncoder.encode(newPassword));
         }
 
@@ -202,14 +214,13 @@ public class UserService {
     private BigDecimal calculateStockValue(User user) {
         List<Holding> holdings = holdingRepository.findByUser(user);
         LocalDate currentGameDate = gameScheduler.getCurrentGameDate();
-        
+
         BigDecimal totalStockValue = BigDecimal.ZERO;
         for (Holding holding : holdings) {
             if (holding.getQuantity().compareTo(BigDecimal.ZERO) > 0) {
                 BigDecimal currentPrice = getCurrentPrice(holding.getAsset(), currentGameDate);
                 totalStockValue = totalStockValue.add(
-                    currentPrice.multiply(holding.getQuantity())
-                );
+                        currentPrice.multiply(holding.getQuantity()));
             }
         }
         return totalStockValue;
@@ -220,12 +231,11 @@ public class UserService {
      */
     private BigDecimal getCurrentPrice(Asset asset, LocalDate date) {
         return priceHistoryRepository.findByAssetAndMarketDate(asset, date)
-            .map(PriceHistory::getPrice)
-            .orElseGet(() -> {
-                List<PriceHistory> latest = priceHistoryRepository
-                    .findLatestByAssetBeforeDate(asset, date, PageRequest.of(0, 1));
-                return latest.isEmpty() ? BigDecimal.ZERO : latest.get(0).getPrice();
-            });
+                .map(PriceHistory::getPrice)
+                .orElseGet(() -> {
+                    List<PriceHistory> latest = priceHistoryRepository
+                            .findLatestByAssetBeforeDate(asset, date, PageRequest.of(0, 1));
+                    return latest.isEmpty() ? BigDecimal.ZERO : latest.get(0).getPrice();
+                });
     }
 }
-
