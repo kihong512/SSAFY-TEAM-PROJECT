@@ -34,7 +34,7 @@ public class AuthService {
         if (userId == null || userId.trim().isEmpty()) {
             throw new IllegalArgumentException("User ID cannot be null or empty");
         }
-        
+
         try {
             Long id = Long.parseLong(userId);
             return userRepository.findById(id)
@@ -77,7 +77,7 @@ public class AuthService {
             message.setSubject("[Ragohaltte] Email Verification Code");
             message.setText("Your verification code is: " + code);
             javaMailSender.send(message);
-            
+
             log.info("📧 [Email Verification] Sent to: {}", email);
         } catch (Exception e) {
             log.error("❌ Failed to send email", e);
@@ -139,7 +139,7 @@ public class AuthService {
         userRepository.save(user);
 
         // 새 JWT 토큰 발급 - loginId 사용
-        String token = jwtTokenProvider.createToken(user.getLoginId(), user.getRole().name());
+        String token = jwtTokenProvider.createToken(user.getLoginId(), "ROLE_" + user.getRole().name());
 
         log.info("✅ Account upgraded: {} → {}", userId, request.getLoginId());
         return token;
@@ -160,7 +160,7 @@ public class AuthService {
         }
 
         // JWT 토큰 생성 - loginId 사용
-        String token = jwtTokenProvider.createToken(user.getLoginId(), user.getRole().name());
+        String token = jwtTokenProvider.createToken(user.getLoginId(), "ROLE_" + user.getRole().name());
 
         log.info("✅ User logged in: {}", loginId);
         return token;
