@@ -280,7 +280,7 @@ export function Header() {
 
                                 {/* Nickname (Expanded) */}
                                 <div className="flex flex-col items-start justify-center min-w-0 flex-[1.2]">
-                                    <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-0.5 group-hover:!text-[#3B82F6] transition-colors">Trader</span>
+                                    <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-0.5 group-hover:!text-[#3B82F6] transition-colors">닉네임</span>
                                     <span className="text-base md:text-xl font-bold text-gray-900 truncate w-full leading-tight group-hover:!text-[#1E40AF] transition-colors">
                                         {user.nickname}
                                     </span>
@@ -291,7 +291,7 @@ export function Header() {
 
                                 {/* Balance */}
                                 <div className="flex flex-col items-end md:items-start justify-center min-w-0 flex-[1.5]">
-                                    <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-0.5 group-hover:!text-[#3B82F6] transition-colors">Total Assets</span>
+                                    <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-0.5 group-hover:!text-[#3B82F6] transition-colors">총 자산</span>
                                     <span className="font-mono text-base md:text-xl font-bold text-gray-900 tracking-tight group-hover:!text-[#1E40AF] transition-colors">
                                         ₩{user.balance.toLocaleString()}
                                     </span>
