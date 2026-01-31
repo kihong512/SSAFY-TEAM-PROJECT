@@ -230,7 +230,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
                             headline: newsData.title || newsData.headline || newsData.content || "Breaking News",
                             timestamp: newsData.marketDate || "Just now",
                             isNew: true,
-                            receivedAt: Date.now()
+                            receivedAt: Date.now(),
+                            assetId: newsData.assetId
                         };
 
                         // 중복 체크 (같은 ID가 이미 있으면 추가하지 않음)
