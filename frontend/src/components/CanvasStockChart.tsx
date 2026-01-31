@@ -128,7 +128,6 @@ export const CanvasStockChart = memo(({
 
                     // Smart Position Logic
                     const tooltipWidth = 130;
-                    const tooltipHeight = 60;
                     const containerWidth = chartContainerRef.current.clientWidth;
 
                     let left = param.point.x + 15;
