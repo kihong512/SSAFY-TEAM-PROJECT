@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
 
 // Wait, Step 1073 says line 5.
 
 import { Zap, Plus, Minus, ChevronRight, TrendingUp, TrendingDown } from "lucide-react";
 import { useUser } from "../context/UserContext";
+import { lotteryApi } from "../api/lotteryApi";
 
 import logoImage from "../assets/images/logo.png";
 
@@ -22,9 +22,15 @@ export function Header() {
 
 
     // Lottery State
-    const [currentRound, setCurrentRound] = useState<number>(1);
+    const [currentRound, setCurrentRound] = useState<number>(() => {
+        const saved = localStorage.getItem('lottery_round');
+        return saved ? parseInt(saved) : 1;
+    });
     const [ticketPrice, setTicketPrice] = useState<number>(1000); // Default 1,000원
-    const [soldCount, setSoldCount] = useState<number>(0);
+    const [soldCount, setSoldCount] = useState<number>(() => {
+        const saved = localStorage.getItem('lottery_sold');
+        return saved ? parseInt(saved) : 0;
+    });
 
 
     // Safety check for user
@@ -36,14 +42,16 @@ export function Header() {
     // Fetch Lottery Info Function (Reusable)
     const fetchLotteryInfo = async () => {
         try {
-            // Use relative path '/api' which is proxies to backend
-            const response = await axios.get('/api/lottery/current');
-            const data = response.data;
+            const data = await lotteryApi.getCurrentRound();
             console.log("🎯 Lottery Info Fetched:", data);
             if (data) {
                 setCurrentRound(data.roundNumber);
                 setTicketPrice(data.ticketPrice);
                 setSoldCount(data.soldTickets || 0);
+
+                // Persistence
+                localStorage.setItem('lottery_round', data.roundNumber.toString());
+                localStorage.setItem('lottery_sold', (data.soldTickets || 0).toString());
             }
         } catch (error) {
             console.error("Lottery API load failed", error);
@@ -82,12 +90,15 @@ export function Header() {
                 }
 
                 // Case 2: Ticket Purchased (Update Progress)
-                else if (data.roundNumber) {
-                    setCurrentRound(data.roundNumber);
-                    // Update Price if changed
-                    if (data.ticketPrice) {
-                        setTicketPrice(data.ticketPrice);
+                else if (data.type === 'TICKET_PURCHASED' || data.soldTickets !== undefined) {
+                    setSoldCount(data.soldTickets);
+                    localStorage.setItem('lottery_sold', data.soldTickets.toString());
+
+                    if (data.roundNumber) {
+                        setCurrentRound(data.roundNumber);
+                        localStorage.setItem('lottery_round', data.roundNumber.toString());
                     }
+                    if (data.ticketPrice) setTicketPrice(data.ticketPrice);
                 }
             } catch (e) {
                 console.error("Lottery update parse error:", e);
@@ -322,23 +333,25 @@ export function Header() {
                             {/* Background Glow & Flames (Behind Ticket) */}
                             {soldCount >= 80 && (
                                 <div className="absolute inset-0 z-0 pointer-events-none">
-                                    <div className="absolute -bottom-6 left-[15%] w-10 h-20 bg-orange-600/40 blur-2xl rounded-full animate-[flame_1.2s_infinite]"></div>
-                                    <div className="absolute -bottom-6 left-[35%] w-8 h-18 bg-red-500/40 blur-2xl rounded-full animate-[flame_1.8s_infinite_0.2s]"></div>
-                                    <div className="absolute -bottom-6 left-[55%] w-12 h-22 bg-amber-500/30 blur-2xl rounded-full animate-[flame_1.5s_infinite_0.4s]"></div>
-                                    <div className="absolute -bottom-6 left-[75%] w-9 h-19 bg-orange-400/40 blur-2xl rounded-full animate-[flame_2s_infinite_0.1s]"></div>
+                                    <div className="absolute -bottom-6 left-[15%] w-10 h-20 bg-orange-600/25 blur-2xl rounded-full animate-[flame_1.2s_infinite]"></div>
+                                    <div className="absolute -bottom-6 left-[35%] w-8 h-18 bg-red-500/25 blur-2xl rounded-full animate-[flame_1.8s_infinite_0.2s]"></div>
+                                    <div className="absolute -bottom-6 left-[55%] w-12 h-22 bg-amber-500/20 blur-2xl rounded-full animate-[flame_1.5s_infinite_0.4s]"></div>
+                                    <div className="absolute -bottom-6 left-[75%] w-9 h-19 bg-orange-400/25 blur-2xl rounded-full animate-[flame_2s_infinite_0.1s]"></div>
                                 </div>
                             )}
 
                             {/* Ticket Wrapper for Shadow/Glow (Preserves shadow through masking) */}
-                            <div className="relative w-full h-full p-[2px] drop-shadow-[0_10px_30px_rgba(180,83,9,0.35)]">
+                            <div className={`relative w-full h-full p-[2px] transition-all duration-700
+                                 ${soldCount >= 80
+                                    ? 'animate-intense-glow'
+                                    : 'drop-shadow-[0_10px_30px_rgba(180,83,9,0.35)]'}`}>
                                 {/* Premium Ticket Body with Physical Cutouts */}
                                 <div className={`ticket-shape relative w-full h-full flex items-center 
                                      bg-gradient-to-br from-[#FDE68A] via-[#F59E0B] to-[#B45309] 
                                      rounded-2xl overflow-hidden 
                                      border border-white/40 backdrop-blur-[2px] z-10
                                      transition-all duration-500 ease-out
-                                     group-hover/lottery:-translate-y-1 group-hover/lottery:rotate-1
-                                     ${soldCount >= 80 ? 'animate-[intense-glow_2s_infinite]' : ''}`}>
+                                     group-hover/lottery:-translate-y-1 group-hover/lottery:rotate-1`}>
 
                                     {/* Persistent Shine Sweep Animation */}
                                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-[-35deg] -translate-x-full animate-shine pointer-events-none"></div>
@@ -354,12 +367,12 @@ export function Header() {
                                     <div className="flex w-full h-full items-center z-10 px-4">
                                         {/* Left: Round Info */}
                                         <div className="flex-[1.2] flex flex-col items-center justify-center pr-3 border-r border-black/10">
-                                            <span className="text-[8px] md:text-[9px] font-bold text-black/50 tracking-[0.2em] uppercase mb-0.5">LOTTERY</span>
-                                            <div className="flex items-baseline gap-1">
-                                                <span className="text-[10px] md:text-xs font-bold text-black/40 leading-none">RD.</span>
-                                                <span className="text-xl md:text-2xl font-black text-black leading-none tracking-tighter drop-shadow-sm">
+                                            <span className="text-[8px] md:text-[9px] font-bold text-black/50 tracking-[0.2em] uppercase mb-0.5">복권</span>
+                                            <div className="flex items-baseline gap-0.5">
+                                                <span className="text-lg md:text-xl font-black text-black leading-none tracking-tighter drop-shadow-sm">
                                                     {currentRound}
                                                 </span>
+                                                <span className="text-[7px] md:text-[8px] font-bold text-black/40 leading-none">회차</span>
                                             </div>
                                         </div>
 
@@ -399,7 +412,7 @@ export function Header() {
                                                 {/* Energy Glow */}
                                                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#F59E0B]/20 to-transparent -translate-x-full group-hover/btn:animate-[shimmer_2s_infinite]"></div>
                                                 <span className="relative z-10 flex items-center justify-center gap-1 tracking-tight">
-                                                    buy<span className="opacity-40">|</span>₩{(ticketQuantity * ticketPrice).toLocaleString()}
+                                                    구매<span className="opacity-40">|</span>₩{(ticketQuantity * ticketPrice).toLocaleString()}
                                                 </span>
                                             </button>
                                         </div>
@@ -412,16 +425,19 @@ export function Header() {
                                 <div className="absolute top-[110%] right-0 w-[260px] bg-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-amber-500/30 rounded-2xl p-4 z-[100] animate-in fade-in zoom-in-95 duration-200 backdrop-blur-xl">
                                     <div className="flex items-center gap-2 mb-3 border-b border-white/10 pb-2">
                                         <Zap className="text-amber-400" size={16} fill="currentColor" />
-                                        <h3 className="font-bold text-xs text-amber-200 tracking-wider">PREMIUM DRAW SYSTEM</h3>
+                                        <h3 className="font-bold text-xs text-amber-200 tracking-wider">복권 시스템</h3>
+                                    </div>
+                                    <div className="text-[10px] text-slate-300 space-y-2 font-medium mb-3 leading-relaxed opacity-90">
+                                        100장 판매 시 1명을 추첨해 당첨금을 지급합니다.
                                     </div>
                                     <div className="text-[10px] text-slate-300 space-y-2 font-medium">
-                                        <p className="flex justify-between"><span>CAPACITY:</span> <span className="text-white font-bold">100 TICKETS</span></p>
-                                        <p className="flex justify-between"><span>PRIZE POOL:</span> <span className="text-amber-400 font-bold">50% OF SALES</span></p>
-                                        <p className="flex justify-between"><span>BURN RATE:</span> <span className="text-red-400 font-bold">50% BURNED</span></p>
+                                        <p className="flex justify-between"><span>최대 발행량:</span> <span className="text-white font-bold">100 티켓</span></p>
+                                        <p className="flex justify-between"><span>총 상금:</span> <span className="text-amber-400 font-bold">판매액의 50%</span></p>
+                                        <p className="flex justify-between"><span>소각율:</span> <span className="text-red-400 font-bold">50% 소각</span></p>
                                         <div className="mt-3 pt-2 border-t border-white/5">
                                             <div className="flex justify-between mb-1.5">
-                                                <span className="text-slate-400 uppercase">Current Progress</span>
-                                                <span className="text-blue-400 font-bold">{soldCount}%</span>
+                                                <span className="text-slate-400 uppercase">현재 진행률</span>
+                                                <span className="text-blue-400 font-bold">{soldCount}/100</span>
                                             </div>
                                             <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
                                                 <div className="h-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-500" style={{ width: `${soldCount}%` }}></div>
