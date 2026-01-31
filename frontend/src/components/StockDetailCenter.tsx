@@ -230,7 +230,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                 <div className="flex flex-col items-end">
                     <span className={`text-[12px] font-bold ${colors.neutral} uppercase tracking-widest mb-1`}>현재가</span>
                     <div className="text-4xl font-bold text-slate-800 tracking-wider tabular-nums">
-                        ₩{Math.floor(currentPrice).toLocaleString()}
+                        {Math.floor(currentPrice).toLocaleString()}
                     </div>
                 </div>
             </div>

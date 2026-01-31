@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 
 import { Zap, Plus, Minus, ChevronRight, TrendingUp, TrendingDown } from "lucide-react";
 import { useUser } from "../context/UserContext";
+import { useMarket } from "../context/MarketContext";
 import { lotteryApi } from "../api/lotteryApi";
 
 import logoImage from "../assets/images/logo.png";
@@ -13,6 +14,7 @@ import logoImage from "../assets/images/logo.png";
 export function Header() {
     const navigate = useNavigate();
     const { user, buyLottery, stompClient, refreshUser } = useUser();
+    const { stocks } = useMarket();
 
     const [showTooltip, setShowTooltip] = useState(false);
     const [ticketQuantity, setTicketQuantity] = useState(1);
@@ -33,11 +35,17 @@ export function Header() {
     });
 
 
-    // Safety check for user
-    const roi = user?.roi || 0;
+    // Real-time calculation using stocks from MarketContext
+    const stockPortfolioValue = user.portfolio.reduce((sum, item) => {
+        const stock = stocks.find(s => s.id === item.stockId);
+        return sum + (stock ? stock.price * item.quantity : 0);
+    }, 0);
 
+    const totalAssets = user.balance + stockPortfolioValue;
+    const totalProfit = totalAssets - 10000000; // Initial balance dummy
+    const profitRate = (totalProfit / 10000000) * 100;
 
-    const isPositiveRoi = roi >= 0;
+    const isPositiveRoi = profitRate >= 0;
 
     // Fetch Lottery Info Function (Reusable)
     const fetchLotteryInfo = async () => {
@@ -293,7 +301,7 @@ export function Header() {
                                 <div className="flex flex-col items-end md:items-start justify-center min-w-0 flex-[1.5]">
                                     <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-0.5 group-hover:!text-[#3B82F6] transition-colors">총 자산</span>
                                     <span className="font-mono text-base md:text-xl font-bold text-gray-900 tracking-tight group-hover:!text-[#1E40AF] transition-colors">
-                                        ₩ {Math.floor(user.balance).toLocaleString()}
+                                        ₩ {Math.floor(totalAssets).toLocaleString()}
                                     </span>
                                 </div>
 
@@ -310,7 +318,7 @@ export function Header() {
                                         }
                                 `}>
                                         {isPositiveRoi ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
-                                        <span className="font-mono font-bold text-sm">{isPositiveRoi ? "+" : ""}{user.roi}%</span>
+                                        <span className="font-mono font-bold text-sm">{isPositiveRoi ? "+" : ""}{profitRate.toFixed(1)}%</span>
                                     </div>
                                 </div>
                             </div>
