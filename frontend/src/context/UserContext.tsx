@@ -402,7 +402,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const trade = async (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => {
+    const trade = async (stockId: string, stockName: string, quantity: number, isBuy: boolean) => {
         try {
             const assetId = parseInt(stockId);
 
