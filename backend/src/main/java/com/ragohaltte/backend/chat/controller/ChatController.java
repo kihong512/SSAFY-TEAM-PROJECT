@@ -35,6 +35,11 @@ public class ChatController {
         
         // Broadcast to specific asset channel
         messagingTemplate.convertAndSend("/topic/chat/" + message.getAssetId(), response);
+        
+        // Randomly trigger AI Bot (20% chance)
+        if (java.util.concurrent.ThreadLocalRandom.current().nextDouble() < 0.2) {
+            chatService.triggerAiBot(message.getAssetId());
+        }
     }
 
     @GetMapping("/stocks/{assetId}/messages")
