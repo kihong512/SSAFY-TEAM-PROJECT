@@ -5,6 +5,7 @@ export interface User {
     totalBalance: number; // From Backend
     balance: number; // Frontend alias (mapped from totalBalance)
     token?: string; // JWT Token
+    email?: string; // Email for account linking
 
     // Frontend fields (Required because we provide defaults in userApi/context)
     rank: number;

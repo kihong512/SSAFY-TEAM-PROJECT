@@ -183,46 +183,51 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     >
                         <ArrowLeft size={20} strokeWidth={2.5} />
                     </button>
-                    <h1 className="text-3xl md:text-4xl font-bold text-slate-800 tracking-tight">
+                    <h1 className="text-3xl md:text-4xl font-bold text-[#333d4b] tracking-tight">
                         Portfolio
                     </h1>
                 </div>
 
                 {/* Right Side: Balance + Actions */}
-                <div className="flex-1 flex flex-col md:flex-row items-center justify-center md:items-center gap-2 w-full xl:w-auto">
+                <div className="flex-1 flex flex-col md:flex-row items-center justify-center md:items-center gap-2 w-full xl:w-[500px] border border-slate-200 rounded-lg">
                     {/* Balance Info */}
-                    <div className="flex w-[500px] items-center bg-white border border-slate-200 rounded-lg px-2 py-2 justify-between">
-                        <div className="flex items-baseline gap-3">
-                            <span className="text-slate-500 tracking-wider text-sm font-semibold justify-start">총 자산:</span>
-                            <span className="text-3xl md:text-2xl font-bold text-slate-900 tracking-tight tabular-nums justify-end">
+                    <div className="flex w-[500px] items-center  px-4 py-2 justify-between">
+                        <div className="flex items-baseline gap-2">
+                            <span className="text-[#333d4b] tracking-wider text-lg font-semibold">총 자산:</span>
+                            <span className="text-xl md:text-xl text-[#333d4b] font-bold tabular-nums">
                                 ₩{totalAssets.toLocaleString()}
                             </span>
                         </div>
-                        <div className={`text-xs font-semibold ${profitRate > 0 ? 'text-red-600' : 'text-blue-600'}`}>
-                            {totalProfit > 0 ? '+' : ''}₩{totalProfit.toLocaleString()} ({profitRate.toFixed(1)}%)
+                        <div className="flex items-baseline gap-2">
+                            <span className="text-[#333d4b] tracking-wider text-lg font-semibold">수익률:</span>
+                            <div className={`text-lg font-semibold ${profitRate > 0 ? 'text-red-600' : 'text-blue-600'}`}>
+                                {totalProfit > 0 ? '+' : ''}₩{totalProfit.toLocaleString()} ({profitRate.toFixed(1)}%)
+                            </div>
                         </div>
                     </div>
 
                     {/* Actions */}
-                    <div className="flex-1 flex justify-end gap-2">
+                    <div className="flex-1 flex justify-end gap-2 pr-2">
+                        {user.role === 'GUEST' && (
+                            <button
+                                className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-blue-600 text-blue-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm"
+                                onClick={() => setIsLinkAccountOpen(true)}
+                                title="계정 연동하기"
+                            >
+                                <Link size={18} />
+                            </button>
+                        )}
                         <button
-                            className="flex items-center justify-center w-9 h-9 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm"
-                            onClick={() => setIsLinkAccountOpen(true)}
-                            title="Link Account"
-                        >
-                            <Link size={18} />
-                        </button>
-                        <button
-                            className="flex items-center justify-center w-9 h-9 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-800 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-sm"
+                            className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-800 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-sm"
                             onClick={() => setIsEditProfileOpen(true)}
-                            title="Edit Profile"
+                            title="프로필 수정"
                         >
                             <Settings size={18} />
                         </button>
                         <button
-                            className="flex items-center justify-center w-9 h-9 rounded-lg bg-white border border-red-200 text-red-500 hover:text-red-600 hover:border-red-300 hover:bg-red-50 transition-all shadow-sm"
+                            className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-red-200 text-red-500 hover:text-red-600 hover:border-red-300 hover:bg-red-50 transition-all shadow-sm"
                             onClick={logout}
-                            title="Logout"
+                            title="로그아웃"
                         >
                             <ArrowLeft size={18} className="rotate-180" />
                         </button>
@@ -237,21 +242,19 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 <div className="lg:col-span-2 space-y-6">
 
                     {/* Unified Assets & Activity Card */}
-                    <div className="w-[850px] bg-white rounded-xl border border-slate-200 flex flex-col" style={{ height: '685px' }}>
-                        {/* Header */}
-                        <div className="flex items-center gap-2 px-4 py-3 border-b border-slate-100">
-                            <Wallet size={18} className="text-slate-600" />
-                            <span className="text-sm font-semibold text-slate-700">자산 및 활동</span>
-                        </div>
-
-                        <div className="flex flex-col h-full">
-                            {/* Tabs */}
-                            <div className="flex items-center gap-2 px-4 py-3 border-b border-slate-100 bg-slate-50">
+                    <div className="w-[850px] bg-white rounded-xl border border-slate-200 flex flex-col" style={{ height: '690px' }}>
+                        {/* Header with Tabs */}
+                        <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 bg-slate-50">
+                            <div className="flex items-center gap-2">
+                                <Wallet size={18} className="text-slate-600" />
+                                <span className="text-sm font-semibold text-slate-700">자산 및 활동</span>
+                            </div>
+                            <div className="flex items-center gap-2">
                                 <button
                                     onClick={() => setPortfolioView("holdings")}
                                     className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${portfolioView === "holdings"
                                         ? "bg-blue-600 text-white shadow-sm"
-                                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                                        : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"
                                         }`}
                                 >
                                     보유 자산
@@ -260,12 +263,15 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                     onClick={() => setPortfolioView("history")}
                                     className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${portfolioView === "history"
                                         ? "bg-blue-600 text-white shadow-sm"
-                                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                                        : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"
                                         }`}
                                 >
                                     거래 내역
                                 </button>
                             </div>
+                        </div>
+
+                        <div className="flex flex-col h-full">
 
                             {/* Content Area */}
                             <div className="p-4 flex-1">
@@ -273,7 +279,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                     <div className="overflow-x-auto">
                                         <table className="w-full text-left text-sm">
                                             <thead className="bg-slate-50">
-                                                <tr className="text-xs text-slate-500 font-semibold">
+                                                <tr className="text-xs text-[#314158] font-semibold">
                                                     <th className="py-3 text-center">종목명</th>
                                                     <th className="py-3 text-center">수량</th>
                                                     <th className="py-3 text-center">평균 단가</th>
@@ -296,17 +302,17 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                             <td className="py-3">
                                                                 <div className="flex items-center justify-center gap-3">
                                                                     <div className="flex flex-col">
-                                                                        <span className="font-semibold text-slate-900">{stock.logo} {stock.name}</span>
+                                                                        <span className="font-semibold text-[#314158]">{stock.logo} {stock.name}</span>
                                                                     </div>
                                                                 </div>
                                                             </td>
-                                                            <td className="py-3 text-center text-slate-900 font-medium">
+                                                            <td className="py-3 text-center text-[#314158] font-medium">
                                                                 {item.quantity.toLocaleString()}
                                                             </td>
-                                                            <td className="py-3 text-center text-slate-500">
+                                                            <td className="py-3 text-center text-[#314158]">
                                                                 ₩{Math.floor(item.averagePrice).toLocaleString()}
                                                             </td>
-                                                            <td className="py-3 text-center text-slate-900 font-medium">
+                                                            <td className="py-3 text-center text-[#314158] font-medium">
                                                                 ₩{stock.price.toLocaleString()}
                                                             </td>
                                                             <td className={`py-3 text-center font-semibold ${itemProfit >= 0 ? "text-red-600" : "text-blue-600"}`}>
@@ -316,8 +322,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                     );
                                                 })}
                                                 {/* Buy New Row */}
-                                                <tr className="hover:bg-slate-50 transition-colors cursor-pointer border-t border-dashed border-slate-200" onClick={() => navigate("/")}>
-                                                    <td colSpan={6} className="py-4 text-center text-blue-600 font-semibold tracking-wide hover:text-blue-700">
+                                                <tr className="hover:bg-slate-100 transition-colors cursor-pointer border-t border-dashed border-slate-200" onClick={() => navigate("/")}>
+                                                    <td colSpan={6} className="py-4 text-center text-[#314158] font-semibold tracking-wide hover:text-[#314158]">
                                                         <div className="flex items-center justify-center gap-2">
                                                             <Plus className="w-4 h-4" /> 새 자산 매수하기
                                                         </div>
@@ -330,12 +336,12 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                     <div className="overflow-x-auto max-h-[400px] custom-scrollbar">
                                         <table className="w-full text-left text-sm">
                                             <thead className="bg-slate-50 sticky top-0">
-                                                <tr className="text-xs text-slate-500 font-semibold">
-                                                    <th className="py-3 pl-4">시간</th>
-                                                    <th className="py-3">자산</th>
+                                                <tr className="text-xs text-[#314158] font-semibold">
+                                                    <th className="py-3 text-center">시간</th>
+                                                    <th className="py-3 text-center">자산</th>
                                                     <th className="py-3 text-center">구분</th>
-                                                    <th className="py-3 text-right">가격</th>
-                                                    <th className="py-3 text-right pr-4">수량</th>
+                                                    <th className="py-3 text-center">가격</th>
+                                                    <th className="py-3 text-center">수량</th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-slate-100">
@@ -348,10 +354,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                 ) : (
                                                     [...user.transactions].reverse().map((tx) => (
                                                         <tr key={tx.id} className="hover:bg-slate-50 transition-colors">
-                                                            <td className="py-2 pl-4 text-xs text-slate-500">
+                                                            <td className="py-2 text-center text-[#314158] font-medium">
                                                                 {new Date(tx.timestamp).toLocaleString(undefined, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                                             </td>
-                                                            <td className="py-2 text-slate-900 font-semibold">
+                                                            <td className="py-2 text-center text-[#314158] font-semibold">
                                                                 {tx.stockName}
                                                             </td>
                                                             <td className="py-2 text-center">
@@ -362,10 +368,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                                     {tx.type === 'buy' ? '매수' : '매도'}
                                                                 </span>
                                                             </td>
-                                                            <td className="py-2 text-right text-slate-600">
+                                                            <td className="py-2 text-center text-[#314158] font-semibold">
                                                                 ₩{tx.price.toLocaleString()}
                                                             </td>
-                                                            <td className="py-2 text-right text-slate-900 pr-4 font-medium">
+                                                            <td className="py-2 text-center text-[#314158] font-semibold">
                                                                 {tx.quantity.toLocaleString()}
                                                             </td>
                                                         </tr>
@@ -381,34 +387,33 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 </div>
 
                 {/* Right Column: Analytics & Lottery (Span 1) */}
-                <div className="space-y-6 flex flex-col h-full w-[550px]">
+                <div className="space-y-3.5 flex flex-col h-full w-[550px]">
 
                     {/* 1. Account Analytics */}
-                    <div className="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col" style={{ height: '310px' }}>
-                        {/* Header */}
-                        <div className="flex items-center gap-2 px-4 py-3 border-b border-slate-100">
-                            <TrendingUp size={18} className="text-slate-600" />
-                            <span className="text-sm font-semibold text-slate-700">계정 분석</span>
-                        </div>
-
-                        <div className="p-4 h-full flex flex-col gap-4">
-                            {/* Toggle */}
-                            <div className="flex bg-slate-100 p-1 rounded-lg w-fit">
+                    <div className="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col" style={{ height: '315px' }}>
+                        {/* Header with Tabs */}
+                        <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 bg-slate-50">
+                            <div className="flex items-center gap-2">
+                                <TrendingUp size={18} className="text-slate-600" />
+                                <span className="text-sm font-semibold text-slate-700">계정 분석</span>
+                            </div>
+                            <div className="flex items-center gap-2">
                                 <button
                                     onClick={() => setChartView("roi")}
-                                    className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${chartView === "roi" ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${chartView === "roi" ? "bg-purple-600 text-white shadow-sm" : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"}`}
                                 >
                                     수익률 추이
                                 </button>
                                 <button
                                     onClick={() => setChartView("rank")}
-                                    className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${chartView === "rank" ? "bg-purple-600 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${chartView === "rank" ? "bg-purple-600 text-white shadow-sm" : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"}`}
                                 >
                                     순위 기록
                                 </button>
                             </div>
+                        </div>
 
-                            {/* Chart */}
+                        <div className="p-4 h-full flex flex-col gap-4">
                             <div className="flex-1 bg-slate-50 border border-slate-200 rounded-lg min-h-[180px]">
                                 {loading ? (
                                     <div className="h-full flex items-center justify-center text-slate-400 font-medium animate-pulse">분석 중...</div>
@@ -448,50 +453,43 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     </div>
 
                     {/* 2. Lottery Center */}
-                    <div className="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col" style={{ height: '350px' }}>
+                    <div className="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col" style={{ height: '360px' }}>
                         {/* Header */}
-                        <div className="flex items-center gap-2 px-4 py-3 border-b border-slate-100">
+                        <div className="flex items-center gap-2 px-4 py-2 border-b border-slate-100">
                             <Coins size={18} className="text-amber-600" />
                             <span className="text-sm font-semibold text-slate-700">복권 센터</span>
                         </div>
 
                         <div className="h-full flex flex-col p-2">
                             {/* Winnings Section */}
-                            <div className="bg-amber-50 border border-amber-200 rounded-xl mb-4 overflow-hidden">
-                                <div className="grid gap-0" style={{ gridTemplateColumns: 'auto 1fr auto' }}>
-                                    {/* Row 1 - Left */}
-                                    <div className="p-2 bg-amber-100/50 border-r border-amber-200 flex items-center justify-center">
-                                        <span className="text-amber-700 font-semibold text-xs whitespace-nowrap">누적 당첨 횟수</span>
-                                    </div>
-                                    {/* Row 1 - Middle */}
-                                    <div className="p-2 flex items-center justify-center border-r border-amber-200">
-                                        <span className="text-lg font-bold text-slate-900">
-                                            {myTickets.filter(t => t.isWinner).length}회
+                            <div className={`rounded-xl mb-2 overflow-hidden transition-all duration-300 ${localUnclaimedAmount > 0
+                                ? 'bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 shadow-[0_8px_20px_rgba(251,191,36,0.6)] border-2 border-amber-300'
+                                : 'bg-slate-100 border border-slate-200'}`}>
+                                <div className="px-4 py-1 flex flex-col gap-2">
+                                    {/* Prize Label */}
+                                    <div className="flex items-center justify-center gap-2">
+                                        <Coins size={18} className={localUnclaimedAmount > 0 ? "text-white" : "text-slate-400"} />
+                                        <span className={`text-xs font-bold uppercase tracking-wide ${localUnclaimedAmount > 0 ? 'text-white' : 'text-slate-500'}`}>
+                                            미수령 상금
                                         </span>
                                     </div>
-                                    {/* Button - Spans 2 rows */}
-                                    <div className="row-span-2 p-1 bg-white flex items-center justify-center">
-                                        <button
-                                            disabled={localUnclaimedAmount === 0}
-                                            onClick={handleClaim}
-                                            className={`px-3 py-1.5 font-semibold text-xs rounded-lg transition-all whitespace-nowrap ${localUnclaimedAmount > 0
-                                                ? 'bg-amber-500 hover:bg-amber-700 text-white shadow-sm hover:shadow-md'
-                                                : 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                                                }`}
-                                        >
-                                            수령하기
-                                        </button>
+
+                                    {/* Prize Amount - Centered */}
+                                    <div className={`text-center text-2xl font-bold tabular-nums ${localUnclaimedAmount > 0 ? 'text-white drop-shadow-lg' : 'text-slate-600'}`}>
+                                        ₩{localUnclaimedAmount.toLocaleString()}
                                     </div>
-                                    {/* Row 2 - Left */}
-                                    <div className="p-2 bg-amber-100/50 border-t border-amber-200 flex items-center justify-center">
-                                        <span className="text-amber-700 font-semibold text-xs whitespace-nowrap">미수령 상금</span>
-                                    </div>
-                                    {/* Row 2 - Middle */}
-                                    <div className="p-2 flex items-center justify-center border-t border-amber-200">
-                                        <span className="text-lg font-bold text-slate-900">
-                                            ₩{localUnclaimedAmount.toLocaleString()}
-                                        </span>
-                                    </div>
+
+                                    {/* Claim Button */}
+                                    <button
+                                        disabled={localUnclaimedAmount === 0}
+                                        onClick={handleClaim}
+                                        className={`w-full py-2 px-4 rounded-lg font-bold text-xs uppercase tracking-wide transition-all ${localUnclaimedAmount > 0
+                                            ? 'bg-white text-amber-600 hover:bg-amber-50 shadow-md hover:shadow-xl hover:scale-105 active:scale-95'
+                                            : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                                            }`}
+                                    >
+                                        {localUnclaimedAmount > 0 ? '💰 지금 수령하기' : '수령할 상금 없음'}
+                                    </button>
                                 </div>
                             </div>
 
@@ -502,9 +500,9 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                     <span className="text-sm font-semibold text-slate-600">티켓 기록</span>
                                 </div>
 
-                                <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 space-y-2">
+                                <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-2">
                                     {myTickets.length === 0 ? (
-                                        <div className="text-center text-slate-400 font-medium py-8">티켓 기록이 없습니다</div>
+                                        <div className="text-center text-slate-400 font-medium py-2">티켓 기록이 없습니다</div>
                                     ) : (() => {
                                         // Group tickets by round
                                         const roundGroups = Object.entries(
@@ -527,55 +525,90 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                             }, {} as Record<number, { roundNumber: number; count: number; winners: number; latestTime: string }>)
                                         ).sort((a, b) => b[1].roundNumber - a[1].roundNumber).map(([_, data]) => data);
 
-                                        const totalPages = Math.ceil(roundGroups.length / TICKETS_PER_PAGE);
+                                        // Separate current round and winning rounds
+                                        const currentRoundData = roundGroups.find(r => r.roundNumber === currentLotteryRound);
+                                        const winningRounds = roundGroups.filter(r => r.winners > 0);
+
+                                        const totalPages = Math.ceil(winningRounds.length / TICKETS_PER_PAGE);
                                         const startIdx = ticketPage * TICKETS_PER_PAGE;
                                         const endIdx = startIdx + TICKETS_PER_PAGE;
-                                        const currentRounds = roundGroups.slice(startIdx, endIdx);
+                                        const currentPageWinners = winningRounds.slice(startIdx, endIdx);
 
                                         return (
                                             <>
-                                                {currentRounds.map((roundData) => (
-                                                    <div key={roundData.roundNumber} className="flex items-center justify-between p-2 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="w-8 h-8 rounded bg-white flex items-center justify-center text-amber-600 font-bold text-xs border border-amber-200">
-                                                                #{roundData.roundNumber}
+                                                {/* Current Round (if exists) */}
+                                                {currentRoundData && (
+                                                    <div className="p-1.5 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200 rounded-lg">
+                                                        <div className="flex items-center justify-between">
+                                                            <div className="flex items-center gap-3">
+                                                                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                                                                    #{currentRoundData.roundNumber}
+                                                                </div>
+                                                                <div className="flex flex-col">
+                                                                    <span className="text-xs text-amber-700 font-bold uppercase">진행중</span>
+                                                                    <span className="text-base font-bold text-amber-900">{currentRoundData.count}장 구매</span>
+                                                                </div>
                                                             </div>
-                                                            <div className="flex flex-col">
-                                                                <span className="text-xs text-slate-400 font-medium">구매 매수</span>
-                                                                <span className="text-sm font-semibold text-slate-900">{roundData.count}장</span>
+                                                            <div className="px-3 py-1 bg-amber-500 text-white text-xs font-bold rounded-full shadow-sm">
+                                                                LIVE
                                                             </div>
-                                                        </div>
-                                                        <div className="flex flex-col items-end">
-                                                            <span className="text-[10px] text-slate-400">{new Date(roundData.latestTime).toLocaleDateString()}</span>
-                                                            {roundData.winners > 0 ? (
-                                                                <span className="text-xs font-semibold text-green-700 bg-green-100 px-2 py-0.5 rounded">당첨 {roundData.winners}건</span>
-                                                            ) : roundData.roundNumber === currentLotteryRound ? (
-                                                                <span className="text-xs text-amber-600 font-medium">진행중</span>
-                                                            ) : (
-                                                                <span className="text-xs text-slate-400 font-medium">미당첨</span>
-                                                            )}
                                                         </div>
                                                     </div>
-                                                ))}
-                                                {totalPages > 1 && (
-                                                    <div className="flex items-center justify-center gap-2 pt-2">
-                                                        <button
-                                                            onClick={() => setTicketPage(Math.max(0, ticketPage - 1))}
-                                                            disabled={ticketPage === 0}
-                                                            className="px-3 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700"
-                                                        >
-                                                            이전
-                                                        </button>
-                                                        <span className="text-xs text-slate-500">
-                                                            {ticketPage + 1} / {totalPages}
-                                                        </span>
-                                                        <button
-                                                            onClick={() => setTicketPage(Math.min(totalPages - 1, ticketPage + 1))}
-                                                            disabled={ticketPage >= totalPages - 1}
-                                                            className="px-3 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700"
-                                                        >
-                                                            다음
-                                                        </button>
+                                                )}
+
+                                                {/* Winning Rounds Only */}
+                                                {winningRounds.length > 0 && (
+                                                    <>
+                                                        <div className="border-t border-slate-200 pt-2 mt-1">
+                                                            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">당첨 기록</span>
+                                                        </div>
+                                                        {currentPageWinners.map((roundData) => (
+                                                            <div key={roundData.roundNumber} className="flex items-center justify-between p-2 bg-green-50 border border-green-200 rounded-lg hover:bg-green-100 transition-colors">
+                                                                <div className="flex items-center gap-3">
+                                                                    <div className="w-8 h-8 rounded bg-white flex items-center justify-center text-green-700 font-bold text-xs border border-green-300 shadow-sm">
+                                                                        #{roundData.roundNumber}
+                                                                    </div>
+                                                                    <div className="flex flex-col">
+                                                                        <span className="text-xs text-green-600 font-medium">구매 매수</span>
+                                                                        <span className="text-sm font-bold text-green-900">{roundData.count}장</span>
+                                                                    </div>
+                                                                </div>
+                                                                <div className="flex flex-col items-end gap-1">
+                                                                    <span className="text-xs font-bold text-green-700 bg-green-200 px-2 py-0.5 rounded">
+                                                                        🎉 당첨 {roundData.winners}건
+                                                                    </span>
+                                                                    <span className="text-[10px] text-green-600">{new Date(roundData.latestTime).toLocaleDateString()}</span>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                        {totalPages > 1 && (
+                                                            <div className="flex items-center justify-center gap-2 pt-2">
+                                                                <button
+                                                                    onClick={() => setTicketPage(Math.max(0, ticketPage - 1))}
+                                                                    disabled={ticketPage === 0}
+                                                                    className="px-3 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700"
+                                                                >
+                                                                    이전
+                                                                </button>
+                                                                <span className="text-xs text-slate-500">
+                                                                    {ticketPage + 1} / {totalPages}
+                                                                </span>
+                                                                <button
+                                                                    onClick={() => setTicketPage(Math.min(totalPages - 1, ticketPage + 1))}
+                                                                    disabled={ticketPage >= totalPages - 1}
+                                                                    className="px-3 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700"
+                                                                >
+                                                                    다음
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </>
+                                                )}
+
+                                                {/* Empty State for No Wins */}
+                                                {winningRounds.length === 0 && !currentRoundData && (
+                                                    <div className="text-center text-slate-400 font-medium py-4 text-xs">
+                                                        당첨 기록이 없습니다
                                                     </div>
                                                 )}
                                             </>
@@ -698,39 +731,75 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
             {/* Link Account Wizard Dialog */}
             <Dialog open={isLinkAccountOpen} onOpenChange={setIsLinkAccountOpen}>
-                <DialogContent className="bg-[#0F172A] border-slate-700 text-slate-200">
+                <DialogContent className="bg-white border-slate-200 text-slate-900">
                     <DialogHeader>
-                        <DialogTitle className="font-pixel text-blue-400">LINK ACCOUNT WIZARD</DialogTitle>
-                        <DialogDescription>
-                            Step {linkStep === "email" ? "1/3" : linkStep === "verify" ? "2/3" : "3/3"}
+                        <DialogTitle className="text-xl font-bold text-[#333d4b]">계정 연동</DialogTitle>
+                        <DialogDescription className="text-slate-500">
+                            {linkStep === "email" ? "1/3 단계" : linkStep === "verify" ? "2/3 단계" : "3/3 단계"}
                         </DialogDescription>
                     </DialogHeader>
 
                     {linkStep === "email" && (
                         <div className="space-y-4">
-                            <Label>Email Address</Label>
-                            <Input value={linkEmail} onChange={(e) => setLinkEmail(e.target.value)} placeholder="name@example.com" className="bg-slate-900 border-slate-700" />
-                            <Button onClick={handleLinkAccount} className="w-full bg-blue-600 hover:bg-blue-500 font-pixel">SEND CODE</Button>
+                            <Label className="text-sm font-semibold text-slate-700">이메일 주소</Label>
+                            <Input
+                                value={linkEmail}
+                                onChange={(e) => setLinkEmail(e.target.value)}
+                                placeholder="name@example.com"
+                                className="bg-white border-slate-200 focus:border-blue-500 text-slate-900"
+                            />
+                            <Button
+                                onClick={handleLinkAccount}
+                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+                            >
+                                인증 코드 전송
+                            </Button>
                         </div>
                     )}
                     {linkStep === "verify" && (
                         <div className="space-y-4">
-                            <Label>Verification Code</Label>
-                            <Input value={linkCode} onChange={(e) => setLinkCode(e.target.value)} placeholder="123456" className="bg-slate-900 border-slate-700" />
-                            <Button onClick={handleLinkAccount} className="w-full bg-green-600 hover:bg-green-500 font-pixel">VERIFY</Button>
+                            <Label className="text-sm font-semibold text-slate-700">인증 코드</Label>
+                            <Input
+                                value={linkCode}
+                                onChange={(e) => setLinkCode(e.target.value)}
+                                placeholder="123456"
+                                className="bg-white border-slate-200 focus:border-green-500 text-slate-900"
+                            />
+                            <Button
+                                onClick={handleLinkAccount}
+                                className="w-full bg-green-600 hover:bg-green-500 text-white font-semibold"
+                            >
+                                인증 확인
+                            </Button>
                         </div>
                     )}
                     {linkStep === "setup" && (
                         <div className="space-y-4">
                             <div className="space-y-2">
-                                <Label>Select Nickname</Label>
-                                <Input value={linkNickname} onChange={(e) => setLinkNickname(e.target.value)} className="bg-slate-900 border-slate-700" />
+                                <Label className="text-sm font-semibold text-slate-700">닉네임</Label>
+                                <Input
+                                    value={linkNickname}
+                                    onChange={(e) => setLinkNickname(e.target.value)}
+                                    className="bg-white border-slate-200 focus:border-purple-500 text-slate-900"
+                                    placeholder="닉네임을 입력하세요"
+                                />
                             </div>
                             <div className="space-y-2">
-                                <Label>Set Password</Label>
-                                <Input type="password" value={linkPassword} onChange={(e) => setLinkPassword(e.target.value)} className="bg-slate-900 border-slate-700" />
+                                <Label className="text-sm font-semibold text-slate-700">비밀번호</Label>
+                                <Input
+                                    type="password"
+                                    value={linkPassword}
+                                    onChange={(e) => setLinkPassword(e.target.value)}
+                                    className="bg-white border-slate-200 focus:border-purple-500 text-slate-900"
+                                    placeholder="비밀번호를 입력하세요"
+                                />
                             </div>
-                            <Button onClick={handleLinkAccount} className="w-full bg-purple-600 hover:bg-purple-500 font-pixel">COMPLETE SETUP</Button>
+                            <Button
+                                onClick={handleLinkAccount}
+                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+                            >
+                                설정 완료
+                            </Button>
                         </div>
                     )}
                 </DialogContent>

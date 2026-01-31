@@ -48,26 +48,4 @@ body {
         background-color: #1F2937;
         /* Darker gray (gray-800) */
     }
-
-    /* Custom scrollbar for specific components (lighter) */
-    .custom-scrollbar::-webkit-scrollbar {
-        width: 8px !important;
-        height: 8px !important;
-    }
-
-    .custom-scrollbar::-webkit-scrollbar-track {
-        background: #f5f5f5 !important;
-        /* Light amber/orange track */
-    }
-
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-        background-color: rgb(178, 178, 178) !important;
-        /* Bright orange thumb */
-        border-radius: 6px !important;
-    }
-
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-        background-color: rgb(178, 178, 178) !important;
-        /* Darker orange on hover */
-    }
 }
