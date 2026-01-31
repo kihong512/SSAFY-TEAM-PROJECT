@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import type { User } from "../types";
 import type { Stock } from "../api/assetApi";
 import { fetchStockDetail } from "../api/assetApi";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Plus, Minus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useMarket } from "../context/MarketContext";
@@ -258,7 +258,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
             </div>
 
             {/* 2. Compact Header Section */}
-            <div className="px-6 py-4 flex items-end justify-between shrink-0 relative z-10">
+            <div className="px-6 py-2 flex items-end justify-between shrink-0 relative z-10">
                 <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-3">
                         <div className="text-3xl filter drop-shadow-sm">{stock.logo}</div>
@@ -392,23 +392,15 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
 
             {/* 4. Unified Trade Panel */}
             <div className="shrink-0 p-3 bg-white z-20">
-                <div className={`
-                    relative rounded-xl border-2 bg-white
-                    shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05),0_2px_4px_-1px_rgba(0,0,0,0.03)]
-                    flex h-28 overflow-hidden transition-all duration-300
-                    ${tradeMode === 'buy'
-                        ? 'border-red-600 border-[2px] shadow-[inset_0_0_0_1px_rgba(37,99,235,0.2)]'
-                        : 'border-blue-600 border-[2px] shadow-[inset_0_0_0_1px_rgba(220,38,38,0.2)]'
-                    }
-                `}>
+                <div className="relative rounded-xl bg-white border border-slate-200 shadow-sm flex h-28 overflow-hidden">
                     {/* Left: Stacked Mode Switches */}
-                    <div className="w-24 flex flex-col border-r border-slate-100">
+                    <div className="w-24 flex flex-col p-1.5 gap-1.5 bg-slate-50 border-r border-slate-200">
                         <button
                             onClick={() => setTradeMode("buy")}
-                            className={`flex-1 flex items-center justify-center font-pixel text-lg tracking-wider transition-all
+                            className={`flex-1 flex items-center justify-center font-pixel text-lg tracking-wider transition-all rounded-lg
                                 ${tradeMode === "buy"
-                                    ? "bg-red-500 text-white shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] font-bold"
-                                    : "bg-slate-50 text-slate-400 hover:bg-slate-100 font-normal"
+                                    ? "bg-red-500 text-white shadow-sm font-bold scale-100"
+                                    : "text-slate-400 hover:bg-white hover:text-slate-600 hover:shadow-sm font-normal scale-95"
                                 }
                             `}
                         >
@@ -416,10 +408,10 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                         </button>
                         <button
                             onClick={() => setTradeMode("sell")}
-                            className={`flex-1 flex items-center justify-center font-pixel text-lg tracking-wider transition-all border-t border-slate-100
+                            className={`flex-1 flex items-center justify-center font-pixel text-lg tracking-wider transition-all rounded-lg
                                 ${tradeMode === "sell"
-                                    ? "bg-blue-500 text-white shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] font-bold"
-                                    : "bg-slate-50 text-slate-400 hover:bg-slate-100 font-normal"
+                                    ? "bg-blue-500 text-white shadow-sm font-bold scale-100"
+                                    : "text-slate-400 hover:bg-white hover:text-slate-600 hover:shadow-sm font-normal scale-95"
                                 }
                             `}
                         >
@@ -431,9 +423,15 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                     <div className="flex-1 flex items-center p-4 gap-2">
 
                         {/* 1. Quantity Block */}
-                        <div className="flex-[2] flex flex-col justify-center px-4 border border-slate-100 relative group h-full">
+                        <div className="flex-[2] flex flex-col justify-center px-2 relative group h-full">
                             <label className="text-[12px] text-slate-400 font-bold uppercase tracking-wider mb-1">수량</label>
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={() => setQuantity(prev => Math.max(1, prev - 1))}
+                                    className="w-6 h-6 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 transition-colors"
+                                >
+                                    <Minus size={14} strokeWidth={3} />
+                                </button>
                                 <input
                                     type="number"
                                     min="1"
@@ -447,8 +445,19 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                                         if (val > max) val = max;
                                         setQuantity(val);
                                     }}
-                                    className="w-full bg-transparent text-xl font-bold text-slate-800 focus:outline-none tabular-nums"
+                                    className="w-20 bg-transparent text-xl font-bold text-slate-800 text-center focus:outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                 />
+                                <button
+                                    onClick={() => {
+                                        const max = tradeMode === "buy"
+                                            ? Math.floor(user.balance / currentPrice)
+                                            : currentHolding;
+                                        if (quantity < max) setQuantity(prev => prev + 1);
+                                    }}
+                                    className="w-6 h-6 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 transition-colors"
+                                >
+                                    <Plus size={14} strokeWidth={3} />
+                                </button>
                                 <button
                                     onClick={() => {
                                         const max = tradeMode === "buy"
@@ -456,7 +465,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                                             : currentHolding;
                                         setQuantity(Math.max(1, max));
                                     }}
-                                    className="text-[12px] font-bold bg-slate-200 px-2 py-1 rounded text-slate-800 hover:bg-slate-300 transition-colors"
+                                    className="text-[10px] font-bold bg-slate-200 px-1.5 py-0.5 rounded text-slate-800 hover:bg-slate-300 transition-colors ml-1"
                                 >
                                     MAX
                                 </button>
@@ -472,41 +481,36 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                         </div>
 
                         {/* 3. Info Block */}
-                        <div className="flex-[2] flex flex-col justify-center px-4 text-right h-full gap-0.5">
-                            <div className="flex justify-between items-baseline">
-                                <span className="text-[12px] text-slate-500 font-bold uppercase tracking-wider">잔고</span>
-                                <span className={`font-bold transition-all tabular-nums
-                                    ${tradeMode === 'sell'
-                                        ? 'text-xl text-red-600'
-                                        : 'text-sm text-slate-400'
-                                    }`}>
-                                    {currentHolding}
-                                </span>
-                            </div>
-                            <div className="flex justify-between items-baseline">
-                                <span className="text-[12px] text-slate-500 font-bold uppercase tracking-wider">잔액</span>
-                                <span className={`font-bold transition-all tabular-nums
-                                    ${tradeMode === 'buy'
-                                        ? 'text-xl text-red-600'
-                                        : 'text-sm text-slate-400'
-                                    }`}>
-                                    {formatKRW(user.balance)}
-                                </span>
-                            </div>
+                        <div className="flex-[2] flex flex-col justify-center px-2 h-full">
+                            {tradeMode === 'sell' ? (
+                                <div className="flex flex-col">
+                                    <span className="text-[12px] text-slate-400 font-bold uppercase tracking-wider mb-1">잔고</span>
+                                    <span className="text-xl font-bold text-slate-800 tracking-tighter tabular-nums">
+                                        {currentHolding} 주
+                                    </span>
+                                </div>
+                            ) : (
+                                <div className="flex flex-col">
+                                    <span className="text-[12px] text-slate-400 font-bold uppercase tracking-wider mb-1">잔액</span>
+                                    <span className="text-xl font-bold text-slate-800 tracking-tighter tabular-nums">
+                                        {formatKRW(user.balance)}
+                                    </span>
+                                </div>
+                            )}
                         </div>
 
                         {/* 4. Execute Button */}
                         <div className="w-24 h-full flex items-center pl-2">
                             <button
                                 onClick={handleExecute}
-                                className={`w-full h-12 rounded-lg text-lg font-bold text-white shadow-md transition-all active:scale-95 flex items-center justify-center tracking-wider
+                                className={`w-full h-12 rounded-lg text-lg font-bold text-white shadow-sm transition-all active:scale-95 flex items-center justify-center tracking-wider
                                     ${tradeMode === 'buy'
-                                        ? 'bg-red-600 hover:bg-red-500 shadow-red-200'
-                                        : 'bg-blue-600 hover:bg-blue-500 shadow-blue-200'
+                                        ? 'bg-red-500 hover:bg-red-600'
+                                        : 'bg-blue-500 hover:bg-blue-600'
                                     }
                                 `}
                             >
-                                EXECUTE
+                                주문
                             </button>
                         </div>
                     </div>

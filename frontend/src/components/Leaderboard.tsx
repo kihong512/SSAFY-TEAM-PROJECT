@@ -98,7 +98,7 @@ export function Leaderboard({ entries, onLiveClick, currentUserNickname }: Leade
                                 <span className="text-[var(--color-text-secondary)] font-bold w-10 text-center shrink-0">#{entry.rank}</span>
                                 <span className="text-[var(--color-text-primary)] font-bold text-left truncate">{entry.nickname}</span>
                             </div>
-                            <span className={`text-sm font-bold text-right shrink-0 ${entry.roi > 0 ? "text-[#FF4D6D]" : "text-[var(--color-text-muted)]"}`}>
+                            <span className={`text-sm font-bold text-right shrink-0 max-w-[100px] truncate ${entry.roi > 0 ? "text-[#FF4D6D]" : "text-[var(--color-text-muted)]"}`}>
                                 {entry.roi}%
                             </span>
                         </div>
@@ -107,12 +107,12 @@ export function Leaderboard({ entries, onLiveClick, currentUserNickname }: Leade
 
                 {/* 3. Sticky User Rank */}
                 {userEntry && (
-                    <div className="bg-gradient-to-r from-[var(--color-bg-secondary)] to-[var(--color-accent)] p-4 border-t-2 border-[var(--color-primary)]/30 shrink-0 flex items-center justify-between relative z-20 shadow-[0_-8px_20px_var(--shadow-light)]">
-                        <div className="flex items-center gap-3">
-                            <span className="text-[var(--color-primary)] text-lg font-bold">#{userEntry.rank}</span>
-                            <span className="text-[var(--color-text-primary)] font-bold text-lg text-left">{userEntry.nickname}</span>
+                    <div className="bg-gradient-to-r from-[var(--color-bg-secondary)] to-[var(--color-accent)] p-2 border-t-2 border-[var(--color-primary)]/30 shrink-0 flex items-center justify-between relative z-20 shadow-[0_-8px_20px_var(--shadow-light)]">
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                            <span className="text-[var(--color-primary)] text-base font-bold shrink-0">#{userEntry.rank}</span>
+                            <span className="text-[var(--color-text-primary)] font-bold text-base text-left truncate">{userEntry.nickname}</span>
                         </div>
-                        <span className={`text-lg font-bold text-right ${userEntry.roi >= 0 ? "text-[var(--color-primary)]" : "text-[var(--color-text-muted)]"}`}>
+                        <span className={`text-base font-bold text-right shrink-0 max-w-[100px] truncate ${userEntry.roi >= 0 ? "text-[var(--color-primary)]" : "text-[var(--color-text-muted)]"}`}>
                             {userEntry.roi}%
                         </span>
                     </div>
