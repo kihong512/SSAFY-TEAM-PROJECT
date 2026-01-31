@@ -76,7 +76,6 @@ export const GameProgressBoard = () => {
                 if (newProgress < 0) newProgress = 0;
             }
 
-
             setProgress(newProgress);
 
             animationFrameRef.current = requestAnimationFrame(animate);
