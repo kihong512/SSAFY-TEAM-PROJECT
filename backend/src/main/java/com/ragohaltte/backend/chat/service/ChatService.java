@@ -70,6 +70,7 @@ public class ChatService {
         }
     }
 
+    @org.springframework.scheduling.annotation.Async
     public void triggerAiBot(Long assetId) {
         log.info("Triggering AI Bot for asset {}", assetId);
         List<ChatMessage.Response> historyObjs = getChatHistory(assetId);
