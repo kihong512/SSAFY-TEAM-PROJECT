@@ -259,15 +259,10 @@ export const CanvasStockChart = memo(({
 
 
     return (
-        <div className="relative w-full h-full group flex flex-col">
-            <div ref={chartContainerRef} className="w-full flex-1 min-h-0" />
+        <div className="relative w-full h-full group">
+            <div ref={chartContainerRef} className="w-full h-full" />
 
-            {/* Custom Static X-Axis Overlay */}
-            <div className="h-6 w-full flex items-center relative border-t border-slate-100 bg-white/50">
-                <span className="absolute right-[4%] text-[11px] font-bold text-slate-400 font-['GmarketSans']">현재</span>
-                <span className="absolute right-[22%] text-[11px] font-bold text-slate-400 font-['GmarketSans']">1달 전</span>
-                <span className="absolute right-[66%] text-[11px] font-bold text-slate-400 font-['GmarketSans']">3달 전</span>
-            </div>
+
 
             {/* Direct DOM Manipulation Tooltip */}
             <div
