@@ -38,6 +38,7 @@ public class GameScheduler {
     private final SnapshotService snapshotService;
     private final com.ragohaltte.backend.user.service.UserService userService;
     private final com.ragohaltte.backend.user.repository.UserRepository userRepository;
+    private final com.ragohaltte.backend.user.service.RankingService rankingService; // Injected
     private final org.springframework.scheduling.TaskScheduler taskScheduler; // Injected TaskScheduler
     private final GameStateService gameStateService;
 
@@ -341,8 +342,8 @@ public class GameScheduler {
                 messagingTemplate.convertAndSend("/topic/assets", assetList);
                 log.info(">>>> Broadcasted {} assets.", assetList.size());
 
-                // 7. Real-time User ROI Broadcast
-                broadcastUserROI();
+                // 7. Real-time Ranking Broadcast (Optimized)
+                broadcastRankings();
             }
 
             // 4. Fetch News for this Date
@@ -370,32 +371,28 @@ public class GameScheduler {
     /**
      * 모든 유저의 ROI를 계산하여 WebSocket으로 개별 전송
      */
-    private void broadcastUserROI() {
+    /**
+     * Efficient Ranking Broadcast
+     * - Sends only Top 30 to public channel (Lightweight)
+     * - Clients calculate their own ROI using real-time asset prices
+     */
+    private void broadcastRankings() {
         try {
-            List<com.ragohaltte.backend.user.entity.User> users = userRepository.findAll();
-            int count = 0;
+            // 1. Get Cached Rankings (Very fast)
+            List<com.ragohaltte.backend.user.dto.RankingResponse> allRankings = rankingService.getAllRankings();
+            
+            // 2. Take Top 30
+            List<com.ragohaltte.backend.user.dto.RankingResponse> topRankings = allRankings.stream()
+                .limit(30)
+                .collect(java.util.stream.Collectors.toList());
 
-            for (com.ragohaltte.backend.user.entity.User user : users) {
-                if (Boolean.TRUE.equals(user.getIsDeleted()))
-                    continue;
+            // 3. Broadcast Single Message to All Users
+            messagingTemplate.convertAndSend("/topic/rankings", topRankings);
+            
+            log.info("📊 Broadcasted Top {} Rankings (Total calculated: {})", topRankings.size(), allRankings.size());
 
-                try {
-                    com.ragohaltte.backend.user.dto.UserResponse response = userService.buildUserResponse(user, null);
-
-                    // Send to specific user
-                    messagingTemplate.convertAndSendToUser(
-                            user.getId().toString(),
-                            "/queue/info",
-                            response);
-                    count++;
-                } catch (Exception e) {
-                    log.warn("Failed to broadcast ROI for user {}: {}", user.getId(), e.getMessage());
-                }
-            }
-
-            log.debug("📊 Broadcasted ROI to {} users", count);
         } catch (Exception e) {
-            log.error("Failed to broadcast user ROI: {}", e.getMessage());
+            log.error("Failed to broadcast rankings: {}", e.getMessage());
         }
     }
 }
