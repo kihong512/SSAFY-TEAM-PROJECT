@@ -129,6 +129,13 @@ export function AdminDashboard() {
             // axiosClient has baseURL='/api', so we just call '/admin/game/status'
             const res = await axiosClient.get(`/admin/game/status`);
             setGameStatus(res.data);
+            // Sync input field with current game date on load
+            if (res.data.gameDate) {
+                setGameDate(res.data.gameDate);
+            }
+            if (res.data.gameSpeed) {
+                setGameSpeed(res.data.gameSpeed.toString());
+            }
         } catch (e) {
             console.error(e);
         }
