@@ -40,6 +40,13 @@ export const updateProfile = async (data: UpdateProfileRequest): Promise<User> =
     return mapUserResponse(response.data);
 };
 
+/**
+ * 회원 탈퇴 (파산 선언 - Hard Delete)
+ */
+export const withdrawUser = async (): Promise<void> => {
+    await axiosClient.delete('/users/me');
+};
+
 // Map backend response to Frontend User type
 // Note: Backend might return fewer fields than our detailed specific User type (which has portfolio, etc).
 // We might need to fetch portfolio separately or simple default initialization.

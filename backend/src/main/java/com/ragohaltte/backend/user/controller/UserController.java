@@ -39,8 +39,7 @@ public class UserController {
                 userDetails,
                 request.getNickname(),
                 request.getCurrentPassword(),
-                request.getNewPassword()
-        );
+                request.getNewPassword());
         return ResponseEntity.ok(response);
     }
 
@@ -52,6 +51,7 @@ public class UserController {
             @RequestParam int percentage) {
         return ResponseEntity.ok(userService.adjustROI(userDetails, percentage));
     }
+
     @GetMapping
     @Operation(summary = "[관리자] 전체 유저 조회", description = "모든 유저 목록을 조회합니다.")
     public ResponseEntity<java.util.List<UserResponse>> getAllUsers() {
@@ -70,6 +70,13 @@ public class UserController {
     @Operation(summary = "[관리자] 유저 삭제 (추방)", description = "특정 유저를 삭제 처리(Soft Delete)합니다.")
     public ResponseEntity<Void> deleteUser(@PathVariable Long userId) {
         userService.deleteUser(userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/me")
+    @Operation(summary = "회원 탈퇴 (파산 선언)", description = "자신의 계정을 영구 삭제합니다. (복구 불가)")
+    public ResponseEntity<Void> withdraw(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        userService.withdraw(userDetails.getUser());
         return ResponseEntity.noContent().build();
     }
 }
