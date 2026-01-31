@@ -35,6 +35,7 @@ public class RankingService {
     private final PriceHistoryRepository priceHistoryRepository;
     private final org.springframework.data.redis.core.RedisTemplate<String, Object> redisTemplate;
 
+    @org.springframework.cache.annotation.Cacheable(value = "rankings", key = "'all'")
     public List<RankingResponse> getAllRankings() {
         long start = System.currentTimeMillis();
         log.info("Starting ranking calculation...");

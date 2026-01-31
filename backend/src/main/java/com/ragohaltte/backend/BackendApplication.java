@@ -16,6 +16,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 @EnableScheduling
 @EnableJpaAuditing
 @EnableAsync
+@org.springframework.cache.annotation.EnableCaching
 public class BackendApplication {
 
 	@PostConstruct
