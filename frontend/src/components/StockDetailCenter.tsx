@@ -263,6 +263,8 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                             data={chartData}
                             currentPrice={currentPrice}
                             color={chartColor}
+                            tooltipLabel="현재가"
+                            valueFormatter={(val) => `₩${Math.floor(val).toLocaleString()}`}
                         />
                     </div>
                 )}
