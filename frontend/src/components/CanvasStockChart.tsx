@@ -61,8 +61,6 @@ export const CanvasStockChart = memo(({
 
         if (diffDays <= 0) return "이번 달"; // or "현재"
 
-        // Calculate precise month difference
-        const monthDiff = (base.getFullYear() - target.getFullYear()) * 12 + (base.getMonth() - target.getMonth());
 
         // Logic strict as user requested
         if (diffDays <= 30) {
