@@ -178,12 +178,12 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
                         onKeyDown={handleKeyDown}
                         placeholder={user.nickname ? `메시지 보내기` : "로그인 후 메시지 보내기"}
                         disabled={!user.nickname}
-                        className="flex-1 bg-slate-50 border-2 border-slate-200 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:border-yellow-400 focus:bg-white transition-all disabled:opacity-50"
+                        className="flex-1 bg-slate-50 border-2 border-slate-200 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:border-blue-400 focus:bg-white transition-all disabled:opacity-50"
                     />
                     <button
                         type="submit"
                         disabled={!inputValue.trim() || !user.nickname}
-                        className="bg-blue-400 hover:bg-blue-300 text-blue-900 p-2 rounded-lg border-b-4 border-blue-600 active:border-b-0 active:translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="bg-blue-400 hover:bg-blue-300 text-blue-900 p-2 rounded-lg border-b-4 border-blue-600 active:border-b-0 active:translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
                         <Send size={18} />
                     </button>

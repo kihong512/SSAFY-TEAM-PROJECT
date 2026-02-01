@@ -169,7 +169,7 @@ export function NewsFeed() {
                     return (
                         <div
                             key={item.id}
-                            className="group flex flex-col gap-2 rounded-xl bg-white p-3 shadow-sm border border-slate-100 hover:shadow-md hover:border-blue-200 transition-all cursor-pointer relative overflow-hidden"
+                            className="group flex flex-col gap-2 rounded-xl bg-white p-3 shadow-sm border border-slate-100 hover:shadow-md hover:border-blue-200 transition-all cursor-default relative overflow-hidden"
                         >
                             {/* Top Row: Category Badge & Time */}
                             <div className="flex items-center justify-between">

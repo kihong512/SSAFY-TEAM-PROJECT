@@ -40,7 +40,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                     <button
                         onClick={() => setActiveTab("exchange")}
                         className={`
-                            relative px-6 py-2 font-bold text-sm tracking-wider rounded-lg transition-all
+                            relative px-6 py-2 font-bold text-sm tracking-wider rounded-lg transition-all cursor-pointer
                             ${activeTab === "exchange"
                                 ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105"
                                 : "text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-primary)]/20 border-2 border-[var(--color-border)]/30"
@@ -54,7 +54,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                     <button
                         onClick={() => setActiveTab("my")}
                         className={`
-                            relative px-6 py-2 font-bold text-sm tracking-wider rounded-lg transition-all
+                            relative px-6 py-2 font-bold text-sm tracking-wider rounded-lg transition-all cursor-pointer
                             ${activeTab === "my"
                                 ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105"
                                 : "text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-primary)]/20 border-2 border-[var(--color-border)]/30"
@@ -70,13 +70,13 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                 <div className="flex rounded-lg p-1 gap-1">
                     <button
                         onClick={() => setViewMode('list')}
-                        className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'text-white bg-[var(--color-primary)] shadow-[0_0_10px_var(--shadow-strong)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]'}`}
+                        className={`p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'list' ? 'text-white bg-[var(--color-primary)] shadow-[0_0_10px_var(--shadow-strong)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]'}`}
                     >
                         <List size={20} />
                     </button>
                     <button
                         onClick={() => setViewMode('card')}
-                        className={`p-2 rounded-lg transition-all ${viewMode === 'card' ? 'text-white bg-[var(--color-primary)] shadow-[0_0_10px_var(--shadow-strong)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]'}`}
+                        className={`p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'card' ? 'text-white bg-[var(--color-primary)] shadow-[0_0_10px_var(--shadow-strong)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]'}`}
                     >
                         <Grid size={20} />
                     </button>
