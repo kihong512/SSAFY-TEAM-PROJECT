@@ -33,82 +33,138 @@ public class RankingService {
     private final UserRepository userRepository;
     private final HoldingRepository holdingRepository;
     private final PriceHistoryRepository priceHistoryRepository;
-    private final org.springframework.data.redis.core.RedisTemplate<String, Object> redisTemplate;
+    private final org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
+    private static final String RANKING_KEY = "ranking:roi";
 
-    @org.springframework.cache.annotation.Cacheable(value = "rankings", key = "'all'")
+    /**
+     * Get Rankings from Redis ZSet (O(1) + O(K*DB_Fetch_By_ID))
+     * Still very fast as DB fetch is by Primary Key (Clustered Index).
+     */
     public List<RankingResponse> getAllRankings() {
+        // 1. Fetch Top 100 from Redis ZSet
+        java.util.Set<org.springframework.data.redis.core.ZSetOperations.TypedTuple<String>> topRankings = 
+            stringRedisTemplate.opsForZSet().reverseRangeWithScores(RANKING_KEY, 0, 99);
+
+        if (topRankings == null || topRankings.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+
+        List<Long> userIds = topRankings.stream()
+                .map(tuple -> {
+                    String val = tuple.getValue();
+                    try {
+                        if (val != null && val.contains(":")) {
+                            return Long.parseLong(val.split(":")[0]);
+                        }
+                        return Long.parseLong(val);
+                    } catch (NumberFormatException e) {
+                        log.warn("Invalid ranking member format in Redis: {}", val);
+                        return null;
+                    }
+                })
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toList());
+
+        // 2. Bulk Fetch Users (1 Query)
+        java.util.Map<Long, User> userMap = userRepository.findAllById(userIds).stream()
+                .collect(Collectors.toMap(User::getId, u -> u));
+
+        List<RankingResponse> responses = new java.util.ArrayList<>();
+        int rank = 1;
+
+        for (org.springframework.data.redis.core.ZSetOperations.TypedTuple<String> tuple : topRankings) {
+            String val = tuple.getValue();
+            Long userId = null;
+            try {
+                if (val != null && val.contains(":")) {
+                    userId = Long.parseLong(val.split(":")[0]);
+                } else {
+                    userId = Long.parseLong(val);
+                }
+            } catch (Exception e) {
+                continue;
+            }
+
+            Double roi = tuple.getScore();
+            User user = userMap.get(userId);
+
+            if (user == null) continue; 
+
+            responses.add(RankingResponse.builder()
+                    .rank(rank++)
+                    .userId(userId)
+                    .nickname(user.getNickname())
+                    .roi(BigDecimal.valueOf(roi))
+                    .totalBalance(user.getTotalBalance()) 
+                    .isLive(user.getIsStreaming())
+                    .build());
+        }
+        
+        return responses;
+    }
+
+    /**
+     * Get Specific User's Rank (O(1) from Redis)
+     */
+    public Integer getUserRank(Long userId) {
+        Long rankIndex = stringRedisTemplate.opsForZSet().reverseRank(RANKING_KEY, userId.toString());
+        if (rankIndex == null) {
+            return 0; // Not ranked
+        }
+        return rankIndex.intValue() + 1; // 0-based index to 1-based rank
+    }
+
+    /**
+     * Scheduled Job: Calculate ROI for ALL Users & Update Redis ZSet
+     */
+    @Transactional
+    public void updateRankingzSet() {
         long start = System.currentTimeMillis();
-        log.info("Starting ranking calculation...");
+        log.info("Starting Redis ZSet ranking update...");
 
         try {
-            // 1. Fetch Basic Data
+            // 1. Fetch All Data
             List<User> users = userRepository.findAll();
             LocalDate currentGameDate = getCurrentGameDate();
-            log.info("Fetched {} users, Current Game Date: {}", users.size(), currentGameDate);
 
-            // 2. Fetch All Holdings & Group by UserId
             List<Holding> allHoldings = holdingRepository.findAll();
             java.util.Map<Long, List<Holding>> holdingsMap = allHoldings.stream()
                     .collect(Collectors.groupingBy(h -> h.getUser().getId()));
-            log.info("Fetched {} holdings", allHoldings.size());
 
-            // 3. Fetch All Prices for Current Date & Map by AssetId
             LocalDate effectiveDate = priceHistoryRepository.findLatestMarketDateBefore(currentGameDate);
-            if (effectiveDate == null) {
-                effectiveDate = currentGameDate; // Fallback to current date if no history exists at all
-            }
-            log.info("Using Effective Market Date: {} for ranking calculation", effectiveDate);
+            if (effectiveDate == null) effectiveDate = currentGameDate;
 
             List<PriceHistory> distinctPrices = priceHistoryRepository.findAllByMarketDate(effectiveDate);
             java.util.Map<Long, BigDecimal> priceMap = distinctPrices.stream()
-                    .collect(Collectors.toMap(
-                            p -> p.getAsset().getId(),
-                            PriceHistory::getPrice,
-                            (existing, replacement) -> existing));
-            log.info("Fetched {} prices for date {}", distinctPrices.size(), effectiveDate);
+                    .collect(Collectors.toMap(p -> p.getAsset().getId(), PriceHistory::getPrice, (a, b) -> a));
 
-            // ROI 계산 및 정렬
-            // ROI 계산 및 정렬 (Pre-calculation Optimization)
-            final LocalDate verificationDate = effectiveDate;
+            // 2. Calculate ROI & Pipeline to Redis
+            java.util.Set<org.springframework.data.redis.core.ZSetOperations.TypedTuple<String>> tuples = new java.util.HashSet<>();
 
-            // 1. Calculate Assets & ROI for all users FIRST (O(N))
-            List<RankingResponse> unsortedRankings = users.stream()
-                    .filter(user -> !Boolean.TRUE.equals(user.getIsDeleted()))
-                    .filter(user -> {
-                        if (user.getRole() == UserRole.ADMIN) {
-                            log.info(">>>> Filtered out ADMIN user from ranking: {}", user.getNickname());
-                            return false;
-                        }
-                        return true;
-                    })
-                    .map(user -> {
-                        BigDecimal totalAssets = calculateTotalAssetsRefined(user, holdingsMap, priceMap,
-                                verificationDate);
-                        BigDecimal roi = calculateROI(totalAssets);
+            for (User user : users) {
+                if (Boolean.TRUE.equals(user.getIsDeleted()) || user.getRole() == UserRole.ADMIN) continue;
 
-                        return RankingResponse.builder()
-                                .nickname(user.getNickname())
-                                .roi(roi)
-                                .totalBalance(totalAssets)
-                                .isLive(user.getIsStreaming() != null && user.getIsStreaming())
-                                .build();
-                    })
-                    .collect(Collectors.toList());
+                BigDecimal totalAssets = calculateTotalAssetsRefined(user, holdingsMap, priceMap, effectiveDate);
+                BigDecimal roi = calculateROI(totalAssets);
+                
+                // Use UserId as Member (Simple String)
+                String member = user.getId().toString();
+                
+                // Redis ZSet Score = ROI
+                tuples.add(org.springframework.data.redis.core.ZSetOperations.TypedTuple.of(member, roi.doubleValue()));
+            }
 
-            // 2. Sort in Memory (O(N log N))
-            unsortedRankings.sort((r1, r2) -> r2.getRoi().compareTo(r1.getRoi()));
-
-            // 3. Assign Ranks (O(N))
-            AtomicInteger rank = new AtomicInteger(1);
-            unsortedRankings.forEach(r -> r.setRank(rank.getAndIncrement()));
+            // 3. Clear & Replace ZSet
+             stringRedisTemplate.delete(RANKING_KEY);
+             if (!tuples.isEmpty()) {
+                 stringRedisTemplate.opsForZSet().add(RANKING_KEY, tuples);
+             }
 
             long end = System.currentTimeMillis();
-            log.info("Ranking calculation completed in {} ms", (end - start));
-            return unsortedRankings;
+            log.info("Redis ZSet ranking update completed in {} ms. Users: {}", (end - start), tuples.size());
 
         } catch (Exception e) {
-            log.error("Error calculating rankings", e);
-            throw e;
+            log.error("Error updating Redis ranking", e);
         }
     }
 
@@ -242,8 +298,11 @@ public class RankingService {
      * 현재 게임 날짜 조회 (Redis)
      */
     private LocalDate getCurrentGameDate() {
-        Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
-        String dateStr = dateObj != null ? dateObj.toString() : START_DATE.toString();
-        return LocalDate.parse(dateStr);
+        String dateStr = stringRedisTemplate.opsForValue().get(GAME_DATE_KEY);
+        if (dateStr == null) {
+            dateStr = START_DATE.toString();
+        }
+        // [Fix] Jackson serializer adds quotes to strings (e.g., "2023-01-01"), so we must remove them.
+        return LocalDate.parse(dateStr.replace("\"", ""));
     }
 }

@@ -35,6 +35,7 @@ public class UserService {
     private final HoldingRepository holdingRepository;
     private final PriceHistoryRepository priceHistoryRepository;
     private final com.ragohaltte.backend.common.service.GameStateService gameStateService;
+    private final RankingService rankingService;
     private final GameScheduler gameScheduler;
     private final PasswordEncoder passwordEncoder;
 
@@ -45,6 +46,7 @@ public class UserService {
             HoldingRepository holdingRepository,
             PriceHistoryRepository priceHistoryRepository,
             com.ragohaltte.backend.common.service.GameStateService gameStateService,
+            RankingService rankingService,
             @Lazy GameScheduler gameScheduler,
             PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
@@ -52,6 +54,7 @@ public class UserService {
         this.holdingRepository = holdingRepository;
         this.priceHistoryRepository = priceHistoryRepository;
         this.gameStateService = gameStateService;
+        this.rankingService = rankingService;
         this.gameScheduler = gameScheduler;
         this.passwordEncoder = passwordEncoder;
     }
@@ -156,7 +159,8 @@ public class UserService {
     public UserResponse buildUserResponse(User user, String token) {
         BigDecimal totalAssets = calculateTotalAssets(user);
         BigDecimal roi = calculateROI(user, totalAssets);
-        long rank = userRepository.countByTotalBalanceGreaterThanAndIsDeletedFalse(user.getTotalBalance()) + 1;
+        // [Optimized] Use Redis ZSet for rank lookup instead of slow DB count
+        long rank = rankingService.getUserRank(user.getId());
 
         UserResponse response = UserResponse.builder()
                 .id(user.getId())

@@ -395,4 +395,15 @@ public class GameScheduler {
             log.error("Failed to broadcast rankings: {}", e.getMessage());
         }
     }
+    @Scheduled(fixedDelay = 10000) // Update rankings every 10 seconds
+    public void updateRankings() {
+        // if (!isRunning.get()) {
+        //     return;
+        // }
+        try {
+            rankingService.updateRankingzSet();
+        } catch (Exception e) {
+            log.error("Failed to update rankings", e);
+        }
+    }
 }
