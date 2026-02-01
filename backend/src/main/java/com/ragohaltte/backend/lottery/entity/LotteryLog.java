@@ -32,7 +32,7 @@ public class LotteryLog extends BaseTimeEntity {
     private Integer totalTickets;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20)")
     private LotteryLogType type;
 
     @Builder
