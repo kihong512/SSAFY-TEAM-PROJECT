@@ -22,10 +22,12 @@ export const CanvasStockChart = memo(({
     const tooltipRef = useRef<HTMLDivElement>(null);
     // Use ref to access latest props safely inside effect closure
     const tooltipLabelRef = useRef(tooltipLabel);
+    const valueFormatterRef = useRef(valueFormatter);
 
     useEffect(() => {
         tooltipLabelRef.current = tooltipLabel;
-    }, [tooltipLabel]);
+        valueFormatterRef.current = valueFormatter;
+    }, [tooltipLabel, valueFormatter]);
 
     // Sort data by time to prevent "Cannot update oldest data" error
     const sortedData = useMemo(() => {
@@ -59,15 +61,19 @@ export const CanvasStockChart = memo(({
 
         if (diffDays <= 0) return "이번 달"; // or "현재"
 
-        // Calculate precise month difference
-        const monthDiff = (base.getFullYear() - target.getFullYear()) * 12 + (base.getMonth() - target.getMonth());
 
-        if (diffDays <= 31) return `${diffDays}일 전`;
-
-        if (monthDiff < 12) {
-            return `${monthDiff}달 전`;
+        // Logic strict as user requested
+        if (diffDays <= 30) {
+            return `${diffDays <= 0 ? "오늘" : diffDays + "일 전"}`;
         }
-        return `${Math.floor(monthDiff / 12)}년 전`;
+
+        if (diffDays <= 365) {
+            const m = Math.max(1, Math.floor(diffDays / 30));
+            return `${m}달 전`;
+        }
+
+        // Cap at 1 year ago as per user request
+        return "1년 전";
     };
 
     useEffect(() => {
@@ -173,17 +179,31 @@ export const CanvasStockChart = memo(({
             ) {
                 tooltipRef.current.style.display = 'none';
             } else {
-                const dateStr = param.time as string;
+                // Safely convert Time to string (YYYY-MM-DD)
+                const timeToString = (t: any): string => {
+                    if (typeof t === 'string') return t;
+                    if (t && typeof t === 'object' && 'year' in t && 'month' in t && 'day' in t) {
+                        return `${t.year}-${String(t.month).padStart(2, '0')}-${String(t.day).padStart(2, '0')}`;
+                    }
+                    return String(t);
+                };
+
+                const dateStr = timeToString(param.time);
                 const dataPoint = param.seriesData.get(areaSeries) as { value: number } | undefined;
                 const price = dataPoint?.value;
 
                 // Calculate relative date for tooltip
                 let displayDate = dateStr;
                 const currentData = dataRef.current;
+
+                // Helper for relative time (Moved inside or reuse existing)
+                // We use the existing function but ensure inputs are valid
                 if (currentData.length > 0) {
                     const lastTime = currentData[currentData.length - 1].time;
-                    // Ensure both are strings
-                    displayDate = getRelativeTime(String(dateStr), String(lastTime));
+                    displayDate = getRelativeTime(dateStr, lastTime);
+                } else {
+                    // Fallback if dataRef empty (should not happen if chart visible)
+                    displayDate = dateStr;
                 }
 
                 if (price !== undefined) {
@@ -212,7 +232,7 @@ export const CanvasStockChart = memo(({
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-xs text-slate-400 font-bold uppercase">${tooltipLabelRef.current}</span>
                             <div class="text-lg font-bold text-slate-800 tabular-nums">
-                                ${valueFormatter ? valueFormatter(price) : '₩' + Math.round(price).toLocaleString()}
+                                ${valueFormatterRef.current ? valueFormatterRef.current(price) : '₩' + Math.round(price).toLocaleString()}
                             </div>
                         </div>
                     `;
