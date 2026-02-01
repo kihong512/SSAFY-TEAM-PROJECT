@@ -798,7 +798,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             />
                             <Button
                                 onClick={handleLinkAccount}
-                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer"
                             >
                                 인증 코드 전송
                             </Button>
@@ -815,7 +815,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             />
                             <Button
                                 onClick={handleLinkAccount}
-                                className="w-full bg-green-600 hover:bg-green-500 text-white font-semibold"
+                                className="w-full bg-green-600 hover:bg-green-500 text-white font-semibold cursor-pointer"
                             >
                                 인증 확인
                             </Button>
@@ -844,7 +844,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             </div>
                             <Button
                                 onClick={handleLinkAccount}
-                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer"
                             >
                                 설정 완료
                             </Button>
