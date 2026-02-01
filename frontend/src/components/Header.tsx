@@ -12,7 +12,7 @@ import logoImage from "../assets/images/logo.png";
 export function Header() {
     const navigate = useNavigate();
     const { user, buyLottery, stompClient, refreshUser } = useUser();
-    const { stocks, isMarketOpen } = useMarket();
+    const { stocks } = useMarket();
 
     // Helper for responsive icon sizing
     const clampSize = (min: number, max: number) => {
