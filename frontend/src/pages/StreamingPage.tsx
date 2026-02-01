@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import AgoraRTC from "agora-rtc-sdk-ng";
 import { NewsFeed } from "../components/NewsFeed";
+import { Tooltip, TooltipTrigger, TooltipContent } from "../components/ui/tooltip";
 import { RetroCard } from "../components/ui/RetroCard";
 import { ArrowLeft, Video, Zap, Minus, Plus } from "lucide-react";
 import { useMarket } from "../context/MarketContext";
@@ -166,13 +167,26 @@ export function StreamingPage() {
                     variant="terminal"
                     title={
                         <div className="flex items-center gap-4">
-                            <button
-                                onClick={() => navigate('/')}
-                                className="w-8 h-8 flex rounded-lg items-center gap-2 bg-white px-2 py-1 border-2 border-black shadow-[2px_2px_0_#000] active:translate-y-1 active:shadow-none transition-all text-sm hover:bg-gray-50 text-black"
-                            >
-                                <ArrowLeft size={14} />
-                            </button>
-                            <span>STREAM: {decodedUserId}</span>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <button
+                                        onClick={() => navigate('/')}
+                                        className="w-8 h-8 flex rounded-lg items-center gap-2 bg-white px-2 py-1 border-2 border-black shadow-[2px_2px_0_#000] active:translate-y-1 active:shadow-none transition-all text-sm hover:bg-gray-50 text-black"
+                                    >
+                                        <ArrowLeft size={14} />
+                                    </button>
+                                </TooltipTrigger>
+                                <TooltipContent side="bottom" className="bg-gray-900/95 backdrop-blur-md border-white/10 font-sans">
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-lg">🏠</span>
+                                        <span className="text-white font-medium">메인 화면으로 돌아가기</span>
+                                    </div>
+                                </TooltipContent>
+                            </Tooltip>
+                            <div className="flex items-center gap-2 select-none">
+                                <span className="text-base font-bold text-white tracking-wider">STREAM:</span>
+                                <span className="text-lg font-bold text-white tracking-tight">{decodedUserId}</span>
+                            </div>
                         </div>
                     }
                     className="flex-1 min-h-0 border-red-500"
@@ -278,7 +292,7 @@ export function StreamingPage() {
 
                     {/* Header */}
                     <div className="bg-[#E0E7FF] border-2 border-[#818CF8] px-2 py-1 rounded-t-lg font-bold text-[#3730A3] flex items-center gap-2 -mt-3 -mx-3 mb-0 border-b-2 border-x-0 border-t-0 rounded-none shrink-0">
-                        <Zap size={16} className="text-[#f59e0d]" /> MARKET_WATCH
+                        <Zap size={16} className="text-[#f59e0d]" /> MARKET WATCH
                     </div>
                     {/* List */}
                     <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar -mr-1 pr-1">
@@ -297,7 +311,7 @@ export function StreamingPage() {
                                             {stock.change}%
                                         </span>
                                     ) : (
-                                        <span className="text-[12px] bg-gray-100 text-gray-500 px-1 rounded border border-gray-200 whitespace-nowrap">
+                                        <span className="text-sm font-bold bg-gray-200 text-gray-500 px-1 rounded border border-gray-200 whitespace-nowrap">
                                             CLOSED
                                         </span>
                                     )}
@@ -448,7 +462,7 @@ function MiniTradingConsole() {
                 <button
                     onClick={() => handleModeClick('BUY')}
                     className={`
-                        py-1 text-base flex items-center justify-center transition-all relative group rounded-lg
+                        py-1 text-base font-bold flex items-center justify-center transition-all relative group rounded-lg
                         ${mode === 'BUY'
                             ? 'bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] text-white border-b-2 border-blue-700 active:border-b-0 active:translate-y-[2px] shadow-[0_0_15px_var(--shadow-strong)] scale-105'
                             : 'bg-gray-100 text-gray-400 border-b-2 border-gray-200 hover:bg-gray-200'
@@ -463,7 +477,7 @@ function MiniTradingConsole() {
                 <button
                     onClick={() => handleModeClick('SELL')}
                     className={`
-                        py-1 text-base flex items-center justify-center transition-all relative group rounded-lg
+                        py-1 text-base font-bold flex items-center justify-center transition-all relative group rounded-lg
                         ${mode === 'SELL'
                             ? 'bg-gradient-to-r from-red-400 to-red-600 text-white border-b-2 border-red-700 active:border-b-0 active:translate-y-[2px] shadow-[0_0_15px_var(--shadow-strong)] scale-105'
                             : 'bg-gray-100 text-gray-400 border-b-2 border-gray-200 hover:bg-gray-200'

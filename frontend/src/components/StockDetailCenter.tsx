@@ -344,7 +344,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                                             : currentHolding;
                                         setQuantity(Math.max(1, max));
                                     }}
-                                    className="text-[clamp(7px,0.9vw,10px)] font-bold bg-slate-200 px-1 py-0.5 rounded text-slate-800 hover:bg-slate-300 transition-colors hidden xs:block"
+                                    className="text-[clamp(7px,0.9vw,10px)] font-bold bg-slate-200 px-1 py-0.5 rounded text-slate-800 hover:bg-slate-300 transition-colors"
                                 >
                                     MAX
                                 </button>
