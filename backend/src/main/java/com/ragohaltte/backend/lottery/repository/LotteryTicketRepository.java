@@ -58,4 +58,15 @@ public interface LotteryTicketRepository extends JpaRepository<LotteryTicket, Lo
      */
     @Query("SELECT COUNT(DISTINCT t.user) FROM LotteryTicket t WHERE t.round = :round")
     long countDistinctUsersByRound(@Param("round") LotteryRound round);
+    /**
+     * 특정 라운드의 티켓 조회 (JOIN FETCH User) - N+1 방지
+     */
+    @Query("SELECT t FROM LotteryTicket t JOIN FETCH t.user WHERE t.roundNumber = :roundNumber ORDER BY t.createdAt ASC")
+    List<LotteryTicket> findWithUserByRoundNumberOrderByCreatedAtAsc(@Param("roundNumber") Integer roundNumber);
+
+    /**
+     * 특정 사용자의 모든 티켓 조회 (JOIN FETCH Round) - N+1 방지
+     */
+    @Query("SELECT t FROM LotteryTicket t JOIN FETCH t.round WHERE t.user.id = :userId ORDER BY t.createdAt DESC")
+    List<LotteryTicket> findWithRoundByUserIdOrderByCreatedAtDesc(@Param("userId") Long userId);
 }
