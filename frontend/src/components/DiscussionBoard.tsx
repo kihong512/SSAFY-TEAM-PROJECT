@@ -101,7 +101,7 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
             {/* Header Strip */}
             <div className="bg-[#f5f5f5] p-2 flex items-center justify-center shrink-0">
                 <div className="flex items-center gap-2 text-[#314158] font-bold text-lg tracking-wide">
-                    <MessageCircle size={20} className="fill-[#314158]" />
+                    <span className="text-3xl">💬</span>
                     <span>토론방</span>
                 </div>
             </div>

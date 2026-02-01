@@ -1,6 +1,7 @@
 import type { LeaderboardEntry } from "../api/rankingApi";
 import { useNavigate } from "react-router-dom";
-import { Crown } from "lucide-react";
+import { Crown, Info } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
 interface LeaderboardProps {
     entries: LeaderboardEntry[];
@@ -23,6 +24,24 @@ export function Leaderboard({ entries, onLiveClick, currentUserNickname }: Leade
                 <span className="text-[#314158] font-extrabold text-xl pt-1.5 tracking-wider">
                     순위
                 </span>
+                <Tooltip delayDuration={0}>
+                    <TooltipTrigger asChild>
+                        <Info size={16} className="text-slate-400 cursor-help mt-1.5 hover:text-slate-600 transition-colors" />
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="bg-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/10 rounded-2xl p-4 backdrop-blur-xl">
+                        <div className="flex items-center gap-2 mb-3 border-b border-white/10 pb-2">
+                            <Crown className="text-[#FFD700]" size={16} fill="currentColor" />
+                            <h3 className="font-bold text-xs text-amber-200 tracking-wider">랭킹 시스템</h3>
+                        </div>
+                        <div className="text-[10px] text-slate-300 space-y-2 font-medium mb-2 leading-relaxed opacity-90">
+                            실시간 수익률을 기준으로 순위가 산정됩니다.
+                        </div>
+                        <div className="text-[10px] text-slate-300 space-y-2 font-medium leading-relaxed opacity-90">
+                            <p className="flex justify-between gap-4"><span>집계 기준:</span> <span className="text-white font-bold">실시간 수익률</span></p>
+                            <p className="flex justify-between gap-4"><span>TOP 3 특전:</span> <span className="text-[#FFD700] font-bold text-right"> 방송 권한 부여 <br></br> 일정 방송 시간마다 복권 지급</span></p>
+                        </div>
+                    </TooltipContent>
+                </Tooltip>
             </div>
 
             <div className="flex-1 overflow-hidden flex flex-col relative">
