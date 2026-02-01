@@ -190,7 +190,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                     <TooltipTrigger asChild>
                         <button
                             onClick={() => navigate(-1)}
-                            className="flex items-center justify-center w-8 h-8 rounded-lg bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95"
+                            className="flex items-center justify-center w-8 h-8 rounded-lg bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95 cursor-pointer"
                         >
                             <ArrowLeft size={18} strokeWidth={2.5} />
                         </button>
@@ -272,7 +272,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                     <div className="w-24 flex flex-col p-1.5 gap-1.5 bg-slate-50 border-r border-slate-200">
                         <button
                             onClick={() => setTradeMode("buy")}
-                            className={`flex-1 flex items-center justify-center font-pixel text-lg tracking-wider transition-all rounded-lg
+                            className={`flex-1 flex items-center justify-center font-pixel text-lg tracking-wider transition-all rounded-lg cursor-pointer
                                 ${tradeMode === "buy"
                                     ? "bg-red-500 text-white shadow-sm font-bold scale-100"
                                     : "text-slate-400 hover:bg-white hover:text-slate-600 hover:shadow-sm font-normal scale-95"
@@ -283,7 +283,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                         </button>
                         <button
                             onClick={() => setTradeMode("sell")}
-                            className={`flex-1 flex items-center justify-center font-pixel text-lg tracking-wider transition-all rounded-lg
+                            className={`flex-1 flex items-center justify-center font-pixel text-lg tracking-wider transition-all rounded-lg cursor-pointer
                                 ${tradeMode === "sell"
                                     ? "bg-blue-500 text-white shadow-sm font-bold scale-100"
                                     : "text-slate-400 hover:bg-white hover:text-slate-600 hover:shadow-sm font-normal scale-95"

@@ -182,7 +182,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         <TooltipTrigger asChild>
                             <button
                                 onClick={() => navigate("/")}
-                                className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95"
+                                className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all active:scale-95 cursor-pointer"
                             >
                                 <ArrowLeft size={18} strokeWidth={2.5} />
                             </button>
@@ -220,7 +220,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <button
-                                        className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-blue-600 text-blue-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm"
+                                        className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-blue-600 text-blue-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm cursor-pointer"
                                         onClick={() => setIsLinkAccountOpen(true)}
                                     >
                                         <Link size={18} />
@@ -240,7 +240,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <button
-                                    className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-800 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-sm"
+                                    className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-800 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-sm cursor-pointer"
                                     onClick={() => setIsEditProfileOpen(true)}
                                 >
                                     <Settings size={18} />
@@ -259,7 +259,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <button
-                                    className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-red-200 text-red-500 hover:text-red-600 hover:border-red-300 hover:bg-red-50 transition-all shadow-sm"
+                                    className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-red-200 text-red-500 hover:text-red-600 hover:border-red-300 hover:bg-red-50 transition-all shadow-sm cursor-pointer"
                                     onClick={logout}
                                 >
                                     <ArrowLeft size={18} className="rotate-180" />
@@ -293,7 +293,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             <div className="flex items-center gap-2">
                                 <button
                                     onClick={() => setPortfolioView("holdings")}
-                                    className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${portfolioView === "holdings"
+                                    className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${portfolioView === "holdings"
                                         ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105"
                                         : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"
                                         }`}
@@ -302,7 +302,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                 </button>
                                 <button
                                     onClick={() => setPortfolioView("history")}
-                                    className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${portfolioView === "history"
+                                    className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${portfolioView === "history"
                                         ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105"
                                         : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"
                                         }`}
@@ -445,13 +445,13 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             <div className="flex items-center gap-2">
                                 <button
                                     onClick={() => setChartView("roi")}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${chartView === "roi" ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105" : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"}`}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${chartView === "roi" ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105" : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"}`}
                                 >
                                     수익률 추이
                                 </button>
                                 <button
                                     onClick={() => setChartView("rank")}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${chartView === "rank" ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105" : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"}`}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${chartView === "rank" ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105" : "text-[#314158] hover:text-slate-900 hover:bg-slate-200"}`}
                                 >
                                     순위 기록
                                 </button>
@@ -798,7 +798,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             />
                             <Button
                                 onClick={handleLinkAccount}
-                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer"
                             >
                                 인증 코드 전송
                             </Button>
@@ -815,7 +815,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             />
                             <Button
                                 onClick={handleLinkAccount}
-                                className="w-full bg-green-600 hover:bg-green-500 text-white font-semibold"
+                                className="w-full bg-green-600 hover:bg-green-500 text-white font-semibold cursor-pointer"
                             >
                                 인증 확인
                             </Button>
@@ -844,7 +844,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             </div>
                             <Button
                                 onClick={handleLinkAccount}
-                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer"
                             >
                                 설정 완료
                             </Button>
