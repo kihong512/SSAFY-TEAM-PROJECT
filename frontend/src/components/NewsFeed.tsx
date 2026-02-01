@@ -1,3 +1,4 @@
+import { useMarket } from "../context/MarketContext";
 import { useUser } from "../context/UserContext";
 import { formatDistanceToNow } from "date-fns";
 import { ko } from "date-fns/locale";
@@ -5,11 +6,64 @@ import { ko } from "date-fns/locale";
 
 export function NewsFeed() {
     const { news } = useUser();
+    const { stocks } = useMarket();
+
+    // Map Stock Name -> Sector (Manual Mapping based on known stock list)
+    const STOCK_SECTOR_MAP: Record<string, string> = {
+        "삼성전자": "반도체",
+        "SK하이닉스": "반도체",
+        "DB하이텍": "반도체",
+        "현대차": "자동차",
+        "기아": "자동차",
+        "현대모비스": "자동차",
+        "네이버": "IT/플랫폼",
+        "NAVER": "IT/플랫폼",
+        "카카오": "IT/플랫폼",
+        "셀트리온": "바이오",
+        "삼성바이오로직스": "바이오",
+        "SK바이오사이언스": "바이오",
+        "두산에너빌리티": "에너지",
+        "한국전력": "에너지",
+        "신한지주": "금융",
+        "KB금융": "금융",
+        "우리금융지주": "금융",
+        "현대건설": "건설",
+        "GS건설": "건설",
+        "대우건설": "건설",
+        "LG디스플레이": "디스플레이",
+        "엔씨소프트": "게임",
+        "크래프톤": "게임",
+        "넷마블": "게임",
+        "LG화학": "화학",
+        "롯데케미칼": "화학",
+        "삼성화재": "보험",
+        "현대해상": "보험",
+        "SK텔레콤": "통신",
+        "KT": "통신",
+        "LG유플러스": "통신",
+        "농심": "식품",
+        "오뚜기": "식품",
+        "대한항공": "항공",
+        "아시아나항공": "항공",
+        "삼성중공업": "조선",
+        "HD한국조선해양": "조선",
+        "한화에어로스페이스": "방산",
+        "KAI": "방산",
+        "LIG넥스원": "방산",
+        "현대제철": "철강",
+        "POSCO홀딩스": "철강",
+        "삼성카드": "금융",
+        "HD현대일렉트릭": "전기·에너지",
+        "현대일렉트릭": "전기·에너지",
+        "현대자동차": "자동차",
+        "포스코": "철강",
+        "현대重": "조선",
+        "두산중공업": "에너지",
+        "한전": "에너지",
+    };
 
     // Helper to analyze news content and return emoji/category
     // Keyword Mappings Configuration
-    // Asset ID Mappings (Deprecated - will be removed)
-    // Shifted to Backend Data
     const SECTOR_EMOJIS: Record<string, string> = {
         "반도체": "💾",
         "반도체·전자": "💾",
@@ -17,7 +71,6 @@ export function NewsFeed() {
         "차량": "🚗",
         "차": "🚗",
         "IT/플랫폼": "🖥️",
-        "IT·플랫폼": "🖥️",
         "바이오": "💊",
         "에너지": "⚡",
         "전기·에너지": "🔌",
@@ -42,22 +95,53 @@ export function NewsFeed() {
         "코인": "🪙",
         "시장": "📈",
         "글로벌": "🇺🇸",
+        "뉴스": "📰",
     };
 
     const getRefinedCategory = (item: any) => {
         let category = item.sector;
 
-        // If no sector from backend, try to find matching keyword in headline
+        // 1. Try to Map via AssetId -> Stock Name -> Sector
+        if (item.assetId) {
+            const foundStock = stocks.find(s => s.id === item.assetId.toString());
+            if (foundStock) {
+                // Remove generic terms for better matching if needed, or exact match
+                // Try exact match first
+                const mappedSector = STOCK_SECTOR_MAP[foundStock.name];
+                if (mappedSector) {
+                    category = mappedSector;
+                } else {
+                    // Fuzzy match from map keys
+                    const matchedKey = Object.keys(STOCK_SECTOR_MAP).find(key => foundStock.name.includes(key));
+                    if (matchedKey) {
+                        category = STOCK_SECTOR_MAP[matchedKey];
+                    }
+                }
+            }
+        }
+
+        // 2. If no sector resolved yet, try to find Stock Name in Headline
         if (!category) {
             const headline = (item.headline || "").toLowerCase();
-            const matchedSector = Object.keys(SECTOR_EMOJIS).find(sector =>
-                headline.includes(sector) || headline.includes(sector.replace('/', ''))
+
+            // Check if any known stock name exists in the headline
+            const matchedStock = Object.keys(STOCK_SECTOR_MAP).find(stockName =>
+                headline.includes(stockName.toLowerCase())
             );
 
-            if (matchedSector) {
-                category = matchedSector;
+            if (matchedStock) {
+                category = STOCK_SECTOR_MAP[matchedStock];
             } else {
-                category = "뉴스";
+                // 3. Fallback to generic Sector Keywords
+                const matchedSector = Object.keys(SECTOR_EMOJIS).find(sector =>
+                    headline.includes(sector) || headline.includes(sector.replace('/', ''))
+                );
+
+                if (matchedSector) {
+                    category = matchedSector;
+                } else {
+                    category = "뉴스";
+                }
             }
         }
 
@@ -112,10 +196,7 @@ export function NewsFeed() {
                                 {item.headline}
                             </h2>
 
-                            {/* New Indicator (Subtle overlay or dot) */}
-                            {item.isNew && (
-                                <div className="absolute top-3 right-2 w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></div>
-                            )}
+
                         </div>
                     );
                 })}

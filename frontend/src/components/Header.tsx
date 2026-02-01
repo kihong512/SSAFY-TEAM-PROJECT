@@ -157,7 +157,7 @@ export function Header() {
                 <div className="flex flex-nowrap gap-4 px-4 pt-2 pb-3 items-center w-full">
 
                     {/* Left: Logo (Matches Left Sidebar approx width or shrink-0) - CENTERED */}
-                    <div className="shrink-0 flex items-center justify-center h-14 md:h-20 w-auto md:w-[200px]">
+                    <div className="shrink-0 flex items-center justify-center h-14 md:h-24 w-auto md:w-[200px]">
                         <div className="cursor-pointer hover:scale-105 transition-transform origin-center h-full flex items-center" onClick={() => navigate("/")}>
                             <img
                                 src={logoImage}
