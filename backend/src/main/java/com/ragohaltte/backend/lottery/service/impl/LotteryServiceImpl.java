@@ -629,9 +629,9 @@ public class LotteryServiceImpl implements LotteryService {
 
                 log.info("🔍 [DEBUG] getParticipants - Current Round: {}", currentRound.getRoundNumber());
 
-                // 현재 라운드의 모든 티켓 조회
+                // 현재 라운드의 모든 티켓 조회 (Fetch Join User)
                 List<LotteryTicket> allTickets = lotteryTicketRepository
-                                .findByRoundNumberOrderByCreatedAtAsc(currentRound.getRoundNumber());
+                                .findWithUserByRoundNumberOrderByCreatedAtAsc(currentRound.getRoundNumber());
 
                 log.info("🔍 [DEBUG] getParticipants - Found {} tickets for Round {}",
                                 allTickets.size(), currentRound.getRoundNumber());
@@ -756,44 +756,52 @@ public class LotteryServiceImpl implements LotteryService {
 
         @Override
         public LotteryMyParticipationsResponse getMyParticipations(Long userId) {
-                // 내가 참가한 모든 라운드 번호 조회
-                List<Integer> myRoundNumbers = lotteryTicketRepository
-                                .findDistinctRoundNumbersByUserId(userId);
+                // [N+1 해결] 사용자의 모든 티켓을 라운드 정보와 함께 한 번에 조회 (Fetch Join Round)
+                List<LotteryTicket> allMyTickets = lotteryTicketRepository
+                                .findWithRoundByUserIdOrderByCreatedAtDesc(userId);
 
-                // 각 라운드별 참가 정보 생성
-                List<LotteryMyParticipationsResponse.MyParticipation> participations = myRoundNumbers.stream()
-                                .map(roundNumber -> {
-                                        // 라운드 정보 조회
-                                        LotteryRound round = lotteryRoundRepository.findByRoundNumber(roundNumber)
-                                                        .orElseThrow();
+                // 라운드별로 티켓 그룹화 (Memory Operation)
+                java.util.Map<Integer, List<LotteryTicket>> ticketsByRound = allMyTickets.stream()
+                                .collect(Collectors.groupingBy(LotteryTicket::getRoundNumber, java.util.LinkedHashMap::new,
+                                                Collectors.toList()));
 
-                                        // 내 티켓 조회
-                                        List<LotteryTicket> myTickets = lotteryTicketRepository
-                                                        .findByUserIdAndRoundNumber(userId, roundNumber);
+                List<LotteryMyParticipationsResponse.MyParticipation> participations = new ArrayList<>();
 
-                                        // 첫 구매 시간
-                                        java.time.LocalDateTime participatedAt = myTickets.stream()
-                                                        .map(LotteryTicket::getCreatedAt)
-                                                        .min(java.time.LocalDateTime::compareTo)
-                                                        .orElse(null);
+                for (java.util.Map.Entry<Integer, List<LotteryTicket>> entry : ticketsByRound.entrySet()) {
+                        Integer roundNumber = entry.getKey();
+                        List<LotteryTicket> tickets = entry.getValue();
 
-                                        // 당첨 여부
-                                        boolean isWinner = round.getWinnerUserId() != null
-                                                        && round.getWinnerUserId().equals(userId);
+                        if (tickets.isEmpty())
+                                continue;
 
-                                        // 라운드 상태
-                                        String status = round.isFinished() ? "ENDED" : "ACTIVE";
+                        // Round 정보는 티켓에 Join되어 있으므로 첫 번째 티켓에서 가져옴 (추가 쿼리 없음)
+                        LotteryRound round = tickets.get(0).getRound();
 
-                                        return LotteryMyParticipationsResponse.MyParticipation.builder()
-                                                        .roundNumber(roundNumber)
-                                                        .title(roundNumber + "회차 추첨")
-                                                        .ticketCount(myTickets.size())
-                                                        .participatedAt(participatedAt)
-                                                        .isWinner(isWinner)
-                                                        .status(status)
-                                                        .build();
-                                })
-                                .collect(Collectors.toList());
+                        // 첫 구매 시간
+                        java.time.LocalDateTime participatedAt = tickets.get(tickets.size() - 1).getCreatedAt(); // DESC 정렬이므로 마지막이 가장 빠름 (또는 min 계산)
+                        // DESC 정렬이므로 0번 인덱스가 가장 최근(늦은) 시간. 가장 빠른 시간은 리스트의 마지막 요소.
+                        // 정확성을 위해 stream min 재확인
+                         participatedAt = tickets.stream()
+                                         .map(LotteryTicket::getCreatedAt)
+                                         .min(java.time.LocalDateTime::compareTo)
+                                         .orElse(null);
+
+
+                        // 당첨 여부 확인 (Round 정보 활용)
+                        boolean isWinner = round.getWinnerUserId() != null && round.getWinnerUserId().equals(userId);
+
+                        // 라운드 상태
+                        String status = round.isFinished() ? "ENDED" : "ACTIVE";
+
+                        participations.add(LotteryMyParticipationsResponse.MyParticipation.builder()
+                                        .roundNumber(roundNumber)
+                                        .title(roundNumber + "회차 추첨")
+                                        .ticketCount(tickets.size())
+                                        .participatedAt(participatedAt)
+                                        .isWinner(isWinner)
+                                        .status(status)
+                                        .build());
+                }
 
                 return LotteryMyParticipationsResponse.builder()
                                 .totalParticipations(participations.size())

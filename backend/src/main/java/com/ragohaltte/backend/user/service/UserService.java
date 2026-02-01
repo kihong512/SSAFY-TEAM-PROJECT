@@ -111,7 +111,19 @@ public class UserService {
         // 3. Generate Token
         String token = jwtTokenProvider.createGuestToken(guestId);
 
-        return buildUserResponse(guestUser, token);
+        // [Performance Fix] Skip rank calculation for new guests.
+        // buildUserResponse triggers a full table count query which causes massive lag during high traffic.
+        // For a new guest, rank is irrelevant for the initial handshake.
+        return UserResponse.builder()
+                .id(guestUser.getId())
+                .nickname(guestUser.getNickname())
+                .role(com.ragohaltte.backend.user.enums.UserRole.GUEST)
+                .totalBalance(guestUser.getTotalBalance())
+                .roi(BigDecimal.ZERO)
+                .rank(0) // Default rank for new guest (optimization)
+                .isStreaming(false)
+                .token(token)
+                .build();
     }
 
     public UserResponse getMyInfo(CustomUserDetails userDetails) {
