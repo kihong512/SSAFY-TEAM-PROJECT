@@ -299,7 +299,7 @@ export function Header() {
 
                                 {/* Balance */}
                                 <div className="flex flex-col items-end md:items-start justify-center min-w-0 flex-[1.5]">
-                                    <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-0.5 group-hover:!text-[#3B82F6] transition-colors">보유 잔액</span>
+                                    <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-0.5 group-hover:!text-[#3B82F6] transition-colors">예수금</span>
                                     <span className="font-mono text-base md:text-xl font-bold text-gray-900 tracking-tight group-hover:!text-[#1E40AF] transition-colors">
                                         ₩ {Math.floor(user.balance).toLocaleString()}
                                     </span>
@@ -309,16 +309,48 @@ export function Header() {
                                 <div className="w-[2px] h-8 bg-gradient-to-b from-transparent via-gray-200 to-transparent hidden md:block group-hover:via-blue-400 transition-colors"></div>
 
                                 {/* ROI Badge (Desktop) */}
-                                <div className="hidden md:flex items-center shrink-0">
+                                <div className="hidden md:flex items-center shrink-0 relative group/roi">
                                     <div className={`
-                                    flex items-center gap-1.5 px-3 py-1.5 rounded-xl border
+                                    flex items-center gap-1.5 px-3 py-1.5 rounded-xl border cursor-help transition-all duration-300
                                     ${isPositiveRoi
-                                            ? "bg-red-50 text-red-600 border-red-100"
-                                            : "bg-blue-50 text-blue-600 border-blue-100"
+                                            ? "bg-red-50 text-red-600 border-red-100 group-hover/roi:bg-red-100"
+                                            : "bg-blue-50 text-blue-600 border-blue-100 group-hover/roi:bg-blue-100"
                                         }
                                 `}>
                                         {isPositiveRoi ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
                                         <span className="font-mono font-bold text-sm">{isPositiveRoi ? "+" : ""}{profitRate.toFixed(1)}%</span>
+                                    </div>
+
+                                    {/* ROI Calculation Tooltip */}
+                                    <div className="absolute top-[125%] right-0 w-[280px] bg-gray-900/95 backdrop-blur-md text-white text-[10px] md:text-xs rounded-xl p-4 shadow-2xl opacity-0 group-hover/roi:opacity-100 transition-all duration-300 pointer-events-none z-[70] border border-white/10 translate-y-2 group-hover/roi:translate-y-0">
+                                        <div className="flex flex-col gap-3">
+                                            <div className="flex items-center gap-1.5 border-b border-white/10 pb-2">
+                                                <div className={`w-2 h-2 rounded-full ${isPositiveRoi ? 'bg-red-500 animate-pulse' : 'bg-blue-500'}`}></div>
+                                                <span className="font-bold text-gray-200 text-sm">수익률 산정 방식</span>
+                                            </div>
+
+                                            <p className="text-gray-300 leading-relaxed font-medium">
+                                                수익률은 초기 자본금 <span className="text-white font-bold text-xs">1,000만원</span> 대비 현재 보유하신 총 자산(잔액 + 주식 평가액)의 증감률을 나타냅니다.
+                                            </p>
+
+                                            <div className="bg-white/5 rounded-lg p-3 space-y-2">
+                                                <div className="flex justify-between items-center text-[10px]">
+                                                    <span className="text-gray-500">초기 지급금</span>
+                                                    <span className="text-gray-300 font-mono">₩ 10,000,000</span>
+                                                </div>
+                                                <div className="flex justify-between items-center text-[10px]">
+                                                    <span className="text-gray-500">현재 총 자산</span>
+                                                    <span className="text-blue-400 font-mono font-bold">₩ {Math.floor(totalAssets).toLocaleString()}</span>
+                                                </div>
+                                            </div>
+
+                                            <p className="text-[10px] text-gray-500 italic">
+                                                * 시장 가격 변동에 따라 실시간으로 반영됩니다.
+                                            </p>
+                                        </div>
+                                        {/* Arrow */}
+                                        <div className="absolute -top-1.5 right-6 w-3 h-3 bg-gray-100/10 rotate-45 border-t border-l border-white/10"></div>
+                                        <div className="absolute -top-1.5 right-6 w-3 h-3 bg-gray-900 rotate-45"></div>
                                     </div>
                                 </div>
                             </div>
