@@ -191,10 +191,18 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     return false;
                 }
             })
-            .map(s => ({
-                time: `${s.month}-01`,
-                value: chartView === "roi" ? s.totalAssets : -s.rank
-            }))
+            .map(s => {
+                // Calculate ROI % if view is ROI, assuming 10,000,000 initial
+                // value = ((totalAssets - 10m) / 10m) * 100
+                const val = chartView === "roi"
+                    ? ((s.totalAssets - 10000000) / 10000000) * 100
+                    : -s.rank;
+
+                return {
+                    time: `${s.month}-01`,
+                    value: val
+                };
+            })
             .sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
 
         if (rawData.length === 0 && chartView === "rank") return [];
@@ -234,7 +242,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         // Determine current value
         let currentValue = 0;
         if (chartView === "roi") {
-            currentValue = totalAssets;
+            currentValue = ((totalAssets - 10000000) / 10000000) * 100;
         } else {
             // Rank View
             currentValue = (user && user.rank && user.rank > 0) ? -user.rank : 0;
@@ -579,17 +587,21 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                         {/* Since I don't have the full component context, I'll just show the resulting `CanvasStockChart` usage */}
                                         <CanvasStockChart
                                             data={chartData}
-                                            currentPrice={chartView === "roi" ? totalAssets : undefined}
+                                            currentPrice={chartView === "roi" ? ((totalAssets - 10000000) / 10000000 * 100) : undefined}
                                             color={chartView === "rank" ? "#9333ea" : undefined}
-                                            tooltipLabel={chartView === "rank" ? "순위" : "가격"}
-                                            valueFormatter={(val) => {
-                                                if (chartView === "rank") {
-                                                    // Robust Integer Check for Rank Axis
+                                            tooltipLabel={chartView === "rank" ? "순위" : "수익률"}
+                                            valueFormatter={chartView === "rank"
+                                                ? (val) => {
+                                                    // Rank View: Absolute integer + "위"
                                                     if (Math.abs(val - Math.round(val)) > 0.05) return "";
-                                                    return `${Math.abs(Math.round(val))}위`; // Math.abs for negated rank
+                                                    return `${Math.abs(Math.round(val))}위`;
                                                 }
-                                                return `${Math.round(val).toLocaleString()}`;
-                                            }}
+                                                : (val) => {
+                                                    // ROI View: ROI% with sign
+                                                    const sign = val > 0 ? "+" : "";
+                                                    return `${sign}${val.toFixed(2)}%`;
+                                                }
+                                            }
                                         />
                                     </div>
                                 )}
