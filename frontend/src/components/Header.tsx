@@ -423,7 +423,7 @@ export function Header() {
                                             <div className="flex items-center gap-2 bg-black/5 rounded-full px-2 py-1 backdrop-blur-md border border-white/20 group/qty shadow-inner">
                                                 <button
                                                     onClick={(e) => { e.stopPropagation(); handleQuantityChange(-1); }}
-                                                    className="w-4 h-4 md:w-5 md:h-5 rounded-full bg-black/10 flex items-center justify-center text-black hover:bg-black/20 transition-all active:scale-90"
+                                                    className="w-4 h-4 md:w-5 md:h-5 rounded-full bg-black/10 flex items-center justify-center text-black hover:bg-black/20 transition-all active:scale-90 cursor-pointer"
                                                 >
                                                     <Minus size={10} strokeWidth={3} />
                                                 </button>
@@ -436,7 +436,7 @@ export function Header() {
 
                                                 <button
                                                     onClick={(e) => { e.stopPropagation(); handleQuantityChange(1); }}
-                                                    className="w-4 h-4 md:w-5 md:h-5 rounded-full bg-black/10 flex items-center justify-center text-black hover:bg-black/20 transition-all active:scale-90"
+                                                    className="w-4 h-4 md:w-5 md:h-5 rounded-full bg-black/10 flex items-center justify-center text-black hover:bg-black/20 transition-all active:scale-90 cursor-pointer"
                                                 >
                                                     <Plus size={10} strokeWidth={3} />
                                                 </button>
