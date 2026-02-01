@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import { Zap, Plus, Minus, ChevronRight, TrendingUp, TrendingDown } from "lucide-react";
+import { Zap, Plus, Minus, ChevronRight, TrendingUp, TrendingDown, Clock } from "lucide-react";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { lotteryApi } from "../api/lotteryApi";
 
+import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip";
 import logoImage from "../assets/images/logo.png";
 
 export function Header() {
@@ -182,30 +183,71 @@ export function Header() {
                             <div className="absolute inset-0 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 opacity-0 group-hover:opacity-50 transition-opacity duration-300"></div>
 
                             {/* Day Tracker */}
-                            <div className="relative shrink-0 w-8 h-8 lg:w-14 lg:h-14 group-hover:scale-105 transition-transform duration-300 group/timer cursor-help">
-                                <div className="absolute inset-0 bg-gray-100 rounded-full shadow-inner"></div>
-                                <svg viewBox="0 0 100 100" className="w-full h-full rotate-[-90deg]">
-                                    <defs><linearGradient id="activeGradient" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#3B82F6" /><stop offset="100%" stopColor="#1E40AF" /></linearGradient></defs>
-                                    {[1, 2, 3, 4, 5].map((day, index) => {
-                                        const segmentAngle = (360 - (5 * 8)) / 5;
-                                        const startAngle = index * (segmentAngle + 8);
-                                        const endAngle = startAngle + segmentAngle;
-                                        const polarToCartesian = (cx: number, cy: number, r: number, a: number) => {
-                                            const rad = (a - 90) * Math.PI / 180.0;
-                                            return { x: cx + (r * Math.cos(rad)), y: cy + (r * Math.sin(rad)) };
-                                        };
-                                        const start = polarToCartesian(50, 50, 45, endAngle);
-                                        const end = polarToCartesian(50, 50, 45, startAngle);
-                                        const d = ["M", start.x, start.y, "A", 45, 45, 0, 0, 0, end.x, end.y].join(" ");
-                                        const today = new Date().getDay();
-                                        const currentDay = (today === 0 || today === 6) ? 5 : today;
-                                        return <path key={day} d={d} fill="none" stroke={day <= currentDay ? "url(#activeGradient)" : "#E5E7EB"} strokeWidth="10" strokeLinecap="round" />;
-                                    })}
-                                </svg>
-                                <div className="absolute inset-0 flex flex-col items-center justify-center z-10 font-pixel text-[10px] lg:text-sm font-black text-[#1E40AF]">
-                                    {(() => { const d = new Date().getDay(); return d === 5 ? "D-Day" : (d === 0 || d === 6) ? "END" : `D-${5 - d}`; })()}
-                                </div>
-                            </div>
+                            {/* Day Tracker */}
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <div className="relative shrink-0 w-8 h-8 lg:w-14 lg:h-14 group-hover:scale-105 transition-transform duration-300 group/timer cursor-help">
+                                        <div className="absolute inset-0 bg-gray-100 rounded-full shadow-inner"></div>
+                                        <svg viewBox="0 0 100 100" className="w-full h-full rotate-[-90deg]">
+                                            <defs><linearGradient id="activeGradient" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#3B82F6" /><stop offset="100%" stopColor="#1E40AF" /></linearGradient></defs>
+                                            {[1, 2, 3, 4, 5].map((day, index) => {
+                                                const segmentAngle = (360 - (5 * 8)) / 5;
+                                                const startAngle = index * (segmentAngle + 8);
+                                                const endAngle = startAngle + segmentAngle;
+                                                const polarToCartesian = (cx: number, cy: number, r: number, a: number) => {
+                                                    const rad = (a - 90) * Math.PI / 180.0;
+                                                    return { x: cx + (r * Math.cos(rad)), y: cy + (r * Math.sin(rad)) };
+                                                };
+                                                const start = polarToCartesian(50, 50, 45, endAngle);
+                                                const end = polarToCartesian(50, 50, 45, startAngle);
+                                                const d = ["M", start.x, start.y, "A", 45, 45, 0, 0, 0, end.x, end.y].join(" ");
+                                                const today = new Date().getDay();
+                                                const currentDay = (today === 0 || today === 6) ? 5 : today;
+                                                return <path key={day} d={d} fill="none" stroke={day <= currentDay ? "url(#activeGradient)" : "#E5E7EB"} strokeWidth="10" strokeLinecap="round" />;
+                                            })}
+                                        </svg>
+                                        <div className="absolute inset-0 flex flex-col items-center justify-center z-10 font-pixel text-[10px] lg:text-sm font-black text-[#1E40AF]">
+                                            {(() => { const d = new Date().getDay(); return d === 5 ? "D-Day" : (d === 0 || d === 6) ? "END" : `D-${5 - d}`; })()}
+                                        </div>
+                                    </div>
+                                </TooltipTrigger>
+                                <TooltipContent side="bottom" className="bg-slate-900 border border-blue-500/30 rounded-2xl p-4 z-50 shadow-2xl">
+                                    <div className="flex items-center gap-2 mb-2 border-b border-white/10 pb-2">
+                                        <Clock className="text-blue-400" size={16} />
+                                        <h3 className="font-bold text-xs text-blue-200 tracking-wider">GAME SCHEDULE</h3>
+                                    </div>
+                                    <div className="flex flex-col gap-1 text-xs text-slate-300 font-medium">
+                                        {(() => {
+                                            const today = new Date().getDay();
+                                            const isWeekend = today === 0 || today === 6;
+
+                                            if (isWeekend) {
+                                                return (
+                                                    <span className="flex items-center gap-2 text-red-400">
+                                                        <span className="w-2 h-2 rounded-full bg-red-500"></span>
+                                                        시즌 종료
+                                                    </span>
+                                                );
+                                            }
+
+                                            return (
+                                                <>
+                                                    <span className="flex items-center gap-2 text-blue-400">
+                                                        <span className="relative flex h-2 w-2">
+                                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                                                            <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                                                        </span>
+                                                        시즌 진행 중
+                                                    </span>
+                                                    <span className="text-slate-400 pl-4 block">
+                                                        종료: 금요일 오후 6:00
+                                                    </span>
+                                                </>
+                                            );
+                                        })()}
+                                    </div>
+                                </TooltipContent>
+                            </Tooltip>
 
                             {/* Info Grid */}
                             <div className="flex-1 flex items-center justify-between gap-[clamp(8px,2vw,32px)] min-w-0 relative z-10">
@@ -228,9 +270,9 @@ export function Header() {
                                         {isPositiveRoi ? <TrendingUp size={clampSize(12, 14)} /> : <TrendingDown size={clampSize(12, 14)} />}
                                         <span className="font-mono font-bold text-[clamp(9px,1.2vw,14px)]">{isPositiveRoi ? "+" : ""}{profitRate.toFixed(1)}%</span>
                                     </div>
-                                    <div className="absolute top-[125%] right-0 w-[240px] lg:w-[280px] bg-gray-900/95 backdrop-blur-md text-white text-[10px] lg:text-xs rounded-xl p-3 lg:p-4 shadow-2xl opacity-0 group-hover/roi:opacity-100 transition-all pointer-events-none z-[70] border border-white/10">
-                                        <p className="font-bold border-b border-white/10 pb-2 mb-2">수익률 산정 방식</p>
-                                        <p className="mb-2">초기 자산 <span className="text-white font-bold">1,000만원</span> 대비 현재 자산의 증감률입니다.</p>
+                                    <div className="absolute top-[125%] right-0 w-[240px] lg:w-[280px] bg-gray-900/95 backdrop-blur-md text-white text-[10px] lg:text-sm rounded-xl p-3 lg:p-4 shadow-2xl opacity-0 group-hover/roi:opacity-100 transition-all pointer-events-none z-[70] border border-white/10">
+                                        <p className="text-blue-200 font-bold border-b border-white/10 pb-2 mb-1">수익률 산정 방식</p>
+                                        <p className="mb-2 ">초기 자산 <span className="text-white font-bold">1,000만원</span> 대비 현재 자산의 증감률입니다.</p>
                                         <div className="bg-white/5 p-2 rounded text-[9px] space-y-1">
                                             <div className="flex justify-between"><span>초기 지급금</span><span>₩ 10,000,000</span></div>
                                             <div className="flex justify-between"><span className="text-blue-400 font-bold">현재 총 자산</span><span>₩ {Math.floor(totalAssets).toLocaleString()}</span></div>
