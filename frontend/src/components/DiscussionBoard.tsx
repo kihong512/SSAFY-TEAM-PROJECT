@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
-import { MessageCircle, Hash, Send } from "lucide-react";
+import { Hash, Send } from "lucide-react";
 import type { ChatMessage } from "../types";
 import { useUser } from "../context/UserContext";
 import { fetchChatHistory } from "../api/chatApi";
