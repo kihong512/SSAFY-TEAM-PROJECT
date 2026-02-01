@@ -1,7 +1,7 @@
 import { useUser } from "../context/UserContext";
 import { formatDistanceToNow } from "date-fns";
 import { ko } from "date-fns/locale";
-import { Newspaper } from "lucide-react";
+
 
 export function NewsFeed() {
     const { news } = useUser();
@@ -73,8 +73,8 @@ export function NewsFeed() {
 
             {/* Header */}
             <div className="h-12 flex items-center justify-center font-bold bg-[#f5f5f5] border-b border-slate-100 px-4 gap-2 shrink-0">
-                <Newspaper className="w-8 h-8 text-slate-600" />
-                <span className="text-lg text-slate-700">뉴스</span>
+                <span className="text-3xl pb-1">📻</span>
+                <span className="text-xl text-slate-700 pt-1.5 tracking-wider">뉴스</span>
             </div>
 
             {/* News List */}

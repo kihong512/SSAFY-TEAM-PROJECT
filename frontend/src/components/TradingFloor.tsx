@@ -32,7 +32,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
         <div className="h-full flex flex-col bg-white/95 backdrop-blur-sm rounded-xl border-2 border-[var(--color-border)]/30 shadow-[0_8px_30px_var(--shadow-primary)] overflow-hidden">
 
             {/* Controls Bar */}
-            <div className="p-2 flex flex-wrap items-center justify-between gap-4 bg-[#f5f5f5] border-b-2 border-[var(--color-border)]/20 shrink-0">
+            <div className="h-12 p-2 flex flex-wrap items-center justify-between gap-4 bg-[#f5f5f5] border-b-2 border-[var(--color-border)]/20 shrink-0 relative z-30">
 
                 {/* Tabs */}
                 <div className="flex items-center gap-4">
@@ -84,21 +84,23 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
             </div>
 
             {/* Content Area */}
-            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar bg-white/60 p-2">
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar bg-white/60">
 
                 {/* List Header */}
                 {viewMode === "list" && (
-                    <div className="grid grid-cols-[60px_2fr_1.5fr_1fr_1fr] sticky top-0 z-20 px-6 py-4 mb-3 text-[var(--color-text-secondary)] text-xs font-bold uppercase tracking-[0.2em] bg-[#f5f5f5] border-b-2 border-[var(--color-border-light)] rounded-t-xl shadow-sm shrink-0">
-                        <div></div>
-                        <div>종목명</div>
-                        <div className="text-right">현재가</div>
-                        <div className="text-right">변동</div>
-                        <div className="text-right">변동률</div>
+                    <div className="sticky top-0 z-20 px-2 pt-2 bg-[#f5f5f5]">
+                        <div className="grid grid-cols-[60px_2fr_1.5fr_1fr_1fr] px-6 py-4 mb-3 text-[var(--color-text-secondary)] text-xs font-bold uppercase tracking-[0.2em] bg-[#f5f5f5] border-b-2 border-[var(--color-border-light)] rounded-t-xl shadow-sm shrink-0">
+                            <div></div>
+                            <div>종목명</div>
+                            <div className="text-right">현재가</div>
+                            <div className="text-right">변동</div>
+                            <div className="text-right">변동률</div>
+                        </div>
                     </div>
                 )}
 
                 {/* Scrollable List */}
-                <div className="space-y-1">
+                <div className="space-y-1 px-2 pb-2">
                     {viewMode === "list" ? (
                         displayedStocks.map((stock) => (
                             <div
@@ -145,7 +147,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                             </div>
                         ))
                     ) : (
-                        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 p-1">
+                        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 p-3">
                             {displayedStocks.map((stock) => (
                                 <div
                                     key={stock.id}

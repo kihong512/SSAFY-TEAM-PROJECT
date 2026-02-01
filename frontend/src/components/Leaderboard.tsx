@@ -1,6 +1,6 @@
 import type { LeaderboardEntry } from "../api/rankingApi";
 import { useNavigate } from "react-router-dom";
-import { Crown, Trophy } from "lucide-react";
+import { Crown } from "lucide-react";
 
 interface LeaderboardProps {
     entries: LeaderboardEntry[];
@@ -18,9 +18,9 @@ export function Leaderboard({ entries, onLiveClick, currentUserNickname }: Leade
         <div className="h-full flex flex-col bg-white/95 backdrop-blur-sm rounded-xl overflow-hidden border-2 border-[var(--color-border)]/30 shadow-[0_8px_30px_var(--shadow-primary)]">
 
             {/* Header */}
-            <div className="h-15 border-[var(--color-border)]/20 flex items-center justify-center gap-2 px-4 bg-[#f5f5f5] text-white">
-                <Trophy className="w-8 h-8 text-[#ffbf00]" />
-                <span className="text-[#314158] font-extrabold text-lg tracking-wider">
+            <div className="h-12 border-[var(--color-border)]/20 flex items-center justify-center gap-2 px-4 bg-[#f5f5f5] text-white">
+                <span className="text-3xl">🏆</span>
+                <span className="text-[#314158] font-extrabold text-xl pt-1.5 tracking-wider">
                     순위
                 </span>
             </div>
