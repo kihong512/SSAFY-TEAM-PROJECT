@@ -5,31 +5,50 @@ interface CanvasStockChartProps {
     data: { time: string; value: number }[];
     currentPrice?: number;
     color?: string;
+    valueFormatter?: (value: number) => string;
+    tooltipLabel?: string;
 }
 
 export const CanvasStockChart = memo(({
     data,
     currentPrice,
     color = '#3b82f6',
+    valueFormatter,
+    tooltipLabel = "VALUE",
 }: CanvasStockChartProps) => {
     const chartContainerRef = useRef<HTMLDivElement>(null);
     const chartRef = useRef<ReturnType<typeof createChart> | null>(null);
     const seriesRef = useRef<any>(null);
     const tooltipRef = useRef<HTMLDivElement>(null);
-    const dataRef = useRef(data);
+    // Use ref to access latest props safely inside effect closure
+    const tooltipLabelRef = useRef(tooltipLabel);
+
+    useEffect(() => {
+        tooltipLabelRef.current = tooltipLabel;
+    }, [tooltipLabel]);
+
+    // Sort data by time to prevent "Cannot update oldest data" error
+    const sortedData = useMemo(() => {
+        return [...data].sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
+    }, [data]);
+
+    const dataRef = useRef(sortedData);
 
     // Sync dataRef
     useEffect(() => {
-        dataRef.current = data;
-    }, [data]);
+        dataRef.current = sortedData;
+    }, [sortedData]);
 
     // Determine Chart Color
     const chartColor = useMemo(() => {
-        if (!data || data.length < 2) return color;
-        const start = data[0].value;
-        const end = currentPrice ?? data[data.length - 1].value;
+        if (!sortedData || sortedData.length < 2) return color;
+        const start = sortedData[0].value;
+        const end = currentPrice ?? sortedData[sortedData.length - 1].value;
         return end >= start ? '#ef4444' : '#3b82f6';
-    }, [data, currentPrice, color]);
+    }, [sortedData, currentPrice, color]);
+
+    // ...
+
 
     // Helper for relative time
     const getRelativeTime = (time: string, baseTime: string) => {
@@ -38,10 +57,17 @@ export const CanvasStockChart = memo(({
         const diffTime = base.getTime() - target.getTime();
         const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
 
-        if (diffDays <= 0) return "현재";
+        if (diffDays <= 0) return "이번 달"; // or "현재"
+
+        // Calculate precise month difference
+        const monthDiff = (base.getFullYear() - target.getFullYear()) * 12 + (base.getMonth() - target.getMonth());
+
         if (diffDays <= 31) return `${diffDays}일 전`;
-        if (31 < diffDays && diffDays <= 365) return `${Math.floor(diffDays / 30)}달 전`;
-        return `${Math.floor(diffDays / 365)}년 전`;
+
+        if (monthDiff < 12) {
+            return `${monthDiff}달 전`;
+        }
+        return `${Math.floor(monthDiff / 12)}년 전`;
     };
 
     useEffect(() => {
@@ -98,7 +124,7 @@ export const CanvasStockChart = memo(({
                 },
             },
             localization: {
-                priceFormatter: (price: number) => '₩' + Math.round(price).toLocaleString(),
+                priceFormatter: valueFormatter || ((price: number) => '₩' + Math.round(price).toLocaleString()),
             },
             handleScroll: false,
             handleScale: false,
@@ -124,9 +150,7 @@ export const CanvasStockChart = memo(({
         seriesRef.current = areaSeries;
 
         // Set Data
-        if (data && data.length > 0) {
-            const sortedData = [...data].sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
-
+        if (sortedData && sortedData.length > 0) {
             const uniqueData = sortedData.filter((item, index, self) =>
                 index === 0 || item.time !== self[index - 1].time
             );
@@ -186,9 +210,9 @@ export const CanvasStockChart = memo(({
                             ${displayDate}
                         </div>
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs text-slate-400 font-bold uppercase">PRICE</span>
+                            <span class="text-xs text-slate-400 font-bold uppercase">${tooltipLabelRef.current}</span>
                             <div class="text-lg font-bold text-slate-800 tabular-nums">
-                                ${Math.round(price).toLocaleString()}
+                                ${valueFormatter ? valueFormatter(price) : '₩' + Math.round(price).toLocaleString()}
                             </div>
                         </div>
                     `;
@@ -220,8 +244,7 @@ export const CanvasStockChart = memo(({
 
     // Handle Data / Color Updates
     useEffect(() => {
-        if (seriesRef.current && data.length > 0) {
-            const sortedData = [...data].sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
+        if (seriesRef.current && sortedData.length > 0) {
             const uniqueData = sortedData.filter((item, index, self) =>
                 index === 0 || item.time !== self[index - 1].time
             );
@@ -231,14 +254,25 @@ export const CanvasStockChart = memo(({
                 chartRef.current.timeScale().fitContent();
             }
         }
-    }, [data]);
+    }, [sortedData]);
+
+    // Handle Options Update (Localization)
+    useEffect(() => {
+        if (chartRef.current) {
+            chartRef.current.applyOptions({
+                localization: {
+                    priceFormatter: valueFormatter || ((price: number) => '₩' + Math.round(price).toLocaleString()),
+                },
+            });
+        }
+    }, [valueFormatter]);
 
     // Handle Real-time Price Update
     useEffect(() => {
-        if (!seriesRef.current || !data.length || currentPrice === undefined) return;
+        if (!seriesRef.current || !sortedData.length || currentPrice === undefined) return;
 
         // 1. Update the latest bar with the current price
-        const lastDataPoint = data[data.length - 1];
+        const lastDataPoint = sortedData[sortedData.length - 1];
         if (lastDataPoint) {
             seriesRef.current.update({
                 time: lastDataPoint.time,
@@ -255,7 +289,7 @@ export const CanvasStockChart = memo(({
             });
         }
 
-    }, [currentPrice, chartColor, data]);
+    }, [currentPrice, chartColor, sortedData]);
 
 
     return (
