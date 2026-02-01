@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useMarket } from "../context/MarketContext";
 import axios from "axios";
+import { Sun } from "lucide-react";
 
 export const GameProgressBoard = () => {
     const { gameDate } = useMarket();
@@ -178,14 +179,18 @@ export const GameProgressBoard = () => {
                 className="absolute top-full mt-2 -translate-x-1/2 z-50 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300 translate-y-2 group-hover:translate-y-0 w-max"
                 style={{ left: '50%' }} // Default center
             >
-                <div className="bg-slate-900/90 text-white text-sm px-3 py-2 rounded-xl shadow-xl backdrop-blur-md border border-white/10 flex flex-col items-center gap-1">
-                    <div className="flex items-center gap-1.5 font-bold text-yellow-300">
-                        <span>☀️ 1일 타이머 ({Math.round(progress)}%)</span>
+                <div className="bg-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/10 rounded-2xl p-4 backdrop-blur-xl">
+                    <div className="flex items-center gap-2 mb-3 border-b border-white/10 pb-2">
+                        <Sun className="text-yellow-400" size={16} fill="currentColor" />
+                        <h3 className="font-bold text-xs text-yellow-200 tracking-wider">1일 타이머</h3>
                     </div>
-                    <p className="text-[10px] text-slate-300">과거의 하루가 지나가고 있습니다...</p>
+                    <div className="text-[10px] text-slate-300 space-y-2 font-medium mb-1 leading-relaxed opacity-90 text-center">
+                        <p>현재 진행률 <span className="text-white font-bold">{Math.round(progress)}%</span></p>
+                        <p className="text-xs text-slate-400">과거의 하루가 지나가고 있습니다...</p>
+                    </div>
                 </div>
                 {/* Arrow */}
-                <div className="absolute -top-1 left-1/2 -translate-x-1/2 border-4 border-transparent border-b-slate-900/90" />
+                <div className="absolute -top-1 left-1/2 -translate-x-1/2 border-4 border-transparent border-b-slate-900" />
             </div>
         </div>
     );

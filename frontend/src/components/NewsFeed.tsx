@@ -2,6 +2,8 @@ import { useMarket } from "../context/MarketContext";
 import { useUser } from "../context/UserContext";
 import { formatDistanceToNow } from "date-fns";
 import { ko } from "date-fns/locale";
+import { Info, Newspaper } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
 
 export function NewsFeed() {
@@ -159,6 +161,24 @@ export function NewsFeed() {
             <div className="h-12 flex items-center justify-center font-bold bg-[#f5f5f5] border-b border-slate-100 px-4 gap-2 shrink-0">
                 <span className="text-3xl pb-1">📻</span>
                 <span className="text-xl text-slate-700 pt-1.5 tracking-wider">뉴스</span>
+                <Tooltip delayDuration={0}>
+                    <TooltipTrigger asChild>
+                        <Info size={16} className="text-slate-400 cursor-help mt-1.5 hover:text-slate-600 transition-colors" />
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="bg-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/10 rounded-2xl p-4 backdrop-blur-xl">
+                        <div className="flex items-center gap-2 mb-3 border-b border-white/10 pb-2">
+                            <Newspaper className="text-blue-400" size={16} />
+                            <h3 className="font-bold text-xs text-blue-200 tracking-wider">뉴스 피드</h3>
+                        </div>
+                        <div className="text-[10px] text-slate-300 space-y-2 font-medium mb-3 leading-relaxed opacity-90">
+                            섹터/종목별 과거 주요 경제 뉴스입니다.
+                        </div>
+                        <div className="text-[10px] text-slate-300 space-y-2 font-medium">
+                            <p className="flex justify-between gap-4"><span>자동 분류:</span> <span className="text-blue-400 font-bold">섹터/종목 매핑</span></p>
+                            <p className="flex justify-between gap-4"><span>업데이트:</span> <span className="text-green-400 font-bold">게임 서버 시간 기준</span></p>
+                        </div>
+                    </TooltipContent>
+                </Tooltip>
             </div>
 
             {/* News List */}

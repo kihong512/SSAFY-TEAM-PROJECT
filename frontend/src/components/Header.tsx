@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 // Wait, Step 1073 says line 5.
 
-import { Zap, Plus, Minus, ChevronRight, TrendingUp, TrendingDown } from "lucide-react";
+import { Zap, Plus, Minus, ChevronRight, TrendingUp, TrendingDown, Clock } from "lucide-react";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { lotteryApi } from "../api/lotteryApi";
@@ -273,13 +273,17 @@ export function Header() {
                                 </div>
 
                                 {/* Custom Tooltip (On Hover) */}
-                                <div className="absolute top-[120%] left-1/2 -translate-x-1/2 w-max bg-gray-900/90 backdrop-blur-md text-white text-[10px] md:text-xs rounded-lg px-3 py-2 shadow-xl opacity-0 group-hover/timer:opacity-100 transition-opacity duration-200 pointer-events-none z-[60] border border-white/10">
-                                    <div className="flex flex-col items-center gap-1">
-                                        <span className="text-[#FFD700] font-bold">📢 이번 시즌 종료</span>
-                                        <span className="text-gray-300">금요일 저녁 6시</span>
+                                <div className="absolute top-[120%] left-1/2 -translate-x-1/2 w-max bg-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/10 rounded-lg p-3 z-[100] animate-in fade-in zoom-in-95 duration-200 backdrop-blur-xl opacity-0 group-hover/timer:opacity-100 transition-opacity pointer-events-none">
+                                    <div className="flex items-center gap-2 mb-1 border-b border-white/10 pb-2">
+                                        <Clock className="text-[#FFD700]" size={14} />
+                                        <h3 className="font-bold text-xs text-amber-200 tracking-wider">시즌 종료</h3>
+                                    </div>
+                                    <div className="text-sm text-slate-300 space-y-1 font-medium leading-relaxed opacity-90 text-center">
+                                        <p>금요일</p>
+                                        <p className="text-white font-bold text-sm">저녁 6시</p>
                                     </div>
                                     {/* Arrow */}
-                                    <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-gray-900/90 rotate-45 border-t border-l border-white/10"></div>
+                                    <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-slate-900 rotate-45 border-t border-l border-white/10"></div>
                                 </div>
                             </div>
 
@@ -322,174 +326,170 @@ export function Header() {
                                     </div>
 
                                     {/* ROI Calculation Tooltip */}
-                                    <div className="absolute top-[125%] right-0 w-[280px] bg-gray-900/95 backdrop-blur-md text-white text-[10px] md:text-xs rounded-xl p-4 shadow-2xl opacity-0 group-hover/roi:opacity-100 transition-all duration-300 pointer-events-none z-[70] border border-white/10 translate-y-2 group-hover/roi:translate-y-0">
-                                        <div className="flex flex-col gap-3">
-                                            <div className="flex items-center gap-1.5 border-b border-white/10 pb-2">
-                                                <div className={`w-2 h-2 rounded-full ${isPositiveRoi ? 'bg-red-500 animate-pulse' : 'bg-blue-500'}`}></div>
-                                                <span className="font-bold text-gray-200 text-sm">수익률 산정 방식</span>
-                                            </div>
-
-                                            <p className="text-gray-300 leading-relaxed font-medium">
-                                                수익률은 초기 자본금 <span className="text-white font-bold text-xs">1,000만원</span> 대비 현재 보유하신 총 자산(잔액 + 주식 평가액)의 증감률을 나타냅니다.
-                                            </p>
-
-                                            <div className="bg-white/5 rounded-lg p-3 space-y-2">
-                                                <div className="flex justify-between items-center text-[10px]">
-                                                    <span className="text-gray-500">초기 지급금</span>
-                                                    <span className="text-gray-300 font-mono">₩ 10,000,000</span>
-                                                </div>
-                                                <div className="flex justify-between items-center text-[10px]">
-                                                    <span className="text-gray-500">현재 총 자산</span>
-                                                    <span className="text-blue-400 font-mono font-bold">₩ {Math.floor(totalAssets).toLocaleString()}</span>
-                                                </div>
-                                            </div>
-
-                                            <p className="text-[10px] text-gray-500 italic">
-                                                * 시장 가격 변동에 따라 실시간으로 반영됩니다.
-                                            </p>
+                                    <div className="absolute top-[125%] right-0 w-[280px] bg-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/10 rounded-2xl p-4 z-[100] animate-in fade-in zoom-in-95 duration-200 backdrop-blur-xl opacity-0 group-hover/roi:opacity-100 transition-all pointer-events-none translate-y-2 group-hover/roi:translate-y-0">
+                                        <div className="flex items-center gap-2 mb-3 border-b border-white/10 pb-2">
+                                            <TrendingUp className={`text-${isPositiveRoi ? 'red' : 'blue'}-400`} size={16} />
+                                            <h3 className="font-bold text-sm text-slate-200 tracking-wider">수익률 산정 방식</h3>
                                         </div>
+
+                                        <div className="text-[10px] text-slate-300 space-y-2 font-medium mb-3 leading-relaxed opacity-90">
+                                            초기 자본금 <span className="text-white font-bold">1,000만원</span> 대비 현재 총 자산의 증감률
+                                        </div>
+
+                                        <div className="bg-black/20 rounded-lg p-3 space-y-2 border border-white/5">
+                                            <div className="flex justify-between items-center text-[10px]">
+                                                <span className="text-slate-400 text-sm font-bold">초기 지급금</span>
+                                                <span className="text-slate-300 font-bold text-sm text-right">₩ 10,000,000</span>
+                                            </div>
+                                            <div className="flex justify-between items-center text-[10px]">
+                                                <span className="text-slate-400 text-sm font-bold">현재 자산</span>
+                                                <span className="text-blue-400 font-bold text-sm text-right">₩ {Math.floor(totalAssets).toLocaleString()}</span>
+                                            </div>
+                                        </div>
+
+                                        <p className="text-[10px] text-slate-500 italic mt-3 text-right">
+                                            * 실시간 시장 가격 반영
+                                        </p>
+
                                         {/* Arrow */}
-                                        <div className="absolute -top-1.5 right-6 w-3 h-3 bg-gray-100/10 rotate-45 border-t border-l border-white/10"></div>
-                                        <div className="absolute -top-1.5 right-6 w-3 h-3 bg-gray-900 rotate-45"></div>
+                                        <div className="absolute -top-1.5 right-6 w-3 h-3 bg-slate-900 rotate-45 border-t border-l border-white/10"></div>
                                     </div>
                                 </div>
                             </div>
 
                             {/* 3. Chevron (Action Cue) */}
-                            <div className="shrink-0 text-gray-300 group-hover:text-[var(--color-primary)] group-hover:translate-x-1 transition-all duration-300 pl-2">
-                                <ChevronRight size={24} strokeWidth={2.5} />
+                            <div className="shrink-0 text-gray-400 group-hover:text-[var(--color-primary)] group-hover:translate-x-1 transition-all duration-300 pl-2 cursor-pointer" onClick={() => navigate("/mypage")}>
+                                <ChevronRight size={27} strokeWidth={5} />
                             </div>
-                        </div> {/* End User Info Center Wrapper */}
-                    </div>
+                        </div>
 
-                    {/* Right: Lottery Banner - Reduced & Fixed */}
-                    {/* Right: Lottery Banner - Reduced & Fixed */}
-                    <div className="shrink-0 h-14 md:h-24 w-[170px] md:w-[240px] pl-2 md:pl-4">
-                        <div
-                            className="w-full h-full relative group/lottery"
-                            onMouseEnter={() => setShowTooltip(true)}
-                            onMouseLeave={() => setShowTooltip(false)}
-                        >
-                            {/* Background Glow & Flames (Behind Ticket) */}
-                            {soldCount >= 80 && (
-                                <div className="absolute inset-0 z-0 pointer-events-none">
-                                    <div className="absolute -bottom-6 left-[15%] w-10 h-20 bg-orange-600/25 blur-2xl rounded-full animate-[flame_1.2s_infinite]"></div>
-                                    <div className="absolute -bottom-6 left-[35%] w-8 h-18 bg-red-500/25 blur-2xl rounded-full animate-[flame_1.8s_infinite_0.2s]"></div>
-                                    <div className="absolute -bottom-6 left-[55%] w-12 h-22 bg-amber-500/20 blur-2xl rounded-full animate-[flame_1.5s_infinite_0.4s]"></div>
-                                    <div className="absolute -bottom-6 left-[75%] w-9 h-19 bg-orange-400/25 blur-2xl rounded-full animate-[flame_2s_infinite_0.1s]"></div>
-                                </div>
-                            )}
+                        {/* Right: Lottery Banner - Reduced & Fixed */}
+                        <div className="shrink-0 h-14 md:h-24 w-[170px] md:w-[240px] pl-2 md:pl-4">
+                            <div
+                                className="w-full h-full relative group/lottery"
+                                onMouseEnter={() => setShowTooltip(true)}
+                                onMouseLeave={() => setShowTooltip(false)}
+                            >
+                                {/* Background Glow & Flames (Behind Ticket) */}
+                                {soldCount >= 80 && (
+                                    <div className="absolute inset-0 z-0 pointer-events-none">
+                                        <div className="absolute -bottom-6 left-[15%] w-10 h-20 bg-orange-600/25 blur-2xl rounded-full animate-[flame_1.2s_infinite]"></div>
+                                        <div className="absolute -bottom-6 left-[35%] w-8 h-18 bg-red-500/25 blur-2xl rounded-full animate-[flame_1.8s_infinite_0.2s]"></div>
+                                        <div className="absolute -bottom-6 left-[55%] w-12 h-22 bg-amber-500/20 blur-2xl rounded-full animate-[flame_1.5s_infinite_0.4s]"></div>
+                                        <div className="absolute -bottom-6 left-[75%] w-9 h-19 bg-orange-400/25 blur-2xl rounded-full animate-[flame_2s_infinite_0.1s]"></div>
+                                    </div>
+                                )}
 
-                            {/* Ticket Wrapper for Shadow/Glow (Preserves shadow through masking) */}
-                            <div className={`relative w-full h-full p-[2px] transition-all duration-700
+                                {/* Ticket Wrapper for Shadow/Glow (Preserves shadow through masking) */}
+                                <div className={`relative w-full h-full p-[2px] transition-all duration-700
                                  ${soldCount >= 80
-                                    ? 'animate-intense-glow'
-                                    : 'drop-shadow-[0_10px_30px_rgba(180,83,9,0.35)]'}`}>
-                                {/* Premium Ticket Body with Physical Cutouts */}
-                                <div className={`ticket-shape relative w-full h-full flex items-center 
+                                        ? 'animate-intense-glow'
+                                        : 'drop-shadow-[0_10px_30px_rgba(180,83,9,0.35)]'}`}>
+                                    {/* Premium Ticket Body with Physical Cutouts */}
+                                    <div className={`ticket-shape relative w-full h-full flex items-center 
                                      bg-gradient-to-br from-[#FDE68A] via-[#F59E0B] to-[#B45309] 
                                      rounded-2xl overflow-hidden 
                                      border border-white/40 backdrop-blur-[2px] z-10
                                      transition-all duration-500 ease-out
                                      group-hover/lottery:-translate-y-1 group-hover/lottery:rotate-1`}>
 
-                                    {/* Persistent Shine Sweep Animation */}
-                                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-[-35deg] -translate-x-full animate-shine pointer-events-none"></div>
+                                        {/* Persistent Shine Sweep Animation */}
+                                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-[-35deg] -translate-x-full animate-shine pointer-events-none"></div>
 
-                                    {/* Critical Participation Effects (Inner Heat) */}
-                                    {soldCount >= 80 && (
-                                        <div className="absolute inset-0 bg-gradient-to-t from-yellow-500/40 via-transparent to-transparent animate-pulse pointer-events-none"></div>
-                                    )}
+                                        {/* Critical Participation Effects (Inner Heat) */}
+                                        {soldCount >= 80 && (
+                                            <div className="absolute inset-0 bg-gradient-to-t from-yellow-500/40 via-transparent to-transparent animate-pulse pointer-events-none"></div>
+                                        )}
 
-                                    {/* Laminated Finish Overlay */}
-                                    <div className="absolute inset-0 bg-white/10 pointer-events-none"></div>
+                                        {/* Laminated Finish Overlay */}
+                                        <div className="absolute inset-0 bg-white/10 pointer-events-none"></div>
 
-                                    <div className="flex w-full h-full items-center z-10 px-4">
-                                        {/* Left: Round Info */}
-                                        <div className="flex-[1.2] flex flex-col items-center justify-center pr-3 border-r border-black/10">
-                                            <span className="text-[8px] md:text-[9px] font-bold text-black/50 tracking-[0.2em] uppercase mb-0.5">복권</span>
-                                            <div className="flex items-baseline gap-0.5">
-                                                <span className="text-lg md:text-xl font-black text-black leading-none tracking-tighter drop-shadow-sm">
-                                                    {currentRound}
-                                                </span>
-                                                <span className="text-[7px] md:text-[8px] font-bold text-black/40 leading-none">회차</span>
+                                        <div className="flex w-full h-full items-center z-10 px-4">
+                                            {/* Left: Round Info */}
+                                            <div className="flex-[1.2] flex flex-col items-center justify-center pr-3 border-r border-black/10">
+                                                <span className="text-[8px] md:text-[9px] font-bold text-black/50 tracking-[0.2em] uppercase mb-0.5">복권</span>
+                                                <div className="flex items-baseline gap-0.5">
+                                                    <span className="text-lg md:text-xl font-black text-black leading-none tracking-tighter drop-shadow-sm">
+                                                        {currentRound}
+                                                    </span>
+                                                    <span className="text-[7px] md:text-[8px] font-bold text-black/40 leading-none">회차</span>
+                                                </div>
                                             </div>
-                                        </div>
 
-                                        {/* Right: Quantity & Action */}
-                                        <div className="flex-[1.8] flex flex-col items-center justify-center pl-3 gap-1.5 md:gap-2">
+                                            {/* Right: Quantity & Action */}
+                                            <div className="flex-[1.8] flex flex-col items-center justify-center pl-3 gap-1.5 md:gap-2">
 
-                                            {/* Premium Quantity Selector */}
-                                            <div className="flex items-center gap-2 bg-black/5 rounded-full px-2 py-1 backdrop-blur-md border border-white/20 group/qty shadow-inner">
-                                                <button
-                                                    onClick={(e) => { e.stopPropagation(); handleQuantityChange(-1); }}
-                                                    className="w-4 h-4 md:w-5 md:h-5 rounded-full bg-black/10 flex items-center justify-center text-black hover:bg-black/20 transition-all active:scale-90 cursor-pointer"
-                                                >
-                                                    <Minus size={10} strokeWidth={3} />
-                                                </button>
+                                                {/* Premium Quantity Selector */}
+                                                <div className="flex items-center gap-2 bg-black/5 rounded-full px-2 py-1 backdrop-blur-md border border-white/20 group/qty shadow-inner">
+                                                    <button
+                                                        onClick={(e) => { e.stopPropagation(); handleQuantityChange(-1); }}
+                                                        className="w-4 h-4 md:w-5 md:h-5 rounded-full bg-black/10 flex items-center justify-center text-black hover:bg-black/20 transition-all active:scale-90 cursor-pointer"
+                                                    >
+                                                        <Minus size={10} strokeWidth={3} />
+                                                    </button>
 
-                                                <div className="relative flex items-center justify-center gap-1 min-w-[30px] md:min-w-[40px]">
-                                                    {/* Mini Sphere Motif */}
-                                                    <div className="w-1.5 h-1.5 rounded-full bg-gradient-to-br from-white to-orange-300 shadow-[0_0_5px_white] hidden md:block"></div>
-                                                    <span className="font-bold text-sm md:text-lg text-black leading-none">{ticketQuantity}</span>
+                                                    <div className="relative flex items-center justify-center gap-1 min-w-[30px] md:min-w-[40px]">
+                                                        {/* Mini Sphere Motif */}
+                                                        <div className="w-1.5 h-1.5 rounded-full bg-gradient-to-br from-white to-orange-300 shadow-[0_0_5px_white] hidden md:block"></div>
+                                                        <span className="font-bold text-sm md:text-lg text-black leading-none">{ticketQuantity}</span>
+                                                    </div>
+
+                                                    <button
+                                                        onClick={(e) => { e.stopPropagation(); handleQuantityChange(1); }}
+                                                        className="w-4 h-4 md:w-5 md:h-5 rounded-full bg-black/10 flex items-center justify-center text-black hover:bg-black/20 transition-all active:scale-90 cursor-pointer"
+                                                    >
+                                                        <Plus size={10} strokeWidth={3} />
+                                                    </button>
                                                 </div>
 
+                                                {/* Premium BUY Button (Action Chip) */}
                                                 <button
-                                                    onClick={(e) => { e.stopPropagation(); handleQuantityChange(1); }}
-                                                    className="w-4 h-4 md:w-5 md:h-5 rounded-full bg-black/10 flex items-center justify-center text-black hover:bg-black/20 transition-all active:scale-90 cursor-pointer"
-                                                >
-                                                    <Plus size={10} strokeWidth={3} />
-                                                </button>
-                                            </div>
-
-                                            {/* Premium BUY Button (Action Chip) */}
-                                            <button
-                                                onClick={handleBuyTicket}
-                                                className="w-full bg-[#1A1A1A] hover:bg-black text-[#FDE68A] font-bold text-[9px] md:text-[11px] py-1 md:py-1.5 px-3 rounded-full
+                                                    onClick={handleBuyTicket}
+                                                    className="w-full bg-[#1A1A1A] hover:bg-black text-[#FDE68A] font-bold text-[9px] md:text-[11px] py-1 md:py-1.5 px-3 rounded-full
                                                  shadow-[0_4px_15px_rgba(0,0,0,0.3)] hover:shadow-[0_6px_20px_rgba(0,0,0,0.4)]
                                                  hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer relative overflow-hidden group/btn"
-                                            >
-                                                {/* Energy Glow */}
-                                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#F59E0B]/20 to-transparent -translate-x-full group-hover/btn:animate-[shimmer_2s_infinite]"></div>
-                                                <span className="relative z-10 flex items-center justify-center gap-1 tracking-tight">
-                                                    구매<span className="opacity-40">|</span>₩{(ticketQuantity * ticketPrice).toLocaleString()}
-                                                </span>
-                                            </button>
+                                                >
+                                                    {/* Energy Glow */}
+                                                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#F59E0B]/20 to-transparent -translate-x-full group-hover/btn:animate-[shimmer_2s_infinite]"></div>
+                                                    <span className="relative z-10 flex items-center justify-center gap-1 tracking-tight">
+                                                        구매<span className="opacity-40">|</span>₩{(ticketQuantity * ticketPrice).toLocaleString()}
+                                                    </span>
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
+
+                                {/* Refined Tooltip */}
+                                {showTooltip && (
+                                    <div className="absolute top-[110%] right-0 w-[260px] bg-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-amber-500/30 rounded-2xl p-4 z-[100] animate-in fade-in zoom-in-95 duration-200 backdrop-blur-xl">
+                                        <div className="flex items-center gap-2 mb-3 border-b border-white/10 pb-2">
+                                            <Zap className="text-amber-400" size={16} fill="currentColor" />
+                                            <h3 className="font-bold text-sm text-amber-200 tracking-wider">복권 시스템</h3>
+                                        </div>
+                                        <div className="text-[10px] text-slate-300 space-y-2 font-medium mb-3 leading-relaxed opacity-90">
+                                            100장 판매 시 1명을 추첨해 당첨금을 지급합니다.
+                                        </div>
+                                        <div className="text-[10px] text-slate-300 space-y-2 font-medium">
+                                            <p className="flex justify-between"><span>최대 발행량:</span> <span className="text-white font-bold">100 티켓</span></p>
+                                            <p className="flex justify-between"><span>총 상금:</span> <span className="text-amber-400 font-bold">판매액의 50%</span></p>
+                                            <p className="flex justify-between"><span>소각율:</span> <span className="text-red-400 font-bold">50% 소각</span></p>
+                                            <div className="mt-3 pt-2 border-t border-white/5">
+                                                <div className="flex justify-between mb-1.5">
+                                                    <span className="text-slate-400 uppercase">현재 진행률</span>
+                                                    <span className="text-blue-400 font-bold">{soldCount}/100</span>
+                                                </div>
+                                                <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                                    <div className="h-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-500" style={{ width: `${soldCount}%` }}></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
-
-                            {/* Refined Tooltip */}
-                            {showTooltip && (
-                                <div className="absolute top-[110%] right-0 w-[260px] bg-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-amber-500/30 rounded-2xl p-4 z-[100] animate-in fade-in zoom-in-95 duration-200 backdrop-blur-xl">
-                                    <div className="flex items-center gap-2 mb-3 border-b border-white/10 pb-2">
-                                        <Zap className="text-amber-400" size={16} fill="currentColor" />
-                                        <h3 className="font-bold text-xs text-amber-200 tracking-wider">복권 시스템</h3>
-                                    </div>
-                                    <div className="text-[10px] text-slate-300 space-y-2 font-medium mb-3 leading-relaxed opacity-90">
-                                        100장 판매 시 1명을 추첨해 당첨금을 지급합니다.
-                                    </div>
-                                    <div className="text-[10px] text-slate-300 space-y-2 font-medium">
-                                        <p className="flex justify-between"><span>최대 발행량:</span> <span className="text-white font-bold">100 티켓</span></p>
-                                        <p className="flex justify-between"><span>총 상금:</span> <span className="text-amber-400 font-bold">판매액의 50%</span></p>
-                                        <p className="flex justify-between"><span>소각율:</span> <span className="text-red-400 font-bold">50% 소각</span></p>
-                                        <div className="mt-3 pt-2 border-t border-white/5">
-                                            <div className="flex justify-between mb-1.5">
-                                                <span className="text-slate-400 uppercase">현재 진행률</span>
-                                                <span className="text-blue-400 font-bold">{soldCount}/100</span>
-                                            </div>
-                                            <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                                                <div className="h-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-500" style={{ width: `${soldCount}%` }}></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
                         </div>
-                    </div> {/* End Right Wrapper */}
 
-                    {/* Sun Clock - Game Date Display */}
+                    </div>
                 </div>
             </header >
         </>
