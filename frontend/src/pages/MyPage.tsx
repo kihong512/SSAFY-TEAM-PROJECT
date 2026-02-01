@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { format, subYears, parseISO, isAfter, differenceInCalendarMonths, addMonths, isSameMonth } from "date-fns";
+import { format, subYears, parseISO, differenceInCalendarMonths, addMonths, isSameMonth } from "date-fns";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { fetchMySnapshots, type Snapshot } from "../api/snapshotApi";
@@ -8,7 +8,6 @@ import { CanvasStockChart } from "../components/CanvasStockChart";
 import type { User } from "../types";
 import { Button } from "../components/ui/button";
 import { ArrowLeft, TrendingUp, AlertTriangle, Settings, Coins, Wallet, Link, Plus } from "lucide-react";
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip } from 'recharts';
 import {
     Dialog,
     DialogContent,
@@ -171,22 +170,20 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     const chartData = useMemo(() => {
         if (!snapshots) return [];
 
-        // Determine the authoritative "End Date" for the chart
-        // Priority: gameDate -> Today
         const latestDate = (gameDate && !isNaN(gameDate.getTime())) ? gameDate : new Date();
         const oneYearAgo = subYears(latestDate, 1);
 
-        // Process Snapshots
-        const historyData = snapshots
+        // 1. Filter & Sort Raw Snapshots
+        const rawData = snapshots
             .filter(s => {
                 try {
                     const snapshotDate = parseISO(`${s.month}-01`);
                     if (isNaN(snapshotDate.getTime())) return false;
 
-                    // 1. Time Filter: strict 1 year window
+                    // Strict 1 year window filter
                     if (snapshotDate.getTime() < oneYearAgo.getTime()) return false;
 
-                    // 2. Rank Data Filter: if view is Rank, must have valid rank
+                    // Rank filter
                     if (chartView === "rank" && (!s.rank || s.rank <= 0)) return false;
 
                     return true;
@@ -197,10 +194,42 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             .map(s => ({
                 time: `${s.month}-01`,
                 value: chartView === "roi" ? s.totalAssets : -s.rank
-            }));
+            }))
+            .sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
 
-        // Append Current State
-        const todayStr = format(latestDate, 'yyyy-MM-dd');
+        if (rawData.length === 0 && chartView === "rank") return [];
+
+        // 2. Interpolate Gaps (Linear Interpolation)
+        const filledData: { time: string; value: number }[] = [];
+
+        for (let i = 0; i < rawData.length; i++) {
+            const current = rawData[i];
+            filledData.push(current);
+
+            if (i < rawData.length - 1) {
+                const next = rawData[i + 1];
+                const currentDate = parseISO(current.time);
+                const nextDate = parseISO(next.time);
+
+                const monthDiff = differenceInCalendarMonths(nextDate, currentDate);
+
+                if (monthDiff > 1) {
+                    const valueDiff = next.value - current.value;
+                    const stepValue = valueDiff / monthDiff;
+
+                    for (let j = 1; j < monthDiff; j++) {
+                        const interpolatedDate = addMonths(currentDate, j);
+                        filledData.push({
+                            time: format(interpolatedDate, 'yyyy-MM-dd'),
+                            value: current.value + (stepValue * j)
+                        });
+                    }
+                }
+            }
+        }
+
+        // 3. Interpolate to Today (Current State)
+        const lastDataPoint = filledData.length > 0 ? filledData[filledData.length - 1] : rawData[rawData.length - 1]; // Fallback
 
         // Determine current value
         let currentValue = 0;
@@ -208,22 +237,41 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             currentValue = totalAssets;
         } else {
             // Rank View
-            // If user.rank is valid (>0), use it. otherwise 0.
             currentValue = (user && user.rank && user.rank > 0) ? -user.rank : 0;
         }
 
-        const currentState = {
-            time: todayStr,
-            value: currentValue
-        };
+        // Only append today if valid and different month/time
+        if (lastDataPoint) {
+            const lastDate = parseISO(lastDataPoint.time);
+            // Use latestDate for "today"
 
-        const combined = [...historyData, currentState].filter(item => {
-            // Final check: remove points with 0 value in Rank view (just in case)
-            if (chartView === "rank" && item.value === 0) return false;
-            return true;
-        });
 
-        return combined;
+            if (latestDate > lastDate && !isSameMonth(latestDate, lastDate)) {
+                const monthDiff = differenceInCalendarMonths(latestDate, lastDate);
+                const valueDiff = currentValue - lastDataPoint.value;
+                const stepValue = valueDiff / monthDiff;
+
+                for (let j = 1; j < monthDiff; j++) {
+                    const interpolatedDate = addMonths(lastDate, j);
+                    filledData.push({
+                        time: format(interpolatedDate, 'yyyy-MM-dd'),
+                        value: lastDataPoint.value + (stepValue * j)
+                    });
+                }
+            }
+        }
+
+        // Always add current state (Today)
+        if (chartView === "roi" || (chartView === "rank" && currentValue !== 0)) {
+            filledData.push({
+                time: format(latestDate, 'yyyy-MM-dd'),
+                value: currentValue
+            });
+        }
+
+        // Final sort to be safe
+        return filledData.sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
+
     }, [snapshots, gameDate, chartView, totalAssets, user]);
 
     const totalProfit = totalAssets - 10000000; // Assuming initial 10m

@@ -6,7 +6,6 @@ interface CanvasStockChartProps {
     currentPrice?: number;
     color?: string;
     valueFormatter?: (value: number) => string;
-    invertYAxis?: boolean;
     tooltipLabel?: string;
 }
 
@@ -15,7 +14,6 @@ export const CanvasStockChart = memo(({
     currentPrice,
     color = '#3b82f6',
     valueFormatter,
-    invertYAxis = false,
     tooltipLabel = "VALUE",
 }: CanvasStockChartProps) => {
     const chartContainerRef = useRef<HTMLDivElement>(null);
