@@ -1,8 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { format, subYears, parseISO, isAfter, differenceInCalendarMonths, addMonths, isSameMonth } from "date-fns";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { fetchMySnapshots, type Snapshot } from "../api/snapshotApi";
+import { CanvasStockChart } from "../components/CanvasStockChart";
 import type { User } from "../types";
 import { Button } from "../components/ui/button";
 import { ArrowLeft, TrendingUp, AlertTriangle, Settings, Coins, Wallet, Link, Plus } from "lucide-react";
@@ -28,7 +30,7 @@ interface MyPageProps {
 export function MyPage({ onBankruptcy }: MyPageProps) {
     const navigate = useNavigate();
     const { user, claimPrize, linkAccount, updateUserInfo, sendVerificationCode, verifyEmail, logout } = useUser();
-    const { stocks } = useMarket();
+    const { stocks, gameDate } = useMarket();
 
     const [chartView, setChartView] = useState<"roi" | "rank">("roi");
     const [portfolioView, setPortfolioView] = useState<"holdings" | "history">("holdings");
@@ -41,9 +43,6 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     const [myTickets, setMyTickets] = useState<LotteryMyTicket[]>([]);
     const [currentLotteryRound, setCurrentLotteryRound] = useState<number | null>(null);
 
-
-
-    // Form States
     const [linkEmail, setLinkEmail] = useState("");
     const [linkCode, setLinkCode] = useState("");
     const [linkNickname, setLinkNickname] = useState("");
@@ -167,6 +166,65 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
     // Calculate total assets: cash + stocks + unclaimed lottery winnings
     const totalAssets = user.balance + stockPortfolioValue + localUnclaimedAmount;
+
+    // Chart Data Preparation
+    const chartData = useMemo(() => {
+        if (!snapshots) return [];
+
+        // Determine the authoritative "End Date" for the chart
+        // Priority: gameDate -> Today
+        const latestDate = (gameDate && !isNaN(gameDate.getTime())) ? gameDate : new Date();
+        const oneYearAgo = subYears(latestDate, 1);
+
+        // Process Snapshots
+        const historyData = snapshots
+            .filter(s => {
+                try {
+                    const snapshotDate = parseISO(`${s.month}-01`);
+                    if (isNaN(snapshotDate.getTime())) return false;
+
+                    // 1. Time Filter: strict 1 year window
+                    if (snapshotDate.getTime() < oneYearAgo.getTime()) return false;
+
+                    // 2. Rank Data Filter: if view is Rank, must have valid rank
+                    if (chartView === "rank" && (!s.rank || s.rank <= 0)) return false;
+
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            })
+            .map(s => ({
+                time: `${s.month}-01`,
+                value: chartView === "roi" ? s.totalAssets : -s.rank
+            }));
+
+        // Append Current State
+        const todayStr = format(latestDate, 'yyyy-MM-dd');
+
+        // Determine current value
+        let currentValue = 0;
+        if (chartView === "roi") {
+            currentValue = totalAssets;
+        } else {
+            // Rank View
+            // If user.rank is valid (>0), use it. otherwise 0.
+            currentValue = (user && user.rank && user.rank > 0) ? -user.rank : 0;
+        }
+
+        const currentState = {
+            time: todayStr,
+            value: currentValue
+        };
+
+        const combined = [...historyData, currentState].filter(item => {
+            // Final check: remove points with 0 value in Rank view (just in case)
+            if (chartView === "rank" && item.value === 0) return false;
+            return true;
+        });
+
+        return combined;
+    }, [snapshots, gameDate, chartView, totalAssets, user]);
 
     const totalProfit = totalAssets - 10000000; // Assuming initial 10m
     const profitRate = (totalProfit / 10000000) * 100;
@@ -459,39 +517,33 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         </div>
 
                         <div className="p-4 h-full flex flex-col gap-4">
-                            <div className="flex-1 bg-slate-50 border border-slate-200 rounded-lg min-h-[180px]">
+                            <div className="flex-1 bg-white border border-slate-200 rounded-lg min-h-[180px] overflow-hidden p-4 relative group">
                                 {loading ? (
                                     <div className="h-full flex items-center justify-center text-slate-400 font-medium animate-pulse">분석 중...</div>
-                                ) : snapshots.length > 0 ? (
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <LineChart data={snapshots}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                                            <XAxis
-                                                dataKey="recordedAt"
-                                                stroke="#cbd5e1"
-                                                tick={{ fill: '#64748b', fontSize: 10 }}
-                                                tickFormatter={(val) => new Date(val).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' })}
-                                            />
-                                            <YAxis
-                                                stroke="#cbd5e1"
-                                                tick={{ fill: '#64748b', fontSize: 10 }}
-                                                domain={['auto', 'auto']}
-                                                reversed={chartView === "rank"}
-                                            />
-                                            <RechartsTooltip
-                                                contentStyle={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', color: '#0f172a', borderRadius: '8px' }}
-                                            />
-                                            <Line
-                                                type="monotone"
-                                                dataKey={chartView === "roi" ? "totalBalance" : "rank"}
-                                                stroke={chartView === "roi" ? "#2563eb" : "#9333ea"}
-                                                strokeWidth={2}
-                                                dot={false}
-                                            />
-                                        </LineChart>
-                                    </ResponsiveContainer>
                                 ) : (
-                                    <div className="h-full flex items-center justify-center text-slate-400 font-medium">기록된 데이터가 없습니다</div>
+                                    <div className="w-full h-full">
+                                        {/* chartData useMemo */}
+                                        {/* Assuming `useMemo`, `subYears`, `parseISO`, `format` are imported */}
+                                        {/* This block should be placed within the component's scope, before the return statement */}
+                                        {/* For the purpose of this edit, I'm placing it here as a placeholder for where it would logically go */}
+                                        {/* In a real React component, this would be at the top level of the functional component */}
+                                        {/* For example: const chartData = useMemo(() => { ... }, [dependencies]); */}
+                                        {/* Since I don't have the full component context, I'll just show the resulting `CanvasStockChart` usage */}
+                                        <CanvasStockChart
+                                            data={chartData}
+                                            currentPrice={chartView === "roi" ? totalAssets : undefined}
+                                            color={chartView === "rank" ? "#9333ea" : undefined}
+                                            tooltipLabel={chartView === "rank" ? "순위" : "가격"}
+                                            valueFormatter={(val) => {
+                                                if (chartView === "rank") {
+                                                    // Robust Integer Check for Rank Axis
+                                                    if (Math.abs(val - Math.round(val)) > 0.05) return "";
+                                                    return `${Math.abs(Math.round(val))}위`; // Math.abs for negated rank
+                                                }
+                                                return `${Math.round(val).toLocaleString()}`;
+                                            }}
+                                        />
+                                    </div>
                                 )}
                             </div>
                         </div>
@@ -529,7 +581,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                         disabled={localUnclaimedAmount === 0}
                                         onClick={handleClaim}
                                         className={`w-full py-2 px-4 rounded-lg font-bold text-xs uppercase tracking-wide transition-all ${localUnclaimedAmount > 0
-                                            ? 'bg-white text-amber-600 hover:bg-amber-50 shadow-md hover:shadow-xl hover:scale-105 active:scale-95'
+                                            ? 'bg-white text-amber-600 hover:bg-amber-50 shadow-md hover:shadow-xl hover:scale-105 active:scale-95 cursor-pointer'
                                             : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                                             }`}
                                     >

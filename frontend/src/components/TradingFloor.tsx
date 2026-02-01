@@ -167,16 +167,16 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                         )}
                                     </div>
 
-                                    <div className={`text-base font-bold mb-1.5 text-[var(--color-text-primary)]`}>
+                                    <div className={`text-lg font-extrabold mb-1.5 text-[var(--color-text-primary)]`}>
                                         ₩{stock.price.toLocaleString()}
                                     </div>
 
                                     {isMarketOpen ? (
-                                        <div className={`w-[150px] text-center py-1 rounded-lg ${stock.change > 0 ? "bg-red-400" : stock.change < 0 ? "bg-blue-400" : "bg-white"}`}>
+                                        <div className={`w-[150px] text-lg font-bold text-center py-1 rounded-lg ${stock.change > 0 ? "bg-red-400" : stock.change < 0 ? "bg-blue-400" : "bg-white"}`}>
                                             {stock.change >= 0 ? "+" : ""}{stock.change}%
                                         </div>
                                     ) : (
-                                        <div className="w-[150px] text-center py-1 rounded-lg text-[var(--color-text-primary)] font-bold">
+                                        <div className="w-[150px] text-lg text-center py-1 rounded-lg text-gray-500 font-bold">
                                             휴장
                                         </div>
                                     )}
