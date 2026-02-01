@@ -140,4 +140,16 @@ public class GameStateService {
     public Integer getScheduledLotteryRound() {
         return getOrCreateState().getScheduledLotteryRound();
     }
+
+    @Transactional(readOnly = true)
+    public java.math.BigDecimal getEffectivePrice(Integer roundNumber) {
+        GameState state = getOrCreateState();
+        if (state.getScheduledLotteryRound() != null &&
+                state.getScheduledLotteryTicketPrice() != null &&
+                roundNumber != null &&
+                roundNumber >= state.getScheduledLotteryRound()) {
+            return state.getScheduledLotteryTicketPrice();
+        }
+        return state.getLotteryTicketPrice();
+    }
 }

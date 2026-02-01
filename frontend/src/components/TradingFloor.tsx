@@ -31,16 +31,16 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
     return (
         <div className="h-full flex flex-col bg-white/95 backdrop-blur-sm rounded-xl border-2 border-[var(--color-border)]/30 shadow-[0_8px_30px_var(--shadow-primary)] overflow-hidden">
 
-            {/* Controls Bar */}
-            <div className="h-12 p-2 flex flex-wrap items-center justify-between gap-4 bg-[#f5f5f5] border-b-2 border-[var(--color-border)]/20 shrink-0 relative z-30">
+            {/* Controls Bar - Responsive Height & Padding */}
+            <div className="min-h-[48px] p-1.5 md:p-2 flex flex-wrap items-center justify-between gap-2 md:gap-4 bg-[#f5f5f5] border-b-2 border-[var(--color-border)]/20 shrink-0 relative z-30">
 
-                {/* Tabs */}
-                <div className="flex items-center gap-4">
+                {/* Tabs - Scaled for Small Screens */}
+                <div className="flex items-center gap-2 md:gap-4">
                     {/* Exchange Tab */}
                     <button
                         onClick={() => setActiveTab("exchange")}
                         className={`
-                            relative px-6 py-2 font-bold text-sm tracking-wider rounded-lg transition-all cursor-pointer
+                            relative px-3 md:px-6 py-1.5 md:py-2 font-bold text-xs md:text-sm tracking-wider rounded-lg transition-all cursor-pointer
                             ${activeTab === "exchange"
                                 ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105"
                                 : "text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-primary)]/20 border-2 border-[var(--color-border)]/30"
@@ -54,9 +54,9 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                     <button
                         onClick={() => setActiveTab("my")}
                         className={`
-                            relative px-6 py-2 font-bold text-sm tracking-wider rounded-lg transition-all cursor-pointer
+                            relative px-3 md:px-6 py-1.5 md:py-2 font-bold text-xs md:text-sm tracking-wider rounded-lg transition-all cursor-pointer
                             ${activeTab === "my"
-                                ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105"
+                                ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105"
                                 : "text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-primary)]/20 border-2 border-[var(--color-border)]/30"
                             }
                         `}
@@ -66,19 +66,19 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                 </div>
 
 
-                {/* View Toggles */}
-                <div className="flex rounded-lg p-1 gap-1">
+                {/* View Toggles - Scaled for Small Screens */}
+                <div className="flex rounded-lg p-0.5 md:p-1 gap-0.5 md:gap-1">
                     <button
                         onClick={() => setViewMode('list')}
-                        className={`p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'list' ? 'text-white bg-[var(--color-primary)] shadow-[0_0_10px_var(--shadow-strong)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]'}`}
+                        className={`p-1.5 md:p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'list' ? 'text-white bg-[var(--color-primary)] shadow-[0_0_10px_var(--shadow-strong)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]'}`}
                     >
-                        <List size={20} />
+                        <List size={18} className="md:w-5 md:h-5" />
                     </button>
                     <button
                         onClick={() => setViewMode('card')}
-                        className={`p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'card' ? 'text-white bg-[var(--color-primary)] shadow-[0_0_10px_var(--shadow-strong)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]'}`}
+                        className={`p-1.5 md:p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'card' ? 'text-white bg-[var(--color-primary)] shadow-[0_0_10px_var(--shadow-strong)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]'}`}
                     >
-                        <Grid size={20} />
+                        <Grid size={18} className="md:w-5 md:h-5" />
                     </button>
                 </div>
             </div>
@@ -89,12 +89,12 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                 {/* List Header */}
                 {viewMode === "list" && (
                     <div className="sticky top-0 z-20 px-2 pt-2 bg-[#f5f5f5]">
-                        <div className="grid grid-cols-[60px_2fr_1.5fr_1fr_1fr] px-6 py-4 mb-3 text-[var(--color-text-secondary)] text-xs font-bold uppercase tracking-[0.2em] bg-[#f5f5f5] border-b-2 border-[var(--color-border-light)] rounded-t-xl shadow-sm shrink-0">
+                        <div className="grid grid-cols-[40px_1fr_1.2fr_1fr] md:grid-cols-[60px_2fr_1.5fr_1fr_1fr] px-4 md:px-6 py-4 mb-3 text-[var(--color-text-secondary)] text-[10px] md:text-xs font-bold uppercase tracking-[0.1em] md:tracking-[0.2em] bg-[#f5f5f5] border-b-2 border-[var(--color-border-light)] rounded-t-xl shadow-sm shrink-0">
                             <div></div>
                             <div>종목명</div>
                             <div className="text-right">현재가</div>
-                            <div className="text-right">변동</div>
-                            <div className="text-right">변동률</div>
+                            <div className="hidden md:block text-right">변동</div>
+                            <div className="text-right">변동/률</div>
                         </div>
                     </div>
                 )}
@@ -106,39 +106,44 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                             <div
                                 key={stock.id}
                                 onClick={() => onStockClick?.(stock.id)}
-                                className="grid grid-cols-[50px_2fr_1.5fr_1fr_1fr] items-center px-4 py-4 rounded-lg hover:bg-white/90 border-2 border-transparent hover:border-[var(--color-primary)]/30 hover:shadow-lg transition-all cursor-pointer group"
+                                className="grid grid-cols-[40px_1fr_1.2fr_1fr] md:grid-cols-[50px_2fr_1.5fr_1fr_1fr] items-center px-3 md:px-4 py-3 md:py-4 rounded-lg hover:bg-white/90 border-2 border-transparent hover:border-[var(--color-primary)]/30 hover:shadow-lg transition-all cursor-pointer group"
                             >
-                                <div className={`group-hover:scale-110 transition-transform text-2xl`}>
+                                <div className="group-hover:scale-110 transition-transform text-xl md:text-2xl">
                                     {stock.logo}
                                 </div>
 
-                                <div className="flex flex-col">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-lg text-[#1E293B] tracking-wide font-bold">{stock.name}</span>
+                                <div className="flex flex-col min-w-0">
+                                    <div className="flex items-center gap-1 md:gap-2">
+                                        <span className="text-sm md:text-lg text-[#1E293B] tracking-wide font-bold truncate">{stock.name}</span>
                                         {stock.isNew && (
-                                            <span className="animate-pulse bg-red-500 text-white text-[10px] px-1 py-0.5 rounded font-bold font-pixel leading-none">NEW</span>
+                                            <span className="animate-pulse bg-red-500 text-white text-[8px] md:text-[10px] px-1 py-0.5 rounded font-bold font-pixel leading-none">NEW</span>
                                         )}
                                     </div>
                                 </div>
 
-                                <div className={`text-right text-base font-bold text-slate-600`}>
+                                <div className={`text-right text-sm md:text-base font-bold text-slate-600 truncate`}>
                                     ₩{stock.price.toLocaleString()}
                                 </div>
 
                                 {isMarketOpen ? (
                                     <>
-                                        <div className={`text-right text-sm ${stock.change > 0 ? "text-red-400" : stock.change < 0 ? "text-blue-400" : "text-gray-500"}`}>
+                                        <div className={`hidden md:block text-right text-sm ${stock.change > 0 ? "text-red-400" : stock.change < 0 ? "text-blue-400" : "text-gray-500"}`}>
                                             {stock.change > 0 ? "▲" : stock.change < 0 ? "▼" : ""} {stock.changeAmount ? Math.abs(stock.changeAmount).toLocaleString() : "0"}
                                         </div>
 
-                                        <div className={`text-right text-sm ${stock.change > 0 ? "text-red-400" : stock.change < 0 ? "text-blue-400" : "text-gray-500"}`}>
-                                            {stock.change > 0 ? "+" : ""}{stock.change ? stock.change.toFixed(2) : "0.00"}%
+                                        <div className={`text-right flex flex-col items-end gap-0.5 ${stock.change > 0 ? "text-red-400" : stock.change < 0 ? "text-blue-400" : "text-gray-500"} font-bold`}>
+                                            <span className="md:hidden text-[9px] font-medium leading-none mb-0.5">
+                                                {stock.change > 0 ? "▲" : stock.change < 0 ? "▼" : ""} {stock.changeAmount ? Math.abs(stock.changeAmount).toLocaleString() : "0"}
+                                            </span>
+                                            <span className="text-[11px] md:text-sm">
+                                                {stock.change > 0 ? "+" : ""}{stock.change ? stock.change.toFixed(2) : "0.00"}%
+                                            </span>
                                         </div>
                                     </>
                                 ) : (
                                     <>
-                                        <div className="col-span-2 flex items-center justify-center">
-                                            <span className="text-slate-600 font-bold px-2 py-0.5 rounded uppercase tracking-wide translate-x-10">
+                                        <div className="col-span-1 md:col-span-2 flex items-center justify-end md:justify-center">
+                                            <span className="text-slate-500 text-[10px] md:text-xs font-bold px-2 py-0.5 rounded bg-gray-100 md:bg-transparent uppercase tracking-wide md:translate-x-10">
                                                 휴장
                                             </span>
                                         </div>
