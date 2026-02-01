@@ -13,6 +13,15 @@ export function Header() {
     const { user, buyLottery, stompClient, refreshUser } = useUser();
     const { stocks } = useMarket();
 
+    // Helper for responsive icon sizing
+    const clampSize = (min: number, max: number) => {
+        if (typeof window === 'undefined') return min;
+        const width = window.innerWidth;
+        if (width < 375) return min;
+        if (width > 1024) return max;
+        return min + (max - min) * ((width - 375) / (1024 - 375));
+    };
+
     const [showTooltip, setShowTooltip] = useState(false);
     const [ticketQuantity, setTicketQuantity] = useState(1);
 
@@ -199,21 +208,25 @@ export function Header() {
                             </div>
 
                             {/* Info Grid */}
-                            <div className="flex-1 flex items-center justify-between gap-4 md:gap-8 min-w-0 relative z-10">
-                                <div className="flex flex-col items-start justify-center min-w-0 flex-[1.2]">
-                                    <span className="text-[8px] lg:text-[10px] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors">닉네임</span>
-                                    <span className="text-sm lg:text-xl font-bold text-gray-900 truncate w-full group-hover:!text-[#1E40AF] transition-colors">{user.nickname}</span>
+                            <div className="flex-1 flex items-center justify-between gap-[clamp(8px,2vw,32px)] min-w-0 relative z-10">
+                                <div className="flex flex-col items-start justify-center min-w-0 flex-[1] lg:flex-[1.2]">
+                                    <span className="text-[clamp(7px,1vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors whitespace-nowrap">닉네임</span>
+                                    <span className="text-[clamp(12px,1.5vw,20px)] font-bold text-gray-900 truncate w-full group-hover:!text-[#1E40AF] transition-colors">{user.nickname}</span>
                                 </div>
-                                <div className="w-[1px] lg:w-[2px] h-6 lg:h-8 bg-gradient-to-b from-transparent via-gray-200 to-transparent group-hover:via-blue-400"></div>
-                                <div className="flex flex-col items-start justify-center min-w-0 flex-[1.5] whitespace-nowrap">
-                                    <span className="text-[8px] lg:text-[10px] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors">예수금</span>
-                                    <span className="font-mono text-xs lg:text-xl font-bold text-gray-900 group-hover:!text-[#1E40AF] transition-colors">₩ {Math.floor(user.balance).toLocaleString()}</span>
+
+                                <div className="w-[1px] lg:w-[2px] h-6 lg:h-8 bg-gradient-to-b from-transparent via-gray-200 to-transparent group-hover:via-blue-400 shrink-0 hidden xs:block"></div>
+
+                                <div className="flex flex-col items-start justify-center min-w-0 flex-[1.5] lg:flex-[1.8] whitespace-nowrap">
+                                    <span className="text-[clamp(7px,1vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors whitespace-nowrap">예수금</span>
+                                    <span className="font-mono text-[clamp(10px,1.5vw,20px)] font-bold text-gray-900 group-hover:!text-[#1E40AF] transition-colors truncate w-full">₩{Math.floor(user.balance).toLocaleString()}</span>
                                 </div>
-                                <div className="w-[1px] lg:w-[2px] h-6 lg:h-8 bg-gradient-to-b from-transparent via-gray-200 to-transparent hidden sm:block"></div>
+
+                                <div className="w-[1px] lg:w-[2px] h-6 lg:h-8 bg-gradient-to-b from-transparent via-gray-200 to-transparent hidden md:block"></div>
+
                                 <div className="flex items-center shrink-0 relative group/roi">
-                                    <div className={`flex items-center gap-1 lg:gap-1.5 px-2 lg:px-3 py-1 lg:py-1.5 rounded-xl border ${isPositiveRoi ? "bg-red-50 text-red-600 border-red-100" : "bg-blue-50 text-blue-600 border-blue-100"}`}>
-                                        {isPositiveRoi ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
-                                        <span className="font-mono font-bold text-[10px] lg:text-sm">{isPositiveRoi ? "+" : ""}{profitRate.toFixed(1)}%</span>
+                                    <div className={`flex items-center gap-1 lg:gap-1.5 px-1.5 lg:px-3 py-1 lg:py-1.5 rounded-lg lg:rounded-xl border ${isPositiveRoi ? "bg-red-50 text-red-600 border-red-100" : "bg-blue-50 text-blue-600 border-blue-100"}`}>
+                                        {isPositiveRoi ? <TrendingUp size={clampSize(12, 14)} /> : <TrendingDown size={clampSize(12, 14)} />}
+                                        <span className="font-mono font-bold text-[clamp(9px,1.2vw,14px)]">{isPositiveRoi ? "+" : ""}{profitRate.toFixed(1)}%</span>
                                     </div>
                                     <div className="absolute top-[125%] right-0 w-[240px] lg:w-[280px] bg-gray-900/95 backdrop-blur-md text-white text-[10px] lg:text-xs rounded-xl p-3 lg:p-4 shadow-2xl opacity-0 group-hover/roi:opacity-100 transition-all pointer-events-none z-[70] border border-white/10">
                                         <p className="font-bold border-b border-white/10 pb-2 mb-2">수익률 산정 방식</p>
