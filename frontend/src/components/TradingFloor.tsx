@@ -56,7 +56,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                         className={`
                             relative px-3 md:px-6 py-1.5 md:py-2 font-bold text-xs md:text-sm tracking-wider rounded-lg transition-all cursor-pointer
                             ${activeTab === "my"
-                                ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105"
+                                ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105"
                                 : "text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-primary)]/20 border-2 border-[var(--color-border)]/30"
                             }
                         `}
