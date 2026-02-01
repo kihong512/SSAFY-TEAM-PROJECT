@@ -16,6 +16,7 @@ interface MarketContextType {
   gameDate: Date;
   isMarketOpen: boolean;
   gameSpeed: number;
+  initialCapital: number;
 }
 
 const MarketContext = createContext<MarketContextType | undefined>(undefined);
@@ -25,6 +26,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
   // Game Date State (Global)
   const [gameDate, setGameDate] = useState<Date>(new Date('2023-01-01'));
   const [gameSpeed, setGameSpeed] = useState<number>(26); // Default 26 seconds
+  const [initialCapital, setInitialCapital] = useState<number>(10000000); // Default 10M
 
   // Initialize stocks from localStorage cache
   const [liveStocks, setLiveStocks] = useState<LiveStock[]>(() => {
@@ -69,7 +71,25 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+
+  
+  // Fetch initial game status (Capital, Speed, etc)
   useEffect(() => {
+    const fetchGameStatus = async () => {
+        try {
+            const response = await fetch('/api/admin/game/status');
+            if (response.ok) {
+                const data = await response.json();
+                console.log("🎮 Initial Game Status:", data);
+                if (data.initialCapital) setInitialCapital(data.initialCapital);
+                if (data.gameSpeed) setGameSpeed(data.gameSpeed);
+                if (data.gameDate) setGameDate(new Date(data.gameDate));
+            }
+        } catch (e) {
+            console.error("Failed to fetch game status", e);
+        }
+    };
+    fetchGameStatus();
     loadStocks();
   }, []);
 
@@ -163,6 +183,9 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
             if (status.gameSpeed) {
               setGameSpeed(status.gameSpeed);
             }
+            if (status.initialCapital) {
+                 setInitialCapital(status.initialCapital);
+            }
             if (status.gameDate) {
               setGameDate(new Date(status.gameDate));
             } else {
@@ -224,7 +247,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
   }, [gameDate, liveStocks]);
 
   return (
-    <MarketContext.Provider value={{ stocks: liveStocks, refreshStocks: loadStocks, gameDate, isMarketOpen, gameSpeed }}>
+    <MarketContext.Provider value={{ stocks: liveStocks, refreshStocks: loadStocks, gameDate, isMarketOpen, gameSpeed, initialCapital }}>
       {children}
     </MarketContext.Provider>
   );

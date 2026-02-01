@@ -29,7 +29,7 @@ interface MyPageProps {
 export function MyPage({ onBankruptcy }: MyPageProps) {
     const navigate = useNavigate();
     const { user, claimPrize, linkAccount, updateUserInfo, sendVerificationCode, verifyEmail, logout } = useUser();
-    const { stocks, gameDate } = useMarket();
+    const { stocks, gameDate, initialCapital } = useMarket();
 
     const [chartView, setChartView] = useState<"roi" | "rank">("roi");
     const [portfolioView, setPortfolioView] = useState<"holdings" | "history">("holdings");
@@ -195,10 +195,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 }
             })
             .map(s => {
-                // Calculate ROI % if view is ROI, assuming 10,000,000 initial
-                // value = ((totalAssets - 10m) / 10m) * 100
+                // Calculate ROI % if view is ROI, assuming initial capital is dynamic
+                // value = ((totalAssets - initialCapital) / initialCapital) * 100
                 const val = chartView === "roi"
-                    ? ((s.totalAssets - 10000000) / 10000000) * 100
+                    ? ((s.totalAssets - initialCapital) / initialCapital) * 100
                     : -s.rank;
 
                 return {
@@ -245,7 +245,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         // Determine current value
         let currentValue = 0;
         if (chartView === "roi") {
-            currentValue = ((totalAssets - 10000000) / 10000000) * 100;
+            currentValue = ((totalAssets - initialCapital) / initialCapital) * 100;
         } else {
             // Rank View
             currentValue = (user && user.rank && user.rank > 0) ? -user.rank : 0;
@@ -285,18 +285,18 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
     }, [snapshots, gameDate, chartView, totalAssets, user]);
 
-    const totalProfit = totalAssets - 10000000; // Assuming initial 10m
-    const profitRate = (totalProfit / 10000000) * 100;
+    const totalProfit = totalAssets - initialCapital;
+    const profitRate = initialCapital > 0 ? (totalProfit / initialCapital) * 100 : 0;
 
 
     return (
         <div className="flex flex-col h-full gap-4 pb-4 overflow-y-auto custom-scrollbar relative bg-slate-50">
 
             {/* Header: Back Button & Title & Balance & Actions */}
-            <div className="flex flex-col lg:flex-row items-center justify-between w-full border-b border-slate-200 pb-2 px-4 gap-4 mt-2">
+            <div className="flex flex-col xl:flex-row items-center justify-between w-full border-b border-slate-200 pb-2 px-4 gap-4 mt-2">
 
                 {/* Mobile Row: Back & Actions */}
-                <div className="flex lg:hidden items-center justify-between w-full">
+                <div className="flex xl:hidden items-center justify-between w-full">
                     <button
                         onClick={() => navigate("/")}
                         className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 shadow-sm text-slate-500 hover:text-blue-600 transition-all active:scale-95 cursor-pointer"
@@ -329,7 +329,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 </div>
 
                 {/* Desktop Back Button */}
-                <div className="hidden lg:flex flex-1 items-center justify-start gap-6">
+                <div className="hidden xl:flex flex-1 items-center justify-start gap-6">
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <button
@@ -349,28 +349,28 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 </div>
 
                 {/* Balance Info Box & Desktop Actions */}
-                <div className="flex flex-col lg:flex-row items-center gap-4 w-full lg:w-auto">
-                    <div className="flex items-center border border-slate-200 rounded-lg p-1 w-full lg:w-auto bg-white/50 shadow-sm">
+                <div className="flex flex-col xl:flex-row items-center gap-4 w-full xl:w-auto">
+                    <div className="flex items-center border border-slate-200 rounded-lg p-1 w-full xl:w-auto bg-white/50 shadow-sm">
                         {/* Balance Info */}
-                        <div className="flex flex-col lg:flex-row w-full lg:w-auto items-center px-4 py-2 justify-center lg:justify-between gap-x-8 gap-y-2 whitespace-nowrap">
-                            <div className="flex items-baseline justify-center gap-2 w-full lg:w-auto">
-                                <span className="text-[#333d4b] tracking-wider text-sm lg:text-lg font-semibold">총 자산:</span>
-                                <span className="text-base lg:text-lg text-[#333d4b] font-bold tabular-nums">
+                        <div className="flex flex-wrap w-full xl:w-auto items-center px-4 py-2 justify-center sm:justify-between gap-x-8 gap-y-2 whitespace-normal sm:whitespace-nowrap">
+                            <div className="flex items-baseline gap-2">
+                                <span className="text-[#333d4b] tracking-wider text-sm sm:text-lg font-semibold">총 자산:</span>
+                                <span className="text-base sm:text-lg text-[#333d4b] font-bold tabular-nums">
                                     ₩ {Math.floor(totalAssets).toLocaleString()}
                                 </span>
                             </div>
-                            <div className="flex items-baseline justify-center gap-2 w-full lg:w-auto">
-                                <span className="text-[#333d4b] tracking-wider text-sm lg:text-lg font-semibold">수익률:</span>
-                                <div className={`text-base lg:text-lg font-semibold ${profitRate > 0 ? 'text-red-600' : profitRate < 0 ? 'text-blue-600' : 'text-gray-600'} flex items-baseline gap-1 flex-wrap justify-center`}>
+                            <div className="flex items-baseline gap-2">
+                                <span className="text-[#333d4b] tracking-wider text-sm sm:text-lg font-semibold">수익률:</span>
+                                <div className={`text-base sm:text-lg font-semibold ${profitRate > 0 ? 'text-red-600' : profitRate < 0 ? 'text-blue-600' : 'text-gray-600'} flex items-baseline gap-1 flex-wrap justify-center`}>
                                     <span>{totalProfit > 0 ? '+' : ''}₩{Math.floor(totalProfit).toLocaleString()}</span>
-                                    <span className="text-xs lg:text-base opacity-80 font-bold">({profitRate.toFixed(1)}%)</span>
+                                    <span className="text-xs sm:text-base opacity-80 font-bold">({profitRate.toFixed(1)}%)</span>
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     {/* Desktop Actions */}
-                    <div className="hidden lg:flex justify-end gap-2 pr-2">
+                    <div className="hidden xl:flex justify-end gap-2 pr-2">
                         {user.role === 'GUEST' && (
                             <Tooltip>
                                 <TooltipTrigger asChild>
@@ -504,13 +504,13 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                     <div className="overflow-x-auto">
                                         <table className="w-full text-left text-sm">
                                             <thead className="bg-slate-50">
-                                                <tr className="text-xs text-[#314158] font-semibold whitespace-nowrap">
-                                                    <th className="py-3 text-center px-4">종목명</th>
-                                                    <th className="py-3 text-center px-4">수량</th>
-                                                    <th className="py-3 text-center px-4">평균 단가</th>
-                                                    <th className="py-3 text-center px-4">현재가</th>
-                                                    <th className="py-3 text-center px-4">평가 금액</th>
-                                                    <th className="py-3 text-center px-4">수익률</th>
+                                                <tr className="text-xs text-[#314158] font-semibold">
+                                                    <th className="py-3 text-center">종목명</th>
+                                                    <th className="py-3 text-center">수량</th>
+                                                    <th className="py-3 text-center">평균 단가</th>
+                                                    <th className="py-3 text-center">현재가</th>
+                                                    <th className="py-3 text-center">평가 금액</th>
+                                                    <th className="py-3 text-center">수익률</th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-slate-100">
@@ -522,30 +522,30 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                     return (
                                                         <tr
                                                             key={item.stockId}
-                                                            className="group hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+                                                            className="group hover:bg-slate-50 transition-colors cursor-pointer"
                                                             onClick={() => navigate(`/stock/${stock.id}`)}
                                                         >
-                                                            <td className="py-3 px-4">
+                                                            <td className="py-3">
                                                                 <div className="flex items-center justify-center gap-3">
                                                                     <div className="flex flex-col">
                                                                         <span className="font-semibold text-[#314158]">{stock.logo} {stock.name}</span>
                                                                     </div>
                                                                 </div>
                                                             </td>
-                                                            <td className="py-3 px-4 text-center text-[#314158] font-medium">
+                                                            <td className="py-3 text-center text-[#314158] font-medium">
                                                                 {item.quantity.toLocaleString()}
                                                             </td>
-                                                            <td className="py-3 px-4 text-center text-[#314158]">
+                                                            <td className="py-3 text-center text-[#314158]">
                                                                 {Math.floor(item.averagePrice).toLocaleString()}
                                                             </td>
-                                                            <td className="py-3 px-4 text-center text-[#314158] font-medium">
+                                                            <td className="py-3 text-center text-[#314158] font-medium">
                                                                 {stock.price.toLocaleString()}
                                                             </td>
-                                                            <td className="py-3 px-4 text-center text-[#314158] font-medium">
+                                                            <td className="py-3 text-center text-[#314158] font-medium">
                                                                 {(stock.price * item.quantity).toLocaleString()}
                                                             </td>
-                                                            <td className={`py-3 px-4 text-center font-semibold ${itemProfit >= 0 ? "text-red-600" : "text-blue-600"}`}>
-                                                                {itemProfit >= 0 ? "+" : ""}{itemProfit.toFixed(1)}%
+                                                            <td className={`py-3 text-center font-semibold ${itemProfit > 0 ? "text-red-600" : itemProfit < 0 ? "text-blue-600" : "text-slate-600"}`}>
+                                                                {itemProfit > 0 ? "+" : ""}{itemProfit.toFixed(1)}%
                                                             </td>
                                                         </tr>
                                                     );
@@ -565,12 +565,12 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                     <div className="overflow-x-auto max-h-[400px] custom-scrollbar">
                                         <table className="w-full text-left text-sm">
                                             <thead className="bg-slate-50 sticky top-0">
-                                                <tr className="text-xs text-[#314158] font-semibold whitespace-nowrap">
-                                                    <th className="py-3 text-center px-4">시간</th>
-                                                    <th className="py-3 text-center px-4">자산</th>
-                                                    <th className="py-3 text-center px-4">구분</th>
-                                                    <th className="py-3 text-center px-4">가격</th>
-                                                    <th className="py-3 text-center px-4">수량</th>
+                                                <tr className="text-xs text-[#314158] font-semibold">
+                                                    <th className="py-3 text-center">시간</th>
+                                                    <th className="py-3 text-center">자산</th>
+                                                    <th className="py-3 text-center">구분</th>
+                                                    <th className="py-3 text-center">가격</th>
+                                                    <th className="py-3 text-center">수량</th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-slate-100">
@@ -582,14 +582,14 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                     </tr>
                                                 ) : (
                                                     user.transactions.map((tx) => (
-                                                        <tr key={tx.id} className="hover:bg-slate-50 transition-colors whitespace-nowrap">
-                                                            <td className="py-2 px-4 text-center text-[#314158] font-medium">
+                                                        <tr key={tx.id} className="hover:bg-slate-50 transition-colors">
+                                                            <td className="py-2 text-center text-[#314158] font-medium">
                                                                 {new Date(tx.timestamp).toLocaleString(undefined, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                                             </td>
-                                                            <td className="py-2 px-4 text-center text-[#314158] font-semibold">
+                                                            <td className="py-2 text-center text-[#314158] font-semibold">
                                                                 {tx.stockName}
                                                             </td>
-                                                            <td className="py-2 px-4 text-center">
+                                                            <td className="py-2 text-center">
                                                                 <span className={`text-[10px] px-2 py-0.5 rounded font-semibold ${tx.type === 'buy'
                                                                     ? 'bg-blue-100 text-blue-700'
                                                                     : 'bg-red-100 text-red-700'
@@ -597,10 +597,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                                     {tx.type === 'buy' ? '매수' : '매도'}
                                                                 </span>
                                                             </td>
-                                                            <td className="py-2 px-4 text-center text-[#314158] font-semibold">
+                                                            <td className="py-2 text-center text-[#314158] font-semibold">
                                                                 ₩{tx.price.toLocaleString()}
                                                             </td>
-                                                            <td className="py-2 px-4 text-center text-[#314158] font-semibold">
+                                                            <td className="py-2 text-center text-[#314158] font-semibold">
                                                                 {tx.quantity.toLocaleString()}
                                                             </td>
                                                         </tr>
