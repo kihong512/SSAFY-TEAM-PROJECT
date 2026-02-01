@@ -98,45 +98,66 @@ public class LotteryServiceImpl implements LotteryService {
                         // [안전장치] 만약 라운드가 꽉 찼는데 추첨이 안된 상태라면 (available=0), 강제로 추첨 시도 혹은 예외 처리
                         // getOrCreateActiveRoundWithLock이 이미 winnerTicketId==null인 것을 가져오므로,
                         // 꽉 찼으면(current == target) finish 처리되지 않은 좀비 라운드일 수 있음.
-                        if (buyInThisRound <= 0) {
-                                // 이미 꽉 찬 라운드를 가져왔다면, 추첨을 수행하고 다음 루프로 넘겨야 함
-                                log.warn("⚠️ 꽉 찬 라운드({})가 발견되었습니다. 강제 추첨을 시도합니다.", currentRound.getRoundNumber());
-                                performDrawingAndSave(currentRound, userId); // 추첨 수행
-                                continue; // 다음 루프에서 새 라운드를 가져오도록 함
+                        // [방어 로직] 락을 걸고 가져왔는데도 이미 꽉 차 있는 경우 (좀비 라운드 방지)
+                        if (availableInRound <= 0) {
+                                log.warn("⚠️ 꽉 찬 라운드({}) 발견. 강제 추첨 시도 후 다음 라운드로 진행.", currentRound.getRoundNumber());
+                                performDrawingAndSave(currentRound, userId);
+                                continue; // 루프 다시 돌아서 '새 라운드'를 가져오게 함
                         }
 
                         // C. 비용 계산 및 차감
                         BigDecimal batchCost = currentRound.getUnitPrice().multiply(BigDecimal.valueOf(buyInThisRound));
+                        
+                        // [Safety Check] 가격 변동으로 인한 잔액 부족 확인
+                        if (user.getTotalBalance().compareTo(batchCost) < 0) {
+                             throw new IllegalArgumentException(String.format("티켓 가격 변동으로 인해 잔액이 부족합니다. (필요: %s원, 보유: %s원)", 
+                                batchCost, user.getTotalBalance()));
+                        }
+
                         user.withdraw(batchCost);
                         actualTotalCost = actualTotalCost.add(batchCost);
 
-                        // D. 티켓 생성 및 저장
-                        for (int i = 0; i < buyInThisRound; i++) {
-                                LotteryTicket ticket = createTicket(user, currentRound);
-                                allPurchasedTickets.add(ticket);
-                                lotteryTicketRepository.save(ticket);
+                        // D. 숫자 미리 확보 (Bulk Reservation) & 메모리 상태 업데이트
+                        int startSequence = currentRound.getCurrentSequence();
+                        currentRound.updateSequence(startSequence + buyInThisRound); // 시퀀스 일괄 증가
+                        currentRound.addToPool(batchCost); // 금액 일괄 증가
 
-                                // 라운드 엔티티 업데이트
-                                currentRound.getTickets().add(ticket);
-                                currentRound.increaseSequence();
-                                currentRound.addToPool(currentRound.getUnitPrice());
+                        // E. 티켓 일괄 생성 (Memory)
+                        List<LotteryTicket> newTickets = new ArrayList<>();
+                        for (int i = 1; i <= buyInThisRound; i++) {
+                                LotteryTicket ticket = LotteryTicket.builder()
+                                        .user(user)
+                                        .round(currentRound)
+                                        .roundNumber(currentRound.getRoundNumber())
+                                        .ticketNumber(startSequence + i) // 31, 32, 33... 순차 할당
+                                        .purchasePrice(currentRound.getUnitPrice())
+                                        .isWinner(false)
+                                        .build();
+                                newTickets.add(ticket);
                         }
+                        
+                        // F. 티켓 일괄 저장 (Batch Insert)
+                        // saveAll 최적화를 위해선 jdbc.batch_size 설정 등이 필요하지만, 코드 레벨에선 이것이 최선
+                        lotteryTicketRepository.saveAll(newTickets);
+                        allPurchasedTickets.addAll(newTickets);
+                        
+                        // Round 엔티티의 tickets 컬렉션에도 추가 (JPA 영속성 컨텍스트 동기화)
+                        currentRound.getTickets().addAll(newTickets);
 
-                        // E. 라운드 상태 저장 (중간 저장)
+                        // G. 라운드 상태 저장 (Update)
                         lotteryRoundRepository.saveAndFlush(currentRound);
 
-                        // F. 로그 및 알림
+                        // H. 로그 및 알림
                         savePurchaseLog(user, currentRound, buyInThisRound, batchCost);
                         broadcastTicketUpdate(currentRound);
 
-                        // G. 추첨 조건 달성 확인
+                        // I. 추첨 조건 달성 확인
                         if (currentRound.getCurrentSequence() >= currentRound.getTargetSequence()) {
                                 lastDrawingResult = performDrawingAndSave(currentRound, userId);
                                 drawingTriggeredAny = true;
-                                // 추첨 후에는 saveAndFlush가 performDrawingAndSave 내부에서 수행됨
                         }
 
-                        // H. 남은 수량 갱신
+                        // J. 남은 수량 갱신
                         remainingToBuy -= buyInThisRound;
                 }
 
@@ -333,14 +354,14 @@ public class LotteryServiceImpl implements LotteryService {
                                 .map(round -> round.getRoundNumber() + 1)
                                 .orElse(1);
 
-                // Check for scheduled price change
-                gameStateService.checkAndApplyScheduledPrice(nextRoundNumber);
+                // Check for scheduled price change (Read-Only)
+                BigDecimal nextPrice = gameStateService.getEffectivePrice(nextRoundNumber);
 
                 LotteryRound newRound = LotteryRound.builder()
                                 .roundNumber(nextRoundNumber)
                                 .currentSequence(0)
                                 .targetSequence(DEFAULT_TARGET_SEQUENCE)
-                                .unitPrice(gameStateService.getLotteryTicketPrice()) // Dynamic Price (possibly updated)
+                                .unitPrice(nextPrice) // Dynamic Price (possibly updated)
                                 .totalPool(BigDecimal.ZERO)
                                 .prizeAmount(BigDecimal.ZERO)
                                 .burnAmount(BigDecimal.ZERO)
