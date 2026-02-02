@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { format, subYears, parseISO, differenceInCalendarMonths, addMonths, isSameMonth } from "date-fns";
+import { format, subYears, parseISO, differenceInCalendarMonths, addMonths } from "date-fns";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { fetchMySnapshots, type Snapshot } from "../api/snapshotApi";
@@ -260,7 +260,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         }
 
         // 3. Interpolate to Today (Current State)
-        const lastDataPoint = filledData.length > 0 ? filledData[filledData.length - 1] : rawData[rawData.length - 1]; // Fallback
+
 
         // Determine current value
         let currentValue = 0;
