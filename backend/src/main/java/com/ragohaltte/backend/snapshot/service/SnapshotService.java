@@ -36,11 +36,11 @@ public class SnapshotService {
     private final HoldingRepository holdingRepository;
     private final PriceHistoryRepository priceHistoryRepository;
     private final AssetRepository assetRepository;
-    private final JdbcTemplate jdbcTemplate;  // For high-performance batch insert
-    
+    private final JdbcTemplate jdbcTemplate; // For high-performance batch insert
+
     // [Deprecated] 초기 자금 - 유저별 initialBalance 사용으로 변경됨 (Fallback용으로만 유지)
     private static final BigDecimal INITIAL_BALANCE = new BigDecimal("10000000");
-    private static final int BATCH_SIZE = 1000;  // JDBC 배치 INSERT 크기
+    private static final int BATCH_SIZE = 1000; // JDBC 배치 INSERT 크기
     private static final int CHUNK_SIZE = 10000; // 유저 청크 처리 크기 (메모리 최적화)
 
     public List<SnapshotResponse> getMySnapshots(CustomUserDetails userDetails) {
@@ -48,7 +48,7 @@ public class SnapshotService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         List<UserSnapshot> snapshots = snapshotRepository.findTop12ByUserOrderByMonthCountDesc(user);
-        
+
         // Reverse to get chronological order
         Collections.reverse(snapshots);
 
@@ -59,8 +59,7 @@ public class SnapshotService {
                         snapshot.getStockValue(),
                         snapshot.getTotalAssets(),
                         snapshot.getMonthlyProfitRate(),
-                        snapshot.getRank()
-                ))
+                        snapshot.getRank()))
                 .collect(Collectors.toList());
     }
 
@@ -73,7 +72,7 @@ public class SnapshotService {
     public void createMonthlySnapshots(LocalDate gameDate) {
         log.info(">>>>>> [Async] Creating Monthly Snapshots for date: {}", gameDate);
         long start = System.currentTimeMillis();
-        
+
         try {
             // 기존 스냅샷 삭제 후 재생성 (차트 연속성을 위해)
             long existingCount = snapshotRepository.countByMonthCount(gameDate);
@@ -83,12 +82,12 @@ public class SnapshotService {
                 int deleted = jdbcTemplate.update("DELETE FROM user_snapshots WHERE month_count = ?", gameDate);
                 log.info("🗑️ Deleted {} old snapshots via bulk SQL", deleted);
             }
-            
+
             // 오래된 스냅샷 자동 정리 (분기마다 1번, 1/4/7/10월에만 실행)
             if (gameDate.getMonthValue() % 3 == 1) {
                 cleanupOldSnapshots(gameDate);
             }
-            
+
             // 1. Fetch Prices for All Assets (Small dataset, load once)
             List<Asset> allAssets = assetRepository.findAll();
             Map<Long, BigDecimal> priceMap = new HashMap<>();
@@ -96,43 +95,42 @@ public class SnapshotService {
                 priceMap.put(asset.getId(), getCurrentPrice(asset, gameDate));
             }
             log.info("💰 Loaded prices for {} assets", priceMap.size());
-            
-            // 2. Count Total Users for Chunk Processing
-            long totalUsers = userRepository.count();
+
+            // 2. Count Total Users for Chunk Processing (ADMIN 제외)
+            java.util.List<com.ragohaltte.backend.user.enums.UserRole> allowedRoles = java.util.Arrays.asList(
+                    com.ragohaltte.backend.user.enums.UserRole.USER,
+                    com.ragohaltte.backend.user.enums.UserRole.GUEST);
+            long totalUsers = userRepository.countByIsDeletedFalseAndRoleIn(allowedRoles);
             int totalPages = (int) ((totalUsers + CHUNK_SIZE - 1) / CHUNK_SIZE);
-            log.info("📊 Processing {} users in {} chunks of {}", totalUsers, totalPages, CHUNK_SIZE);
-            
+            log.info("📊 Processing {} users (excluding ADMIN) in {} chunks of {}", totalUsers, totalPages, CHUNK_SIZE);
+
             // 3. Process Users in Chunks (Memory Optimization)
             List<Map.Entry<User, BigDecimal>> userTotalAssetsList = new ArrayList<>();
-            int deletedUsers = 0;
-            
+
             for (int page = 0; page < totalPages; page++) {
-                org.springframework.data.domain.Pageable pageable = 
-                    org.springframework.data.domain.PageRequest.of(page, CHUNK_SIZE);
-                
-                // Fetch user chunk
-                List<User> userChunk = userRepository.findAll(pageable).getContent();
-                
+                org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(page,
+                        CHUNK_SIZE);
+
+                // Fetch user chunk (ADMIN 제외)
+                List<User> userChunk = userRepository.findByIsDeletedFalseAndRoleIn(allowedRoles, pageable)
+                        .getContent();
+
                 // Fetch holdings for this chunk only
                 List<Long> userIds = userChunk.stream()
-                    .map(User::getId)
-                    .collect(Collectors.toList());
+                        .map(User::getId)
+                        .collect(Collectors.toList());
                 List<Holding> chunkHoldings = holdingRepository.findByUserIdIn(userIds);
-                
+
                 // Group holdings by user ID
                 Map<Long, List<Holding>> holdingsByUser = chunkHoldings.stream()
-                    .collect(Collectors.groupingBy(h -> h.getUser().getId()));
-                
-                // Calculate assets for each user in chunk
+                        .collect(Collectors.groupingBy(h -> h.getUser().getId()));
+
+                // Calculate assets for each user in chunk (이미 ADMIN과 삭제된 유저는 필터링됨)
                 for (User user : userChunk) {
-                    if (Boolean.TRUE.equals(user.getIsDeleted())) {
-                        deletedUsers++;
-                        continue;
-                    }
-                    
+
                     BigDecimal cash = user.getTotalBalance();
                     BigDecimal stockValue = BigDecimal.ZERO;
-                    
+
                     List<Holding> userHoldings = holdingsByUser.get(user.getId());
                     if (userHoldings != null) {
                         for (Holding holding : userHoldings) {
@@ -142,20 +140,20 @@ public class SnapshotService {
                             }
                         }
                     }
-                    
+
                     BigDecimal totalAssets = cash.add(stockValue);
                     userTotalAssetsList.add(new AbstractMap.SimpleEntry<>(user, totalAssets));
                 }
-                
+
                 log.debug("✅ Processed chunk {}/{} ({} users)", page + 1, totalPages, userChunk.size());
             }
-            
-            log.info("✅ Calculated assets for {} active users (skipped {} deleted)", 
-                    userTotalAssetsList.size(), deletedUsers);
-            
+
+            log.info("✅ Calculated assets for {} active users (ADMIN excluded)",
+                    userTotalAssetsList.size());
+
             // 4. Ranking Sort (Descending by Total Assets)
             userTotalAssetsList.sort((e1, e2) -> e2.getValue().compareTo(e1.getValue()));
-            
+
             // 5. Build Entities
             List<UserSnapshot> snapshots = new ArrayList<>();
             int rank = 1;
@@ -164,16 +162,16 @@ public class SnapshotService {
                 BigDecimal totalAssets = entry.getValue();
                 BigDecimal cash = user.getTotalBalance();
                 BigDecimal stockValue = totalAssets.subtract(cash);
-                
+
                 // ROI Calculation - 유저별 초기 자금 사용
                 BigDecimal userInitialBalance = user.getInitialBalance();
                 // Fallback to default if null (migration support)
                 if (userInitialBalance == null) {
                     userInitialBalance = INITIAL_BALANCE;
-                    log.warn("⚠️ User {} has null initialBalance, using fallback: {}", 
+                    log.warn("⚠️ User {} has null initialBalance, using fallback: {}",
                             user.getId(), INITIAL_BALANCE);
                 }
-                
+
                 BigDecimal profit = totalAssets.subtract(userInitialBalance);
                 BigDecimal roi = BigDecimal.ZERO;
                 if (userInitialBalance.compareTo(BigDecimal.ZERO) > 0) {
@@ -182,7 +180,7 @@ public class SnapshotService {
                             .multiply(new BigDecimal("100"))
                             .setScale(4, RoundingMode.HALF_UP);
                 }
-                
+
                 snapshots.add(UserSnapshot.builder()
                         .user(user)
                         .monthCount(gameDate)
@@ -193,34 +191,34 @@ public class SnapshotService {
                         .rank(rank++)
                         .build());
             }
-            
+
             // 6. High-Performance Batch Insert using JDBC
             long insertStart = System.currentTimeMillis();
             batchInsertSnapshots(snapshots, gameDate);
             long insertEnd = System.currentTimeMillis();
-            
+
             long end = System.currentTimeMillis();
-            log.info("✅✅✅ [Async] Successfully created {} monthly snapshots in {} ms (insert: {} ms).", 
+            log.info("✅✅✅ [Async] Successfully created {} monthly snapshots in {} ms (insert: {} ms).",
                     snapshots.size(), (end - start), (insertEnd - insertStart));
-            
+
         } catch (Exception e) {
-            log.error("❌❌❌ [Async] Failed to create monthly snapshots for {}: {}", 
+            log.error("❌❌❌ [Async] Failed to create monthly snapshots for {}: {}",
                     gameDate, e.getMessage(), e);
             throw e; // Re-throw to ensure transaction rollback
         }
     }
-    
+
     private BigDecimal getCurrentPrice(Asset asset, LocalDate date) {
         return priceHistoryRepository.findByAssetAndMarketDate(asset, date)
                 .map(PriceHistory::getPrice)
                 .orElseGet(() -> {
                     // 해당 날짜 가격 없으면 가장 최근 가격 조회
-                   List<PriceHistory> latest = priceHistoryRepository.findLatestByAssetBeforeDate(
-                           asset, date, org.springframework.data.domain.PageRequest.of(0, 1));
-                   return latest.isEmpty() ? BigDecimal.ZERO : latest.get(0).getPrice();
+                    List<PriceHistory> latest = priceHistoryRepository.findLatestByAssetBeforeDate(
+                            asset, date, org.springframework.data.domain.PageRequest.of(0, 1));
+                    return latest.isEmpty() ? BigDecimal.ZERO : latest.get(0).getPrice();
                 });
     }
-    
+
     /**
      * JDBC Batch Insert for high performance (10-100x faster than JPA)
      * Handles large datasets (50,000+ users) efficiently
@@ -230,22 +228,22 @@ public class SnapshotService {
             log.warn("No snapshots to insert");
             return;
         }
-        
+
         String sql = "INSERT INTO user_snapshots " +
                 "(cash_balance, stock_value, total_assets, monthly_profit_rate, ranking, " +
                 "month_count, user_id, created_at, updated_at) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        
+
         LocalDateTime now = LocalDateTime.now();
         int totalBatches = (snapshots.size() + BATCH_SIZE - 1) / BATCH_SIZE;
-        
-        log.info("📦 Inserting {} snapshots in {} batches of {}", 
+
+        log.info("📦 Inserting {} snapshots in {} batches of {}",
                 snapshots.size(), totalBatches, BATCH_SIZE);
-        
+
         for (int i = 0; i < snapshots.size(); i += BATCH_SIZE) {
             int end = Math.min(i + BATCH_SIZE, snapshots.size());
             List<UserSnapshot> batch = snapshots.subList(i, end);
-            
+
             jdbcTemplate.batchUpdate(sql, batch, BATCH_SIZE, (ps, snapshot) -> {
                 ps.setBigDecimal(1, snapshot.getCashBalance());
                 ps.setBigDecimal(2, snapshot.getStockValue());
@@ -257,12 +255,12 @@ public class SnapshotService {
                 ps.setObject(8, now);
                 ps.setObject(9, now);
             });
-            
-            log.debug("✅ Inserted batch {}/{} ({} records)", 
+
+            log.debug("✅ Inserted batch {}/{} ({} records)",
                     (i / BATCH_SIZE) + 1, totalBatches, batch.size());
         }
     }
-    
+
     /**
      * 오래된 스냅샷 자동 정리 (분기마다 1번만 실행)
      * 24개월 이상 된 데이터를 삭제하여 DB 크기 및 쿼리 성능 유지
@@ -271,33 +269,31 @@ public class SnapshotService {
     private void cleanupOldSnapshots(LocalDate currentDate) {
         // 24개월 이전 데이터 삭제
         LocalDate cutoffDate = currentDate.minusMonths(24);
-        
+
         int deleted = jdbcTemplate.update(
-            "DELETE FROM user_snapshots WHERE month_count < ?", 
-            cutoffDate
-        );
-        
+                "DELETE FROM user_snapshots WHERE month_count < ?",
+                cutoffDate);
+
         if (deleted > 0) {
-            log.info("🧹 [Quarterly Cleanup] Deleted {} snapshots older than {} (cutoff: {})", 
+            log.info("🧹 [Quarterly Cleanup] Deleted {} snapshots older than {} (cutoff: {})",
                     deleted, "24 months", cutoffDate);
         } else {
             log.debug("🧹 [Quarterly Cleanup] No old snapshots to delete");
         }
     }
-    
+
     /**
      * 디버깅용: 스냅샷 통계 정보 조회
      */
     public Map<String, Object> getSnapshotStats() {
         List<UserSnapshot> allSnapshots = snapshotRepository.findAll();
-        
+
         // 월별 그룹핑
         Map<LocalDate, Long> monthlyCount = allSnapshots.stream()
                 .collect(Collectors.groupingBy(
                         UserSnapshot::getMonthCount,
-                        Collectors.counting()
-                ));
-        
+                        Collectors.counting()));
+
         // 최근 10개월 데이터
         List<Map<String, Object>> recentMonths = monthlyCount.entrySet().stream()
                 .sorted((e1, e2) -> e2.getKey().compareTo(e1.getKey()))
@@ -309,12 +305,12 @@ public class SnapshotService {
                     return m;
                 })
                 .collect(Collectors.toList());
-        
+
         Map<String, Object> stats = new HashMap<>();
         stats.put("totalSnapshots", allSnapshots.size());
         stats.put("totalMonths", monthlyCount.size());
         stats.put("recentMonths", recentMonths);
-        
+
         if (!allSnapshots.isEmpty()) {
             UserSnapshot latest = allSnapshots.stream()
                     .max(Comparator.comparing(UserSnapshot::getCreatedAt))
@@ -324,7 +320,7 @@ public class SnapshotService {
                 stats.put("lastMonth", latest.getMonthCount());
             }
         }
-        
+
         return stats;
     }
 }
