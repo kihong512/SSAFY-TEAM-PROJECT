@@ -14,7 +14,11 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @Builder
 @Table(name = "user_snapshots",
-       uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "month_count"}))
+       uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "month_count"}),
+       indexes = {
+           @Index(name = "idx_month_count", columnList = "month_count"),
+           @Index(name = "idx_user_month", columnList = "user_id, month_count")
+       })
 public class UserSnapshot extends BaseTimeEntity {
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
