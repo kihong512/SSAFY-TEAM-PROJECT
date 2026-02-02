@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { format, subYears, parseISO, differenceInCalendarMonths, addMonths, isSameMonth } from "date-fns";
+import { format, subYears, parseISO, differenceInCalendarMonths, addMonths } from "date-fns";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { fetchMySnapshots, type Snapshot } from "../api/snapshotApi";
@@ -260,7 +260,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         }
 
         // 3. Interpolate to Today (Current State)
-        const lastDataPoint = filledData.length > 0 ? filledData[filledData.length - 1] : rawData[rawData.length - 1]; // Fallback
+
 
         // Determine current value
         let currentValue = 0;
@@ -400,7 +400,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                             <span className="text-lg">🔗</span>
                                             <span className="text-[#FFD700] font-bold">계정 연동</span>
                                         </div>
-                                        <span className="text-gray-300 text-[11px] pl-7">게스트 기록을 이메일에 연동하세요</span>
+                                        <span className="text-gray-300 text-xs pl-7">게스트 계정을 이메일로 연결하여<br />📋<span className="text-blue-300 font-bold">투자 성향 결과표</span>와 📦<span className="text-amber-300 font-bold">상품</span>을 받아가세요</span>
                                     </div>
                                 </TooltipContent>
                             </Tooltip>
@@ -918,11 +918,11 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         {user.id && user.id.toString().length > 10 && ( // Crude check for guest, ideally check role
                             <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
                                 <h4 className="flex items-center gap-2 text-blue-700 font-semibold mb-2">
-                                    <Link size={16} /> 계정 연결
+                                    <Link size={16} /> 계정 연동
                                 </h4>
-                                <p className="text-sm text-slate-600 mb-3">게스트 계정을 이메일로 연결하여 진행상황을 저장하세요.</p>
+                                <p className="text-sm text-slate-600 mb-3">이메일 연결</p>
                                 <Button onClick={openLinkAccount} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold">
-                                    지금 연결하기
+                                    이메일 연결하기
                                 </Button>
                             </div>
                         )}
