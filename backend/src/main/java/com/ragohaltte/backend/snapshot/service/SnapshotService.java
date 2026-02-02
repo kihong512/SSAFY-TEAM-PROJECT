@@ -14,12 +14,14 @@ import com.ragohaltte.backend.user.entity.User;
 import com.ragohaltte.backend.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -34,9 +36,12 @@ public class SnapshotService {
     private final HoldingRepository holdingRepository;
     private final PriceHistoryRepository priceHistoryRepository;
     private final AssetRepository assetRepository;
+    private final JdbcTemplate jdbcTemplate;  // For high-performance batch insert
     
     // [Deprecated] 초기 자금 - 유저별 initialBalance 사용으로 변경됨 (Fallback용으로만 유지)
     private static final BigDecimal INITIAL_BALANCE = new BigDecimal("10000000");
+    private static final int BATCH_SIZE = 1000;  // JDBC 배치 INSERT 크기
+    private static final int CHUNK_SIZE = 10000; // 유저 청크 처리 크기 (메모리 최적화)
 
     public List<SnapshotResponse> getMySnapshots(CustomUserDetails userDetails) {
         User user = userRepository.findById(userDetails.getId())
@@ -74,60 +79,75 @@ public class SnapshotService {
             long existingCount = snapshotRepository.countByMonthCount(gameDate);
             if (existingCount > 0) {
                 log.info("📝 Found {} existing snapshots for {}. Deleting and recreating...", existingCount, gameDate);
-                snapshotRepository.deleteByMonthCount(gameDate);
-                log.info("🗑️ Deleted {} old snapshots", existingCount);
+                // Native SQL for bulk delete (much faster than JPA)
+                int deleted = jdbcTemplate.update("DELETE FROM user_snapshots WHERE month_count = ?", gameDate);
+                log.info("🗑️ Deleted {} old snapshots via bulk SQL", deleted);
             }
             
-            // 1. Bulk Fetch Data (Minimize DB I/O)
-            List<User> users = userRepository.findAll();
-            log.info("📊 Found {} total users", users.size());
+            // 오래된 스냅샷 자동 정리 (분기마다 1번, 1/4/7/10월에만 실행)
+            if (gameDate.getMonthValue() % 3 == 1) {
+                cleanupOldSnapshots(gameDate);
+            }
             
-            List<Holding> allHoldings = holdingRepository.findAll();
-            log.info("💼 Found {} total holdings", allHoldings.size());
-            
-            // 2. Prepare Data Maps
-            // Group holdings by User ID
-            Map<Long, List<Holding>> holdingsByUser = allHoldings.stream()
-                    .collect(Collectors.groupingBy(h -> h.getUser().getId()));
-    
-            // Fetch prices for all assets at once (Optimization)
+            // 1. Fetch Prices for All Assets (Small dataset, load once)
             List<Asset> allAssets = assetRepository.findAll();
             Map<Long, BigDecimal> priceMap = new HashMap<>();
-            
             for (Asset asset : allAssets) {
                 priceMap.put(asset.getId(), getCurrentPrice(asset, gameDate));
             }
             log.info("💰 Loaded prices for {} assets", priceMap.size());
-    
-            List<UserSnapshot> snapshots = new ArrayList<>();
-            int capacity = users.size();
             
-            // 3. User Asset Calculation (In-Memory)
-            // Store calculated assets for ranking
-            List<Map.Entry<User, BigDecimal>> userTotalAssetsList = new ArrayList<>(capacity);
-    
+            // 2. Count Total Users for Chunk Processing
+            long totalUsers = userRepository.count();
+            int totalPages = (int) ((totalUsers + CHUNK_SIZE - 1) / CHUNK_SIZE);
+            log.info("📊 Processing {} users in {} chunks of {}", totalUsers, totalPages, CHUNK_SIZE);
+            
+            // 3. Process Users in Chunks (Memory Optimization)
+            List<Map.Entry<User, BigDecimal>> userTotalAssetsList = new ArrayList<>();
             int deletedUsers = 0;
-            for (User user : users) {
-                 if (Boolean.TRUE.equals(user.getIsDeleted())) {
-                     deletedUsers++;
-                     continue;
-                 }
-                 
-                 BigDecimal cash = user.getTotalBalance();
-                 BigDecimal stockValue = BigDecimal.ZERO;
-                 
-                 List<Holding> userHoldings = holdingsByUser.get(user.getId());
-                 if (userHoldings != null) {
-                     for (Holding holding : userHoldings) {
-                         if (holding.getQuantity().compareTo(BigDecimal.ZERO) > 0) {
-                             BigDecimal price = priceMap.getOrDefault(holding.getAsset().getId(), BigDecimal.ZERO);
-                             stockValue = stockValue.add(price.multiply(holding.getQuantity()));
-                         }
-                     }
-                 }
-                 
-                 BigDecimal totalAssets = cash.add(stockValue);
-                 userTotalAssetsList.add(new AbstractMap.SimpleEntry<>(user, totalAssets));
+            
+            for (int page = 0; page < totalPages; page++) {
+                org.springframework.data.domain.Pageable pageable = 
+                    org.springframework.data.domain.PageRequest.of(page, CHUNK_SIZE);
+                
+                // Fetch user chunk
+                List<User> userChunk = userRepository.findAll(pageable).getContent();
+                
+                // Fetch holdings for this chunk only
+                List<Long> userIds = userChunk.stream()
+                    .map(User::getId)
+                    .collect(Collectors.toList());
+                List<Holding> chunkHoldings = holdingRepository.findByUserIdIn(userIds);
+                
+                // Group holdings by user ID
+                Map<Long, List<Holding>> holdingsByUser = chunkHoldings.stream()
+                    .collect(Collectors.groupingBy(h -> h.getUser().getId()));
+                
+                // Calculate assets for each user in chunk
+                for (User user : userChunk) {
+                    if (Boolean.TRUE.equals(user.getIsDeleted())) {
+                        deletedUsers++;
+                        continue;
+                    }
+                    
+                    BigDecimal cash = user.getTotalBalance();
+                    BigDecimal stockValue = BigDecimal.ZERO;
+                    
+                    List<Holding> userHoldings = holdingsByUser.get(user.getId());
+                    if (userHoldings != null) {
+                        for (Holding holding : userHoldings) {
+                            if (holding.getQuantity().compareTo(BigDecimal.ZERO) > 0) {
+                                BigDecimal price = priceMap.getOrDefault(holding.getAsset().getId(), BigDecimal.ZERO);
+                                stockValue = stockValue.add(price.multiply(holding.getQuantity()));
+                            }
+                        }
+                    }
+                    
+                    BigDecimal totalAssets = cash.add(stockValue);
+                    userTotalAssetsList.add(new AbstractMap.SimpleEntry<>(user, totalAssets));
+                }
+                
+                log.debug("✅ Processed chunk {}/{} ({} users)", page + 1, totalPages, userChunk.size());
             }
             
             log.info("✅ Calculated assets for {} active users (skipped {} deleted)", 
@@ -137,6 +157,7 @@ public class SnapshotService {
             userTotalAssetsList.sort((e1, e2) -> e2.getValue().compareTo(e1.getValue()));
             
             // 5. Build Entities
+            List<UserSnapshot> snapshots = new ArrayList<>();
             int rank = 1;
             for (Map.Entry<User, BigDecimal> entry : userTotalAssetsList) {
                 User user = entry.getKey();
@@ -173,12 +194,14 @@ public class SnapshotService {
                         .build());
             }
             
-            // 6. Batch Save
-            snapshotRepository.saveAll(snapshots);
+            // 6. High-Performance Batch Insert using JDBC
+            long insertStart = System.currentTimeMillis();
+            batchInsertSnapshots(snapshots, gameDate);
+            long insertEnd = System.currentTimeMillis();
             
             long end = System.currentTimeMillis();
-            log.info("✅✅✅ [Async] Successfully created {} monthly snapshots in {} ms.", 
-                    snapshots.size(), (end - start));
+            log.info("✅✅✅ [Async] Successfully created {} monthly snapshots in {} ms (insert: {} ms).", 
+                    snapshots.size(), (end - start), (insertEnd - insertStart));
             
         } catch (Exception e) {
             log.error("❌❌❌ [Async] Failed to create monthly snapshots for {}: {}", 
@@ -196,6 +219,70 @@ public class SnapshotService {
                            asset, date, org.springframework.data.domain.PageRequest.of(0, 1));
                    return latest.isEmpty() ? BigDecimal.ZERO : latest.get(0).getPrice();
                 });
+    }
+    
+    /**
+     * JDBC Batch Insert for high performance (10-100x faster than JPA)
+     * Handles large datasets (50,000+ users) efficiently
+     */
+    private void batchInsertSnapshots(List<UserSnapshot> snapshots, LocalDate gameDate) {
+        if (snapshots.isEmpty()) {
+            log.warn("No snapshots to insert");
+            return;
+        }
+        
+        String sql = "INSERT INTO user_snapshots " +
+                "(cash_balance, stock_value, total_assets, monthly_profit_rate, ranking, " +
+                "month_count, user_id, created_at, updated_at) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        
+        LocalDateTime now = LocalDateTime.now();
+        int totalBatches = (snapshots.size() + BATCH_SIZE - 1) / BATCH_SIZE;
+        
+        log.info("📦 Inserting {} snapshots in {} batches of {}", 
+                snapshots.size(), totalBatches, BATCH_SIZE);
+        
+        for (int i = 0; i < snapshots.size(); i += BATCH_SIZE) {
+            int end = Math.min(i + BATCH_SIZE, snapshots.size());
+            List<UserSnapshot> batch = snapshots.subList(i, end);
+            
+            jdbcTemplate.batchUpdate(sql, batch, BATCH_SIZE, (ps, snapshot) -> {
+                ps.setBigDecimal(1, snapshot.getCashBalance());
+                ps.setBigDecimal(2, snapshot.getStockValue());
+                ps.setBigDecimal(3, snapshot.getTotalAssets());
+                ps.setBigDecimal(4, snapshot.getMonthlyProfitRate());
+                ps.setInt(5, snapshot.getRank());
+                ps.setObject(6, snapshot.getMonthCount());
+                ps.setLong(7, snapshot.getUser().getId());
+                ps.setObject(8, now);
+                ps.setObject(9, now);
+            });
+            
+            log.debug("✅ Inserted batch {}/{} ({} records)", 
+                    (i / BATCH_SIZE) + 1, totalBatches, batch.size());
+        }
+    }
+    
+    /**
+     * 오래된 스냅샷 자동 정리 (분기마다 1번만 실행)
+     * 24개월 이상 된 데이터를 삭제하여 DB 크기 및 쿼리 성능 유지
+     * DB 부하 최소화: 인덱스 활용, 분기별 실행
+     */
+    private void cleanupOldSnapshots(LocalDate currentDate) {
+        // 24개월 이전 데이터 삭제
+        LocalDate cutoffDate = currentDate.minusMonths(24);
+        
+        int deleted = jdbcTemplate.update(
+            "DELETE FROM user_snapshots WHERE month_count < ?", 
+            cutoffDate
+        );
+        
+        if (deleted > 0) {
+            log.info("🧹 [Quarterly Cleanup] Deleted {} snapshots older than {} (cutoff: {})", 
+                    deleted, "24 months", cutoffDate);
+        } else {
+            log.debug("🧹 [Quarterly Cleanup] No old snapshots to delete");
+        }
     }
     
     /**
