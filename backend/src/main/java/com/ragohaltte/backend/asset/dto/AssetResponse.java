@@ -38,10 +38,7 @@ public class AssetResponse {
                 .sector(asset.getSector())
                 .logoUrl(asset.getLogoUrl())
                 .description(asset.getDescription())
-                // TODO: Set real price/change data when available
-                .currentPrice(BigDecimal.ZERO) 
-                .changeRate(BigDecimal.ZERO)
-                .changeAmount(BigDecimal.ZERO)
+                // Default to null so frontend can distinguish "Zero Price" from "No Data" (Market Closed)
                 .build();
     }
 }

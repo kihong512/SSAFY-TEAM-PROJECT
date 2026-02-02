@@ -1,13 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { format, subYears, parseISO, differenceInCalendarMonths, addMonths, isSameMonth } from "date-fns";
+import { format, subYears, parseISO, differenceInCalendarMonths, addMonths } from "date-fns";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { fetchMySnapshots, type Snapshot } from "../api/snapshotApi";
 import { CanvasStockChart } from "../components/CanvasStockChart";
 import type { User } from "../types";
 import { Button } from "../components/ui/button";
-import { ArrowLeft, TrendingUp, AlertTriangle, Settings, Coins, Wallet, Link, Plus, MessageCircle } from "lucide-react";
+import { ArrowLeft, TrendingUp, AlertTriangle, Settings, Coins, Wallet, Link, Plus, MessageCircle, ChevronDown } from "lucide-react";
 import {
     Dialog,
     DialogContent,
@@ -43,6 +43,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     const [currentLotteryRound, setCurrentLotteryRound] = useState<number | null>(null);
 
     const [linkEmail, setLinkEmail] = useState("");
+    const [emailLocal, setEmailLocal] = useState("");
+    const [emailDomain, setEmailDomain] = useState("");
     const [linkCode, setLinkCode] = useState("");
     const [linkNickname, setLinkNickname] = useState("");
     const [linkPassword, setLinkPassword] = useState("");
@@ -117,8 +119,15 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
     const handleLinkAccount = async () => {
         if (linkStep === "email") {
-            if (!linkEmail) return;
-            const success = await sendVerificationCode(linkEmail);
+            const fullEmail = `${emailLocal}@${emailDomain}`;
+            if (!emailLocal || !emailDomain) {
+                alert("이메일을 모두 입력해주세요.");
+                return;
+            }
+            // Update linkEmail state for consistency, though we use fullEmail variable for the API call immediately
+            setLinkEmail(fullEmail);
+
+            const success = await sendVerificationCode(fullEmail);
             if (success) setLinkStep("verify");
         } else if (linkStep === "verify") {
             if (!linkCode) return;
@@ -141,6 +150,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     const openLinkAccount = () => {
         setLinkStep("email");
         setLinkEmail("");
+        setEmailLocal("");
+        setEmailDomain("");
         setLinkCode("");
         setLinkNickname(user.nickname || "");
         setLinkPassword("");
@@ -249,7 +260,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         }
 
         // 3. Interpolate to Today (Current State)
-        const lastDataPoint = filledData.length > 0 ? filledData[filledData.length - 1] : rawData[rawData.length - 1]; // Fallback
+
 
         // Determine current value
         let currentValue = 0;
@@ -261,26 +272,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             currentValue = (user && user.rank && user.rank > 0) ? -user.rank : 0;
         }
 
-        // Only append today if valid and different month/time
-        if (lastDataPoint) {
-            const lastDate = parseISO(lastDataPoint.time);
-            // Use latestDate for "today"
-
-
-            if (latestDate > lastDate && !isSameMonth(latestDate, lastDate)) {
-                const monthDiff = differenceInCalendarMonths(latestDate, lastDate);
-                const valueDiff = currentValue - lastDataPoint.value;
-                const stepValue = valueDiff / monthDiff;
-
-                for (let j = 1; j < monthDiff; j++) {
-                    const interpolatedDate = addMonths(lastDate, j);
-                    filledData.push({
-                        time: format(interpolatedDate, 'yyyy-MM-dd'),
-                        value: lastDataPoint.value + (stepValue * j)
-                    });
-                }
-            }
-        }
+        // Interpolation to "Today" removed.
+        // Reason: Using the volatile "currentValue" (live price) to interpolate missing historical points (e.g., last month)
+        // causes the "Past" points to fluctuate every time the stock price changes.
+        // We now only show: [Stable History] ... [Live Today Point]. No fake points in between.
 
         // Always add current state (Today)
         if (chartView === "roi" || (chartView === "rank" && currentValue !== 0)) {
@@ -405,7 +400,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                             <span className="text-lg">🔗</span>
                                             <span className="text-[#FFD700] font-bold">계정 연동</span>
                                         </div>
-                                        <span className="text-gray-300 text-[11px] pl-7">게스트 기록을 이메일에 연동하세요</span>
+                                        <span className="text-gray-300 text-xs pl-7">게스트 계정을 이메일로 연결하여<br />📋<span className="text-blue-300 font-bold">투자 성향 결과표</span>와 📦<span className="text-amber-300 font-bold">상품</span>을 받아가세요</span>
                                     </div>
                                 </TooltipContent>
                             </Tooltip>
@@ -923,11 +918,11 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         {user.id && user.id.toString().length > 10 && ( // Crude check for guest, ideally check role
                             <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
                                 <h4 className="flex items-center gap-2 text-blue-700 font-semibold mb-2">
-                                    <Link size={16} /> 계정 연결
+                                    <Link size={16} /> 계정 연동
                                 </h4>
-                                <p className="text-sm text-slate-600 mb-3">게스트 계정을 이메일로 연결하여 진행상황을 저장하세요.</p>
+                                <p className="text-sm text-slate-600 mb-3">이메일 연결</p>
                                 <Button onClick={openLinkAccount} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold">
-                                    지금 연결하기
+                                    이메일 연결하기
                                 </Button>
                             </div>
                         )}
@@ -1003,6 +998,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     // Reset state when dialog closes
                     setLinkStep("email");
                     setLinkEmail("");
+                    setEmailLocal("");
+                    setEmailDomain("");
                     setLinkCode("");
                     setLinkNickname(user.nickname || "");
                     setLinkPassword("");
@@ -1019,12 +1016,46 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     {linkStep === "email" && (
                         <div className="space-y-4">
                             <Label className="text-sm font-semibold text-slate-700">이메일 주소</Label>
-                            <Input
-                                value={linkEmail}
-                                onChange={(e) => setLinkEmail(e.target.value)}
-                                placeholder="name@example.com"
-                                className="bg-white border-slate-200 focus:border-blue-500 text-slate-900"
-                            />
+                            <div className="flex items-center gap-2">
+                                <Input
+                                    value={emailLocal}
+                                    onChange={(e) => setEmailLocal(e.target.value)}
+                                    placeholder="아이디"
+                                    className="bg-white border-slate-200 focus:border-blue-500 text-slate-900 flex-1"
+                                />
+                                <span className="text-slate-500 font-bold">@</span>
+                                <div className="flex-1 relative">
+                                    <Input
+                                        value={emailDomain}
+                                        onChange={(e) => setEmailDomain(e.target.value)}
+                                        placeholder="도메인 입력"
+                                        className="bg-white border-slate-200 focus:border-blue-500 text-slate-900 w-full"
+                                    />
+                                    <select
+                                        className="absolute top-0 right-0 h-full w-8 opacity-0 cursor-pointer"
+                                        onChange={(e) => {
+                                            if (e.target.value === "direct") {
+                                                setEmailDomain("");
+                                            } else {
+                                                setEmailDomain(e.target.value);
+                                            }
+                                        }}
+                                        value={["naver.com", "gmail.com", "daum.net", "hanmail.net", "kakao.com", "icloud.com"].includes(emailDomain) ? emailDomain : "direct"}
+                                    >
+                                        <option value="direct">직접 입력</option>
+                                        <option value="naver.com">naver.com</option>
+                                        <option value="gmail.com">gmail.com</option>
+                                        <option value="daum.net">daum.net</option>
+                                        <option value="hanmail.net">hanmail.net</option>
+                                        <option value="kakao.com">kakao.com</option>
+                                        <option value="icloud.com">icloud.com</option>
+                                    </select>
+                                    {/* Custom Dropdown Chevron */}
+                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                                        <ChevronDown size={16} strokeWidth={5} />
+                                    </div>
+                                </div>
+                            </div>
                             <Button
                                 onClick={handleLinkAccount}
                                 className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer"

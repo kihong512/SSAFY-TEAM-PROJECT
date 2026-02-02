@@ -263,6 +263,8 @@ export const CanvasStockChart = memo(({
     // ... (logic continues)
 
     // Handle Data / Color Updates
+    const prevDataLength = useRef(0);
+
     useEffect(() => {
         if (seriesRef.current && sortedData.length > 0) {
             const uniqueData = sortedData.filter((item, index, self) =>
@@ -270,8 +272,10 @@ export const CanvasStockChart = memo(({
             );
             seriesRef.current.setData(uniqueData);
 
-            if (chartRef.current) {
+            // Only fit content if data length changed significantly (prevent jitter on value updates)
+            if (chartRef.current && uniqueData.length !== prevDataLength.current) {
                 chartRef.current.timeScale().fitContent();
+                prevDataLength.current = uniqueData.length;
             }
         }
     }, [sortedData]);
