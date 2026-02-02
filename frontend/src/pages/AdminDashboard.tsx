@@ -10,16 +10,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
-import {
-    Pagination,
-    PaginationContent,
-    PaginationItem,
-    PaginationLink,
-    PaginationNext,
-    PaginationPrevious,
-} from "@/components/ui/pagination";
+
 import { toast } from "sonner";
-import { Shield, Settings, Play, Pause, RotateCcw, RefreshCw, FileText, Trash2, Plus, Pencil, Coins, Bell } from 'lucide-react';
+import { Shield, Settings, Play, Pause, RotateCcw, RefreshCw, FileText, Trash2, Plus, Pencil, Coins, Bell, ChevronsLeft, ChevronsRight, ChevronLeft, ChevronRight } from 'lucide-react';
 
 
 
@@ -479,8 +472,7 @@ export function AdminDashboard() {
                                     </TableHeader>
                                     <TableBody>
                                         {users.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map(u => {
-                                            const initial = 10000000;
-                                            const roi = u.roi !== undefined ? u.roi : ((u.totalBalance - initial) / initial * 100);
+                                            const roi = u.roi ?? 0; // Use backend-calculated ROI
                                             return (
                                                 <TableRow key={u.id}>
                                                     <TableCell>{u.id}</TableCell>
@@ -504,36 +496,52 @@ export function AdminDashboard() {
 
                             {/* Pagination Controls */}
                             {users.length > 0 && (
-                                <div className="py-4">
-                                    <Pagination>
-                                        <PaginationContent>
-                                            <PaginationItem>
-                                                <PaginationPrevious
-                                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                                    className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
-                                                />
-                                            </PaginationItem>
+                                <div className="py-4 flex items-center justify-center gap-2">
+                                    <div className="flex items-center gap-1">
+                                        <Button
+                                            variant="outline"
+                                            size="icon"
+                                            onClick={() => setCurrentPage(p => Math.max(1, p - 10))}
+                                            disabled={currentPage === 1}
+                                            title="10페이지 이전"
+                                        >
+                                            <ChevronsLeft className="h-4 w-4" />
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            size="icon"
+                                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                            disabled={currentPage === 1}
+                                            title="이전 페이지"
+                                        >
+                                            <ChevronLeft className="h-4 w-4" />
+                                        </Button>
+                                    </div>
 
-                                            {Array.from({ length: Math.ceil(users.length / itemsPerPage) }, (_, i) => i + 1).map(page => (
-                                                <PaginationItem key={page}>
-                                                    <PaginationLink
-                                                        isActive={page === currentPage}
-                                                        onClick={() => setCurrentPage(page)}
-                                                        className="cursor-pointer"
-                                                    >
-                                                        {page}
-                                                    </PaginationLink>
-                                                </PaginationItem>
-                                            ))}
+                                    <span className="text-sm font-medium mx-4 min-w-[100px] text-center">
+                                        Page {currentPage} of {Math.ceil(users.length / itemsPerPage)}
+                                    </span>
 
-                                            <PaginationItem>
-                                                <PaginationNext
-                                                    onClick={() => setCurrentPage(p => Math.min(Math.ceil(users.length / itemsPerPage), p + 1))}
-                                                    className={currentPage === Math.ceil(users.length / itemsPerPage) ? "pointer-events-none opacity-50" : "cursor-pointer"}
-                                                />
-                                            </PaginationItem>
-                                        </PaginationContent>
-                                    </Pagination>
+                                    <div className="flex items-center gap-1">
+                                        <Button
+                                            variant="outline"
+                                            size="icon"
+                                            onClick={() => setCurrentPage(p => Math.min(Math.ceil(users.length / itemsPerPage), p + 1))}
+                                            disabled={currentPage === Math.ceil(users.length / itemsPerPage)}
+                                            title="다음 페이지"
+                                        >
+                                            <ChevronRight className="h-4 w-4" />
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            size="icon"
+                                            onClick={() => setCurrentPage(p => Math.min(Math.ceil(users.length / itemsPerPage), p + 10))}
+                                            disabled={currentPage === Math.ceil(users.length / itemsPerPage)}
+                                            title="10페이지 다음"
+                                        >
+                                            <ChevronsRight className="h-4 w-4" />
+                                        </Button>
+                                    </div>
                                 </div>
                             )}
                         </CardContent>

@@ -164,6 +164,7 @@ public class GameScheduler {
         // Time Synchronization Fields
         status.put("serverTime", System.currentTimeMillis());
         status.put("dayStartTime", lastDayStartTimeMillis);
+        status.put("initialCapital", gameStateService.getInitialCapital());
 
         return status;
     }
@@ -380,19 +381,30 @@ public class GameScheduler {
         try {
             // 1. Get Cached Rankings (Very fast)
             List<com.ragohaltte.backend.user.dto.RankingResponse> allRankings = rankingService.getAllRankings();
-            
+
             // 2. Take Top 30
             List<com.ragohaltte.backend.user.dto.RankingResponse> topRankings = allRankings.stream()
-                .limit(30)
-                .collect(java.util.stream.Collectors.toList());
+                    .limit(30)
+                    .collect(java.util.stream.Collectors.toList());
 
             // 3. Broadcast Single Message to All Users
             messagingTemplate.convertAndSend("/topic/rankings", topRankings);
-            
+
             log.info("📊 Broadcasted Top {} Rankings (Total calculated: {})", topRankings.size(), allRankings.size());
 
         } catch (Exception e) {
             log.error("Failed to broadcast rankings: {}", e.getMessage());
+        }
+    }
+    @Scheduled(fixedDelay = 10000) // Update rankings every 10 seconds
+    public void updateRankings() {
+        // if (!isRunning.get()) {
+        //     return;
+        // }
+        try {
+            rankingService.updateRankingzSet();
+        } catch (Exception e) {
+            log.error("Failed to update rankings", e);
         }
     }
 }
