@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import type { User } from "../types";
 import type { Stock } from "../api/assetApi";
 import { fetchStockDetail } from "../api/assetApi";
@@ -161,7 +161,21 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
     };
 
     // Chart Color Logic
-    const chartColor = currentChange.percentage > 0 ? "#ef4444" : currentChange.percentage < 0 ? "#3b82f6" : "#000000";
+    const prevChartColorRef = useRef<string>("#ef4444"); // Default to Red to prevent black flash
+    const chartColor = useMemo(() => {
+        if (currentChange.percentage > 0) {
+            const color = "#ef4444";
+            prevChartColorRef.current = color;
+            return color;
+        } else if (currentChange.percentage < 0) {
+            const color = "#3b82f6";
+            prevChartColorRef.current = color;
+            return color;
+        } else {
+            // Maintain previous color
+            return prevChartColorRef.current;
+        }
+    }, [currentChange.percentage]);
 
     // Status Colors (Light Mode Optimized)
     const colors = {
