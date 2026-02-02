@@ -234,15 +234,15 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // 3. Check if any stock is actively trading (from backend isActive field)
-    // This is more reliable than checking zero changes, which can occur on listing days
+    // 3. Check if any stock is actively trading
     if (liveStocks.length === 0) {
       setIsMarketOpen(false);
       return;
     }
 
-    // 백엔드의 isActive 필드 사용 (더 정확한 휴장 판단)
-    const anyActiveStock = liveStocks.some(s => s.isActive === true);
+    // isActive 필드 사용 (undefined면 true로 간주 = 개장)
+    // WebSocket은 isActive 전송, REST API는 전송 안함 → undefined = 개장으로 가정
+    const anyActiveStock = liveStocks.some(s => s.isActive !== false);
     if (!anyActiveStock) {
       setIsMarketOpen(false);
       return;
