@@ -6,6 +6,7 @@ interface UserResponse {
     nickname: string;
     role: string;
     totalBalance: number;
+    initialBalance?: number; // 유저별 초기 자금
     token?: string;
 }
 
@@ -57,6 +58,7 @@ const mapUserResponse = (data: UserResponse & { roi?: number; rank?: number; isS
         role: data.role,
         totalBalance: data.totalBalance, // Backend balance
         balance: data.totalBalance, // Map to frontend 'balance'
+        initialBalance: data.initialBalance, // 유저별 초기 자금 (백엔드에서 전달)
         token: data.token,
         // Defaults for frontend exclusive fields
         rank: data.rank || 0,

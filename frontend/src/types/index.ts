@@ -4,6 +4,7 @@ export interface User {
     role: string;
     totalBalance: number; // From Backend
     balance: number; // Frontend alias (mapped from totalBalance)
+    initialBalance?: number; // 유저별 초기 자금 (백엔드에서 전달)
     token?: string; // JWT Token
     email?: string; // Email for account linking
 
