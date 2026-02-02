@@ -232,6 +232,10 @@ public class GameScheduler {
 
             if (!allAssets.isEmpty()) {
                 java.util.List<Map<String, Object>> assetList = new java.util.ArrayList<>();
+                
+                // 최적화: 공통 메타데이터를 루프 밖에서 한 번만 생성
+                String timestamp = java.time.LocalDateTime.now().toString();
+                String marketDateStr = currentDate.toString();
 
                 for (Asset asset : allAssets) {
                     // Check if asset has listingDate and is not listed yet
@@ -331,24 +335,28 @@ public class GameScheduler {
                     Map<String, Object> data = new HashMap<>();
                     data.put("assetId", asset.getId());
                     data.put("code", asset.getCode());
-                    data.put("name", asset.getName());
+                    // 히스토리컬 회사명 사용 (당시 시대 이름), null이면 현재 이름으로 fallback
+                    data.put("name", price.getAssetNameSnapshot() != null 
+                        ? price.getAssetNameSnapshot() 
+                        : asset.getName());
                     data.put("currentPrice", price.getPrice().longValue());
                     data.put("changeRate", Math.round(changeRate * 100.0) / 100.0);
                     data.put("changeAmount", changeAmount);
-                    data.put("timestamp", java.time.LocalDateTime.now().toString());
-                    data.put("marketDate", price.getMarketDate().toString());
+                    data.put("timestamp", timestamp); // 재사용
+                    data.put("marketDate", marketDateStr); // 재사용
                     data.put("isNew", isNew);
                     data.put("isActive", isActive); // True if traded today, False if stale (Weekend/Holiday)
+                    data.put("sector", asset.getSector()); // 섹터 정보 추가 (로고 매핑용)
 
-                    // Update Redis Cache
+                    // Update Redis Cache (동적 TTL: 게임 속도 + 5초 여유)
                     String key = ASSET_PRICE_KEY_PREFIX + asset.getId();
-                    redisTemplate.opsForValue().set(key, data, 10, TimeUnit.SECONDS);
+                    redisTemplate.opsForValue().set(key, data, gameSpeedSeconds + 5, TimeUnit.SECONDS);
 
                     // Add to broadcast list
                     assetList.add(data);
 
-                    // Broadcast Individual Price
-                    messagingTemplate.convertAndSend("/topic/assets/" + asset.getId(), data);
+                    // 최적화: 개별 브로드캐스트 제거 (클라이언트가 구독하지 않음)
+                    // messagingTemplate.convertAndSend("/topic/assets/" + asset.getId(), data);
                 }
 
                 // 6. Broadcast All Assets
