@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect, useRef, type ReactNode 
 import type { User, NewsItem } from '../types';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
-import { guestLogin, getMyInfo } from '../api/userApi';
+import { guestLogin, getMyInfo, updateProfile, withdrawUser } from '../api/userApi';
 import { sendVerificationCode, verifyEmail, upgradeAccount, login as loginWithCredentials } from '../api/authApi';
 import { buyStock, sellStock, fetchTradeHistory } from '../api/tradeApi';
 import { fetchMyHoldings } from '../api/holdingApi';
@@ -17,6 +17,7 @@ const GUEST_USER: User = {
     role: "GUEST",
     totalBalance: 10000000,
     balance: 10000000,
+    initialBalance: 10000000, // 기본 초기 자금
     rank: 0,
     class: 'BRONZE',
     level: 1,
@@ -118,6 +119,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
                     role: fetchedUser.role,
                     totalBalance: fetchedUser.totalBalance || prev.totalBalance,
                     balance: fetchedUser.totalBalance || prev.balance,
+                    initialBalance: fetchedUser.initialBalance ?? prev.initialBalance, // 유저별 초기 자금 유지
                     roi: fetchedUser.roi,
                     rank: fetchedUser.rank,
                     isStreaming: fetchedUser.isStreaming,
@@ -310,6 +312,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 role: fetchedUser.role,
                 totalBalance: fetchedUser.totalBalance ?? 10000000,
                 balance: fetchedUser.totalBalance ?? 10000000,
+                initialBalance: fetchedUser.initialBalance ?? 10000000, // 유저별 초기 자금
                 token: fetchedUser.token
             }));
             setIsLoggedIn(true);
@@ -359,12 +362,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
     const updateUserInfo = async (data: { nickname?: string; password?: string }): Promise<boolean> => {
         try {
-            const updatedUser = await import('../api/userApi').then(module =>
-                module.updateProfile({
-                    nickname: data.nickname,
-                    newPassword: data.password
-                })
-            );
+            const updatedUser = await updateProfile({
+                nickname: data.nickname,
+                newPassword: data.password
+            });
 
             // Update local user state
             setUser(prev => ({
@@ -385,7 +386,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     const bankruptcy = async () => {
         try {
             // Call API to hard delete user
-            await import('../api/userApi').then(module => module.withdrawUser());
+            await withdrawUser();
             toast.success("파산 선언이 완료되었습니다. 안녕히 가세요.");
 
             // Logout

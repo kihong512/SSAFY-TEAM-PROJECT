@@ -12,7 +12,7 @@ import logoImage from "../assets/images/logo.png";
 export function Header() {
     const navigate = useNavigate();
     const { user, buyLottery, stompClient, refreshUser } = useUser();
-    const { stocks } = useMarket();
+    const { stocks, initialCapital } = useMarket();
 
     // Helper for responsive icon sizing
     const clampSize = (min: number, max: number) => {
@@ -25,6 +25,11 @@ export function Header() {
 
     const [showTooltip, setShowTooltip] = useState(false);
     const [ticketQuantity, setTicketQuantity] = useState(1);
+    const [isBuying, setIsBuying] = useState(false);
+
+    // Constants - Converted to Dynamic
+    // const INITIAL_CAPITAL = 10000000;
+
 
     // Lottery State
     const [currentRound, setCurrentRound] = useState<number>(0);
@@ -39,9 +44,10 @@ export function Header() {
     }, 0);
 
     const totalAssets = user.balance + stockPortfolioValue;
-    const totalProfit = totalAssets - 10000000;
-    const profitRate = (totalProfit / 10000000) * 100;
-    const isPositiveRoi = profitRate >= 0;
+    // Use user's individual initialBalance (fallback to initialCapital if not set)
+    const userInitialBalance = user.initialBalance ?? initialCapital;
+    const totalProfit = totalAssets - userInitialBalance;
+    const profitRate = userInitialBalance > 0 ? (totalProfit / userInitialBalance) * 100 : 0;
 
     const fetchLotteryInfo = async () => {
         try {
@@ -95,12 +101,26 @@ export function Header() {
 
     const handleBuyTicket = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        const success = await buyLottery(ticketQuantity, ticketPrice);
-        if (success) {
-            toast.success(`${ticketQuantity}장의 티켓 구매 완료! 🎟️`);
-            setTicketQuantity(1);
-            fetchLotteryInfo();
-            refreshUser();
+        if (isBuying) return;
+
+        setIsBuying(true);
+
+        // Minimum 2 second cooldown to prevent rapid clicking
+        const cooldown = new Promise(resolve => setTimeout(resolve, 2000));
+
+        try {
+            const success = await buyLottery(ticketQuantity, ticketPrice);
+            if (success) {
+                toast.success(`${ticketQuantity}장의 티켓 구매 완료! 🎟️`);
+                setTicketQuantity(1);
+                fetchLotteryInfo();
+                refreshUser();
+            }
+        } catch (error) {
+            console.error("Purchase failed", error);
+        } finally {
+            await cooldown;
+            setIsBuying(false);
         }
     };
 
@@ -182,7 +202,6 @@ export function Header() {
                         <div onClick={() => navigate("/mypage")} className="w-full max-w-[800px] h-full flex items-center px-3 lg:px-6 gap-2 lg:gap-6 bg-white/90 backdrop-blur-xl border border-gray-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] hover:border-[var(--color-primary)]/50 hover:bg-white hover:shadow-[0_8px_30px_var(--shadow-primary)] hover:-translate-y-0.5 active:scale-[0.98] rounded-2xl cursor-pointer transition-all duration-300 group relative">
                             <div className="absolute inset-0 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 opacity-0 group-hover:opacity-50 transition-opacity duration-300"></div>
 
-                            {/* Day Tracker */}
                             {/* Day Tracker */}
                             <Tooltip>
                                 <TooltipTrigger asChild>
@@ -266,15 +285,22 @@ export function Header() {
                                 <div className="w-[1px] lg:w-[2px] h-6 lg:h-8 bg-gradient-to-b from-transparent via-gray-200 to-transparent hidden md:block"></div>
 
                                 <div className="flex items-center shrink-0 relative group/roi">
-                                    <div className={`flex items-center gap-1 lg:gap-1.5 px-1.5 lg:px-3 py-1 lg:py-1.5 rounded-lg lg:rounded-xl border ${isPositiveRoi ? "bg-red-50 text-red-600 border-red-100" : "bg-blue-50 text-blue-600 border-blue-100"}`}>
-                                        {isPositiveRoi ? <TrendingUp size={clampSize(12, 14)} /> : <TrendingDown size={clampSize(12, 14)} />}
-                                        <span className="font-mono font-bold text-[clamp(9px,1.2vw,14px)]">{isPositiveRoi ? "+" : ""}{profitRate.toFixed(1)}%</span>
+                                    <div className={`flex items-center gap-1 lg:gap-1.5 px-1.5 lg:px-3 py-1 lg:py-1.5 rounded-lg lg:rounded-xl border ${profitRate > 0 ? "bg-red-50 text-red-600 border-red-100" :
+                                        profitRate < 0 ? "bg-blue-50 text-blue-600 border-blue-100" :
+                                            "bg-slate-50 text-slate-600 border-slate-200"
+                                        }`}>
+                                        {profitRate > 0 ? <TrendingUp size={clampSize(12, 14)} /> :
+                                            profitRate < 0 ? <TrendingDown size={clampSize(12, 14)} /> :
+                                                <Minus size={clampSize(12, 14)} />}
+                                        <span className="font-mono font-bold text-[clamp(9px,1.2vw,14px)]">
+                                            {profitRate > 0 ? "+" : ""}{profitRate.toFixed(1)}%
+                                        </span>
                                     </div>
                                     <div className="absolute top-[125%] right-0 w-[240px] lg:w-[280px] bg-gray-900/95 backdrop-blur-md text-white text-[10px] lg:text-sm rounded-xl p-3 lg:p-4 shadow-2xl opacity-0 group-hover/roi:opacity-100 transition-all pointer-events-none z-[70] border border-white/10">
                                         <p className="text-blue-200 font-bold border-b border-white/10 pb-2 mb-1">수익률 산정 방식</p>
-                                        <p className="mb-2 ">초기 자산 <span className="text-white font-bold">1,000만원</span> 대비 현재 자산의 증감률입니다.</p>
+                                        <p className="mb-2 ">초기 자산 <span className="text-white font-bold">{Math.floor(userInitialBalance / 10000)}만원</span> 대비 현재 자산의 증감률입니다.</p>
                                         <div className="bg-white/5 p-2 rounded text-[9px] space-y-1">
-                                            <div className="flex justify-between"><span>초기 지급금</span><span>₩ 10,000,000</span></div>
+                                            <div className="flex justify-between"><span>초기 지급금</span><span>₩ {userInitialBalance.toLocaleString()}</span></div>
                                             <div className="flex justify-between"><span className="text-blue-400 font-bold">현재 총 자산</span><span>₩ {Math.floor(totalAssets).toLocaleString()}</span></div>
                                         </div>
                                     </div>
@@ -328,9 +354,9 @@ export function Header() {
                                                 <button onClick={(e) => { e.stopPropagation(); handleQuantityChange(1); }} className="w-[clamp(13px,1.4vw,20px)] h-[clamp(13px,1.4vw,20px)] rounded-full bg-black/10 flex items-center justify-center hover:bg-black/20 cursor-pointer"><Plus size={10} /></button>
                                             </div>
                                             {/* BUY Button */}
-                                            <button onClick={handleBuyTicket} className="w-full bg-[#1A1A1A] hover:bg-black text-[#FDE68A] font-bold text-[clamp(7.5px,0.85vw,11px)] py-[clamp(1px,0.4vw,6px)] px-[clamp(6px,1.2vw,12px)] rounded-full shadow-lg relative overflow-hidden group/btn cursor-pointer">
+                                            <button onClick={handleBuyTicket} disabled={isBuying} className={`w-full bg-[#1A1A1A] hover:bg-black text-[#FDE68A] font-bold text-[clamp(7.5px,0.85vw,11px)] py-[clamp(1px,0.4vw,6px)] px-[clamp(6px,1.2vw,12px)] rounded-full shadow-lg relative overflow-hidden group/btn cursor-pointer ${isBuying ? 'opacity-50 cursor-not-allowed' : ''}`}>
                                                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover/btn:animate-[shimmer_2s_infinite]"></div>
-                                                <span className="relative z-10 flex items-center justify-center gap-0.5 whitespace-nowrap">구매<span className="opacity-40">|</span>₩{(ticketQuantity * ticketPrice).toLocaleString()}</span>
+                                                <span className="relative z-10 flex items-center justify-center gap-0.5 whitespace-nowrap">{isBuying ? '구매중...' : '구매'}<span className="opacity-40">|</span>₩{(ticketQuantity * ticketPrice).toLocaleString()}</span>
                                             </button>
                                         </div>
                                     </div>

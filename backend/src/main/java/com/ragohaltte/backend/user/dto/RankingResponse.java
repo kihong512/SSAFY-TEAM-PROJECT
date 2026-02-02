@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class RankingResponse {
     private Integer rank;
+    private Long userId;
     private String nickname;
     private BigDecimal roi; // Return on Investment (수익률)
     private BigDecimal totalBalance;
