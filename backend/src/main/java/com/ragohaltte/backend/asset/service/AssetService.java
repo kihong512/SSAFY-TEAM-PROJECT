@@ -65,7 +65,6 @@ public class AssetService {
             AssetResponse.AssetResponseBuilder builder = AssetResponse.builder()
                 .assetId(asset.getId())
                 .code(asset.getCode())
-                .name(asset.getName())
                 .assetType(asset.getAssetType())
                 .sector(asset.getSector())
                 .logoUrl(asset.getLogoUrl())
@@ -82,10 +81,18 @@ public class AssetService {
             }
             
             if (priceData != null) {
-                // Use Redis data
+                // Use Redis data (already contains historical name from WebSocket)
+                Object historicalName = priceData.get("name");
                 Object currentPrice = priceData.get("currentPrice");
                 Object changeRate = priceData.get("changeRate");
                 Object changeAmount = priceData.get("changeAmount");
+                
+                // 히스토리컬 회사명 사용 (Redis 캐시에 이미 저장됨)
+                if (historicalName != null) {
+                    builder.name((String) historicalName);
+                } else {
+                    builder.name(asset.getName()); // Fallback
+                }
                 
                 if (currentPrice != null) {
                     builder.currentPrice(BigDecimal.valueOf(((Number) currentPrice).longValue()));
@@ -104,6 +111,11 @@ public class AssetService {
                 
                 if (!prices.isEmpty()) {
                     PriceHistory latest = prices.get(0);
+                    
+                    // 히스토리컬 회사명 사용 (당시 시대 이름), null이면 현재 이름으로 fallback
+                    builder.name(latest.getAssetNameSnapshot() != null 
+                        ? latest.getAssetNameSnapshot() 
+                        : asset.getName());
                     builder.currentPrice(latest.getPrice());
                     
                     if (prices.size() > 1) {

@@ -143,7 +143,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                 ) : (
                                     <>
                                         <div className="col-span-1 md:col-span-2 flex items-center justify-end md:justify-center">
-                                            <span className="text-slate-500 text-[10px] md:text-xs font-bold px-2 py-0.5 rounded bg-gray-100 md:bg-transparent uppercase tracking-wide md:translate-x-10">
+                                            <span className="text-slate-500 text-[10px] md:text-xs font-bold px-2 py-0.5 rounded bg-gray-200 uppercase tracking-wide md:translate-x-10">
                                                 휴장
                                             </span>
                                         </div>
@@ -167,16 +167,16 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                         )}
                                     </div>
 
-                                    <div className={`text-lg font-extrabold mb-1.5 text-[var(--color-text-primary)]`}>
+                                    <div className={`text-sm font-extrabold mb-1.5 ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-[var(--color-text-primary)]"}`}>
                                         {stock.price > 0 ? `₩${stock.price.toLocaleString()}` : "휴장"}
                                     </div>
 
                                     {(stock.isActive !== false) ? (
-                                        <div className={`w-[150px] text-lg font-bold text-center py-1 rounded-lg ${stock.change > 0 ? "bg-red-400" : stock.change < 0 ? "bg-blue-400" : "bg-white"}`}>
+                                        <div className={`w-[150px] text-sm font-bold text-center py-1 rounded-lg ${stock.change > 0 ? "bg-red-400" : stock.change < 0 ? "bg-blue-400" : "bg-gray-400"}`}>
                                             {stock.change >= 0 ? "+" : ""}{stock.change}%
                                         </div>
                                     ) : (
-                                        <div className="w-[150px] text-lg text-center py-1 rounded-lg bg-gray-100 text-gray-500 font-bold">
+                                        <div className="w-[150px] text-sm text-center py-1 rounded-lg bg-gray-100 text-gray-500 font-bold">
                                             휴장
                                         </div>
                                     )}
