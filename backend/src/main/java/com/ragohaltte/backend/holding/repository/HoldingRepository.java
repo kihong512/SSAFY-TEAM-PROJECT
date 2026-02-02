@@ -23,4 +23,7 @@ public interface HoldingRepository extends JpaRepository<Holding, HoldingId> {
 
     // Find all holdings by User entity
     List<Holding> findByUser(User user);
+    
+    // For chunk processing: get holdings for multiple users at once
+    List<Holding> findByUserIdIn(List<Long> userIds);
 }
