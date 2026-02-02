@@ -8,6 +8,7 @@ import SockJS from 'sockjs-client';
 export interface LiveStock extends Stock {
   trend?: 'up' | 'down' | 'neutral';
   changeAmount?: number; // 전날 대비 변동액 (원)
+  isActive?: boolean;
 }
 
 interface MarketContextType {
@@ -72,22 +73,22 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
   };
 
 
-  
+
   // Fetch initial game status (Capital, Speed, etc)
   useEffect(() => {
     const fetchGameStatus = async () => {
-        try {
-            const response = await fetch('/api/admin/game/status');
-            if (response.ok) {
-                const data = await response.json();
-                console.log("🎮 Initial Game Status:", data);
-                if (data.initialCapital) setInitialCapital(data.initialCapital);
-                if (data.gameSpeed) setGameSpeed(data.gameSpeed);
-                if (data.gameDate) setGameDate(new Date(data.gameDate));
-            }
-        } catch (e) {
-            console.error("Failed to fetch game status", e);
+      try {
+        const response = await fetch('/api/admin/game/status');
+        if (response.ok) {
+          const data = await response.json();
+          console.log("🎮 Initial Game Status:", data);
+          if (data.initialCapital) setInitialCapital(data.initialCapital);
+          if (data.gameSpeed) setGameSpeed(data.gameSpeed);
+          if (data.gameDate) setGameDate(new Date(data.gameDate));
         }
+      } catch (e) {
+        console.error("Failed to fetch game status", e);
+      }
     };
     fetchGameStatus();
     loadStocks();
@@ -137,7 +138,10 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
                   changeAmount: asset.changeAmount || 0,
                   roi: 0,
                   trend: newPrice > oldPrice ? 'up' : newPrice < oldPrice ? 'down' : 'neutral',
-                  isNew: asset.isNew !== undefined ? asset.isNew : (index >= 0 ? updatedStocks[index].isNew : false)
+                  roi: 0,
+                  trend: newPrice > oldPrice ? 'up' : newPrice < oldPrice ? 'down' : 'neutral',
+                  isNew: asset.isNew !== undefined ? asset.isNew : (index >= 0 ? updatedStocks[index].isNew : false),
+                  isActive: asset.isActive !== undefined ? asset.isActive : (index >= 0 ? updatedStocks[index].isActive : true) // Default true if missing
                 };
 
                 if (index >= 0) {
@@ -184,7 +188,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
               setGameSpeed(status.gameSpeed);
             }
             if (status.initialCapital) {
-                 setInitialCapital(status.initialCapital);
+              setInitialCapital(status.initialCapital);
             }
             if (status.gameDate) {
               setGameDate(new Date(status.gameDate));
