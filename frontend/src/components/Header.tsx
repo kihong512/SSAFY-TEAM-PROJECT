@@ -44,8 +44,10 @@ export function Header() {
     }, 0);
 
     const totalAssets = user.balance + stockPortfolioValue;
-    const totalProfit = totalAssets - initialCapital;
-    const profitRate = initialCapital > 0 ? (totalProfit / initialCapital) * 100 : 0;
+    // Use user's individual initialBalance (fallback to initialCapital if not set)
+    const userInitialBalance = user.initialBalance ?? initialCapital;
+    const totalProfit = totalAssets - userInitialBalance;
+    const profitRate = userInitialBalance > 0 ? (totalProfit / userInitialBalance) * 100 : 0;
 
     const fetchLotteryInfo = async () => {
         try {
@@ -195,7 +197,7 @@ export function Header() {
                         </div>
                     </div>
 
-            {/* User Info Capsule */}
+                    {/* User Info Capsule */}
                     <div className="order-3 lg:order-2 flex-grow lg:flex-1 min-w-0 flex justify-center items-center h-12 lg:h-20 w-full lg:w-auto mt-2 lg:mt-0 transition-all duration-500 ease-in-out">
                         <div onClick={() => navigate("/mypage")} className="w-full max-w-[800px] h-full flex items-center px-3 lg:px-6 gap-2 lg:gap-6 bg-white/90 backdrop-blur-xl border border-gray-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] hover:border-[var(--color-primary)]/50 hover:bg-white hover:shadow-[0_8px_30px_var(--shadow-primary)] hover:-translate-y-0.5 active:scale-[0.98] rounded-2xl cursor-pointer transition-all duration-300 group relative">
                             <div className="absolute inset-0 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 opacity-0 group-hover:opacity-50 transition-opacity duration-300"></div>
@@ -283,23 +285,22 @@ export function Header() {
                                 <div className="w-[1px] lg:w-[2px] h-6 lg:h-8 bg-gradient-to-b from-transparent via-gray-200 to-transparent hidden md:block"></div>
 
                                 <div className="flex items-center shrink-0 relative group/roi">
-                                    <div className={`flex items-center gap-1 lg:gap-1.5 px-1.5 lg:px-3 py-1 lg:py-1.5 rounded-lg lg:rounded-xl border ${
-                                        profitRate > 0 ? "bg-red-50 text-red-600 border-red-100" :
+                                    <div className={`flex items-center gap-1 lg:gap-1.5 px-1.5 lg:px-3 py-1 lg:py-1.5 rounded-lg lg:rounded-xl border ${profitRate > 0 ? "bg-red-50 text-red-600 border-red-100" :
                                         profitRate < 0 ? "bg-blue-50 text-blue-600 border-blue-100" :
-                                        "bg-slate-50 text-slate-600 border-slate-200"
-                                    }`}>
+                                            "bg-slate-50 text-slate-600 border-slate-200"
+                                        }`}>
                                         {profitRate > 0 ? <TrendingUp size={clampSize(12, 14)} /> :
-                                         profitRate < 0 ? <TrendingDown size={clampSize(12, 14)} /> :
-                                         <Minus size={clampSize(12, 14)} />}
+                                            profitRate < 0 ? <TrendingDown size={clampSize(12, 14)} /> :
+                                                <Minus size={clampSize(12, 14)} />}
                                         <span className="font-mono font-bold text-[clamp(9px,1.2vw,14px)]">
                                             {profitRate > 0 ? "+" : ""}{profitRate.toFixed(1)}%
                                         </span>
                                     </div>
                                     <div className="absolute top-[125%] right-0 w-[240px] lg:w-[280px] bg-gray-900/95 backdrop-blur-md text-white text-[10px] lg:text-sm rounded-xl p-3 lg:p-4 shadow-2xl opacity-0 group-hover/roi:opacity-100 transition-all pointer-events-none z-[70] border border-white/10">
                                         <p className="text-blue-200 font-bold border-b border-white/10 pb-2 mb-1">수익률 산정 방식</p>
-                                        <p className="mb-2 ">초기 자산 <span className="text-white font-bold">{Math.floor(initialCapital / 10000)}만원</span> 대비 현재 자산의 증감률입니다.</p>
+                                        <p className="mb-2 ">초기 자산 <span className="text-white font-bold">{Math.floor(userInitialBalance / 10000)}만원</span> 대비 현재 자산의 증감률입니다.</p>
                                         <div className="bg-white/5 p-2 rounded text-[9px] space-y-1">
-                                            <div className="flex justify-between"><span>초기 지급금</span><span>₩ {initialCapital.toLocaleString()}</span></div>
+                                            <div className="flex justify-between"><span>초기 지급금</span><span>₩ {userInitialBalance.toLocaleString()}</span></div>
                                             <div className="flex justify-between"><span className="text-blue-400 font-bold">현재 총 자산</span><span>₩ {Math.floor(totalAssets).toLocaleString()}</span></div>
                                         </div>
                                     </div>

@@ -35,7 +35,7 @@ public class SnapshotService {
     private final PriceHistoryRepository priceHistoryRepository;
     private final AssetRepository assetRepository;
     
-    // 초기 자금 (ROI 계산용)
+    // [Deprecated] 초기 자금 - 유저별 initialBalance 사용으로 변경됨 (Fallback용으로만 유지)
     private static final BigDecimal INITIAL_BALANCE = new BigDecimal("10000000");
 
     public List<SnapshotResponse> getMySnapshots(CustomUserDetails userDetails) {
@@ -124,11 +124,20 @@ public class SnapshotService {
             BigDecimal cash = user.getTotalBalance();
             BigDecimal stockValue = totalAssets.subtract(cash);
             
-            // ROI Calculation
-            BigDecimal profit = totalAssets.subtract(INITIAL_BALANCE);
+            // ROI Calculation - 유저별 초기 자금 사용
+            BigDecimal userInitialBalance = user.getInitialBalance();
+            // Fallback to default if null (migration support)
+            if (userInitialBalance == null) {
+                userInitialBalance = INITIAL_BALANCE;
+            }
+            
+            BigDecimal profit = totalAssets.subtract(userInitialBalance);
             BigDecimal roi = BigDecimal.ZERO;
-            if (INITIAL_BALANCE.compareTo(BigDecimal.ZERO) > 0) {
-                roi = profit.divide(INITIAL_BALANCE, 4, RoundingMode.HALF_UP).multiply(new BigDecimal("100"));
+            if (userInitialBalance.compareTo(BigDecimal.ZERO) > 0) {
+                // [Changed] 소수점 정밀도 4자리로 증가
+                roi = profit.divide(userInitialBalance, 4, RoundingMode.HALF_UP)
+                        .multiply(new BigDecimal("100"))
+                        .setScale(4, RoundingMode.HALF_UP);
             }
             
             snapshots.add(UserSnapshot.builder()
