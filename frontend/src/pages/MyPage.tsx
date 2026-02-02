@@ -261,26 +261,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             currentValue = (user && user.rank && user.rank > 0) ? -user.rank : 0;
         }
 
-        // Only append today if valid and different month/time
-        if (lastDataPoint) {
-            const lastDate = parseISO(lastDataPoint.time);
-            // Use latestDate for "today"
-
-
-            if (latestDate > lastDate && !isSameMonth(latestDate, lastDate)) {
-                const monthDiff = differenceInCalendarMonths(latestDate, lastDate);
-                const valueDiff = currentValue - lastDataPoint.value;
-                const stepValue = valueDiff / monthDiff;
-
-                for (let j = 1; j < monthDiff; j++) {
-                    const interpolatedDate = addMonths(lastDate, j);
-                    filledData.push({
-                        time: format(interpolatedDate, 'yyyy-MM-dd'),
-                        value: lastDataPoint.value + (stepValue * j)
-                    });
-                }
-            }
-        }
+        // Interpolation to "Today" removed.
+        // Reason: Using the volatile "currentValue" (live price) to interpolate missing historical points (e.g., last month)
+        // causes the "Past" points to fluctuate every time the stock price changes.
+        // We now only show: [Stable History] ... [Live Today Point]. No fake points in between.
 
         // Always add current state (Today)
         if (chartView === "roi" || (chartView === "rank" && currentValue !== 0)) {
