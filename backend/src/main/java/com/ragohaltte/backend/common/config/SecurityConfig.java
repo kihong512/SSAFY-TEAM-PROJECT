@@ -77,6 +77,13 @@ public class SecurityConfig {
                                                 .requestMatchers(HttpMethod.DELETE, "/api/users/{userId}")
                                                 .hasRole("ADMIN")
 
+                                                // Write for Admin
+                                                .requestMatchers(HttpMethod.POST, "/api/notices/**").hasRole("ADMIN")
+                                                .requestMatchers(HttpMethod.PUT, "/api/notices/**").hasRole("ADMIN")
+                                                .requestMatchers(HttpMethod.DELETE, "/api/notices/**").hasRole("ADMIN")
+                                                // Read for All
+                                                .requestMatchers(HttpMethod.GET, "/api/notices/**").permitAll()
+
                                                 // Monitoring & Static Files
                                                 .requestMatchers("/actuator/**", "/api/actuator/**").hasRole("ADMIN")
                                                 .requestMatchers("/ws/ragohaltte/**").permitAll()
