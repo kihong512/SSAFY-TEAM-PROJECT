@@ -36,7 +36,7 @@ public class UserSnapshot extends BaseTimeEntity {
     @Column(precision = 19, scale = 2)
     private BigDecimal totalAssets;
     
-    @Column(precision = 10, scale = 4)
+    @Column(precision = 20, scale = 4)  // Increased from 10 to 20 to handle extreme ROI values (e.g., 9900%)
     private BigDecimal monthlyProfitRate;
     @Column(name = "ranking")
     private Integer rank;

@@ -35,4 +35,11 @@ public class SnapshotController {
         
         return ResponseEntity.ok(response);
     }
+    
+    @GetMapping("/debug/stats")
+    @Operation(summary = "[디버그] 스냅샷 통계", description = "전체 스냅샷 통계 정보 (월별 개수, 최근 생성일)")
+    public ResponseEntity<Map<String, Object>> getSnapshotStats() {
+        Map<String, Object> stats = snapshotService.getSnapshotStats();
+        return ResponseEntity.ok(stats);
+    }
 }
