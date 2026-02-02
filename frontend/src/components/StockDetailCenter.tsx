@@ -383,7 +383,6 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                         <div className="w-[clamp(50px,9vw,96px)] h-full flex items-center">
                             <button
                                 onClick={handleExecute}
-                                onClick={handleExecute}
                                 disabled={currentPrice <= 0} // Only disable if price is invalid (0 or null)
                                 className={`w-full h-[clamp(32px,7vw,48px)] rounded-lg text-[clamp(12px,1.6vw,18px)] font-bold text-white shadow-sm transition-all active:scale-95 flex items-center justify-center tracking-wider
                                     ${currentPrice <= 0
