@@ -43,6 +43,15 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/check-password")
+    @Operation(summary = "비밀번호 확인", description = "회원정보 수정을 위해 비밀번호가 일치하는지 확인합니다.")
+    public ResponseEntity<Boolean> checkPassword(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody java.util.Map<String, String> request) {
+        String password = request.get("password");
+        return ResponseEntity.ok(userService.checkPassword(userDetails, password));
+    }
+
     // ⚠️ TODO: 배포 전 반드시 삭제 필요 - 테스트용 API
     @PostMapping("/test/adjust-roi")
     @Operation(summary = "[테스트용] ROI 조정", description = "⚠️ 테스트 전용: 사용자의 잔액을 조정하여 ROI를 변경합니다. 배포 전 삭제 필요!")
