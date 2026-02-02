@@ -116,12 +116,12 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                     <div className="flex items-center gap-1 md:gap-2">
                                         <span className="text-sm md:text-lg text-[#1E293B] tracking-wide font-bold truncate">{stock.name}</span>
                                         {stock.isNew && (
-                                            <span className="animate-pulse bg-red-500 text-white text-[8px] md:text-[10px] px-1 py-0.5 rounded font-bold font-pixel leading-none">NEW</span>
+                                            <span className="animate-pulse bg-red-500 text-white text-[8px] md:text-[10px] px-1 py-0.5 rounded font-bold leading-none">NEW</span>
                                         )}
                                     </div>
                                 </div>
 
-                                <div className={`text-right text-sm md:text-base font-bold text-slate-600 truncate`}>
+                                <div className={`text-right text-sm md:text-base font-bold ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-slate-600"}`}>
                                     ₩{stock.price.toLocaleString()}
                                 </div>
 
