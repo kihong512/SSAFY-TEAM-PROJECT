@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useRef } from 'react';
-import { fetchStocks, getStockEmoji } from '../api/assetApi';
+import { fetchStocks, getStockEmojiByNameAndSector } from '../api/assetApi';
 import type { Stock } from '../api/assetApi';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
@@ -132,7 +132,10 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
                 const updatedStock: LiveStock = {
                   id: assetId || '',
                   name: asset.name || (index >= 0 ? updatedStocks[index].name : ''),
-                  logo: getStockEmoji(asset.name || (index >= 0 ? updatedStocks[index].name : '')),
+                  logo: getStockEmojiByNameAndSector(
+                    asset.name || (index >= 0 ? updatedStocks[index].name : ''),
+                    asset.sector // 섹터 기반 로고 매핑
+                  ),
                   price: newPrice,
                   change: asset.changeRate || asset.change || 0,
                   changeAmount: asset.changeAmount || 0,
@@ -231,15 +234,16 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // 3. If no stocks are loaded, or ALL stocks have 0% change, treat as Closed
-    // This handles holidays or server-side-only closures where date doesn't advance
+    // 3. Check if any stock is actively trading (from backend isActive field)
+    // This is more reliable than checking zero changes, which can occur on listing days
     if (liveStocks.length === 0) {
       setIsMarketOpen(false);
       return;
     }
 
-    const allZeroChange = liveStocks.every(s => (s.change || 0) === 0);
-    if (allZeroChange) {
+    // 백엔드의 isActive 필드 사용 (더 정확한 휴장 판단)
+    const anyActiveStock = liveStocks.some(s => s.isActive === true);
+    if (!anyActiveStock) {
       setIsMarketOpen(false);
       return;
     }
