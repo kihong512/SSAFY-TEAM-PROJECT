@@ -48,6 +48,14 @@ export const withdrawUser = async (): Promise<void> => {
     await axiosClient.delete('/users/me');
 };
 
+/**
+ * 비밀번호 검증
+ */
+export const checkPassword = async (password: string): Promise<boolean> => {
+    const response = await axiosClient.post<boolean>('/users/check-password', { password });
+    return response.data;
+};
+
 // Map backend response to Frontend User type
 // Note: Backend might return fewer fields than our detailed specific User type (which has portfolio, etc).
 // We might need to fetch portfolio separately or simple default initialization.

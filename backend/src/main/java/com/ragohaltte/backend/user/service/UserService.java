@@ -102,7 +102,7 @@ public class UserService {
         // Nickname format: Guest_ShortUuid
         String nickname = "Guest_" + guestId.substring(0, 8);
         java.math.BigDecimal initialCapital = gameStateService.getInitialCapital();
-        
+
         log.info("🎮 게스트 생성 - 초기 자금: {}", initialCapital);
 
         User guestUser = User.builder()
@@ -112,15 +112,16 @@ public class UserService {
                 .build();
 
         userRepository.save(guestUser);
-        
-        log.info("✅ 게스트 저장 완료 - ID: {}, initialBalance: {}, totalBalance: {}", 
+
+        log.info("✅ 게스트 저장 완료 - ID: {}, initialBalance: {}, totalBalance: {}",
                 guestUser.getId(), guestUser.getInitialBalance(), guestUser.getTotalBalance());
 
         // 3. Generate Token
         String token = jwtTokenProvider.createGuestToken(guestId);
 
         // [Performance Fix] Skip rank calculation for new guests.
-        // buildUserResponse triggers a full table count query which causes massive lag during high traffic.
+        // buildUserResponse triggers a full table count query which causes massive lag
+        // during high traffic.
         // For a new guest, rank is irrelevant for the initial handshake.
         UserResponse response = UserResponse.builder()
                 .id(guestUser.getId())
@@ -133,9 +134,9 @@ public class UserService {
                 .isStreaming(false)
                 .token(token)
                 .build();
-        
+
         log.info("📤 응답 생성 - initialBalance: {}", response.getInitialBalance());
-        
+
         return response;
     }
 
@@ -209,16 +210,18 @@ public class UserService {
             String newPassword) {
         User user = userDetails.getUser();
 
+        // 0. 게스트 계정은 회원정보 수정 불가 (닉네임, 비밀번호 등)
+        if (user.getRole() == com.ragohaltte.backend.user.enums.UserRole.GUEST) {
+            throw new IllegalArgumentException("게스트 계정은 회원정보를 수정할 수 없습니다");
+        }
+
         // 1. 닉네임 변경
         if (nickname != null && !nickname.trim().isEmpty()) {
             user.updateNickname(nickname.trim());
         }
 
-        // 2. 비밀번호 변경 (로그인 계정만 가능)
+        // 2. 비밀번호 변경 (로그인 계정만 가능 - 이미 위에서 GUEST 체크 함)
         if (newPassword != null && !newPassword.trim().isEmpty()) {
-            if (user.getRole() == com.ragohaltte.backend.user.enums.UserRole.GUEST) {
-                throw new IllegalArgumentException("게스트 계정은 비밀번호를 변경할 수 없습니다");
-            }
 
             // 현재 비밀번호 확인 필요 시 추가 (Spring Security PasswordEncoder 사용)
             // if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
@@ -229,7 +232,16 @@ public class UserService {
         }
 
         userRepository.save(user);
+        userRepository.save(user);
         return buildUserResponse(user, null);
+    }
+
+    /**
+     * 비밀번호 확인
+     */
+    public boolean checkPassword(CustomUserDetails userDetails, String rawPassword) {
+        User user = userDetails.getUser();
+        return passwordEncoder.matches(rawPassword, user.getPassword());
     }
 
     /**
