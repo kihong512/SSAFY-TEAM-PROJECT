@@ -29,7 +29,7 @@ interface MyPageProps {
 export function MyPage({ onBankruptcy }: MyPageProps) {
     const navigate = useNavigate();
     const { user, claimPrize, linkAccount, updateUserInfo, sendVerificationCode, verifyEmail, logout } = useUser();
-    const { stocks, gameDate } = useMarket();
+    const { stocks, gameDate, initialCapital } = useMarket();
 
     const [chartView, setChartView] = useState<"roi" | "rank">("roi");
     const [portfolioView, setPortfolioView] = useState<"holdings" | "history">("holdings");
@@ -195,10 +195,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 }
             })
             .map(s => {
-                // Calculate ROI % if view is ROI, assuming 10,000,000 initial
-                // value = ((totalAssets - 10m) / 10m) * 100
+                // Calculate ROI % if view is ROI, assuming initial capital is dynamic
+                // value = ((totalAssets - initialCapital) / initialCapital) * 100
                 const val = chartView === "roi"
-                    ? ((s.totalAssets - 10000000) / 10000000) * 100
+                    ? ((s.totalAssets - initialCapital) / initialCapital) * 100
                     : -s.rank;
 
                 return {
@@ -245,7 +245,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         // Determine current value
         let currentValue = 0;
         if (chartView === "roi") {
-            currentValue = ((totalAssets - 10000000) / 10000000) * 100;
+            currentValue = ((totalAssets - initialCapital) / initialCapital) * 100;
         } else {
             // Rank View
             currentValue = (user && user.rank && user.rank > 0) ? -user.rank : 0;
@@ -285,8 +285,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
     }, [snapshots, gameDate, chartView, totalAssets, user]);
 
-    const totalProfit = totalAssets - 10000000; // Assuming initial 10m
-    const profitRate = (totalProfit / 10000000) * 100;
+    const totalProfit = totalAssets - initialCapital;
+    const profitRate = initialCapital > 0 ? (totalProfit / initialCapital) * 100 : 0;
 
 
     return (
@@ -544,8 +544,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                             <td className="py-3 text-center text-[#314158] font-medium">
                                                                 {(stock.price * item.quantity).toLocaleString()}
                                                             </td>
-                                                            <td className={`py-3 text-center font-semibold ${itemProfit >= 0 ? "text-red-600" : "text-blue-600"}`}>
-                                                                {itemProfit >= 0 ? "+" : ""}{itemProfit.toFixed(1)}%
+                                                            <td className={`py-3 text-center font-semibold ${itemProfit > 0 ? "text-red-600" : itemProfit < 0 ? "text-blue-600" : "text-slate-600"}`}>
+                                                                {itemProfit > 0 ? "+" : ""}{itemProfit.toFixed(1)}%
                                                             </td>
                                                         </tr>
                                                     );

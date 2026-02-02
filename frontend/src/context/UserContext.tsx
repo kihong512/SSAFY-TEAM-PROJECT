@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect, useRef, type ReactNode 
 import type { User, NewsItem } from '../types';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
-import { guestLogin, getMyInfo } from '../api/userApi';
+import { guestLogin, getMyInfo, updateProfile, withdrawUser } from '../api/userApi';
 import { sendVerificationCode, verifyEmail, upgradeAccount, login as loginWithCredentials } from '../api/authApi';
 import { buyStock, sellStock, fetchTradeHistory } from '../api/tradeApi';
 import { fetchMyHoldings } from '../api/holdingApi';
@@ -359,12 +359,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
     const updateUserInfo = async (data: { nickname?: string; password?: string }): Promise<boolean> => {
         try {
-            const updatedUser = await import('../api/userApi').then(module =>
-                module.updateProfile({
-                    nickname: data.nickname,
-                    newPassword: data.password
-                })
-            );
+            const updatedUser = await updateProfile({
+                nickname: data.nickname,
+                newPassword: data.password
+            });
 
             // Update local user state
             setUser(prev => ({
@@ -385,7 +383,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     const bankruptcy = async () => {
         try {
             // Call API to hard delete user
-            await import('../api/userApi').then(module => module.withdrawUser());
+            await withdrawUser();
             toast.success("파산 선언이 완료되었습니다. 안녕히 가세요.");
 
             // Logout

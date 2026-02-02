@@ -307,9 +307,9 @@ export function StreamingPage() {
                                 <div className="flex flex-col items-end">
                                     <span className="text-base font-bold">{stock.price.toLocaleString()}</span>
                                     {isMarketOpen ? (
-                                        <span className={`text-sm font-bold ${stock.change >= 0 ? "text-red-500" : "text-blue-500"}`}>
-                                            {stock.change}%
-                                        </span>
+<span className={`text-sm font-bold ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-gray-500"}`}>
+    {stock.change}%
+</span>
                                     ) : (
                                         <span className="text-sm font-bold bg-gray-200 text-gray-500 px-1 rounded border border-gray-200 whitespace-nowrap">
                                             CLOSED
