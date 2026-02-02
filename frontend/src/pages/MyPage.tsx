@@ -7,7 +7,7 @@ import { fetchMySnapshots, type Snapshot } from "../api/snapshotApi";
 import { CanvasStockChart } from "../components/CanvasStockChart";
 import type { User } from "../types";
 import { Button } from "../components/ui/button";
-import { ArrowLeft, TrendingUp, AlertTriangle, Settings, Coins, Wallet, Link, Plus } from "lucide-react";
+import { ArrowLeft, TrendingUp, AlertTriangle, Settings, Coins, Wallet, Link, Plus, MessageCircle } from "lucide-react";
 import {
     Dialog,
     DialogContent,
@@ -323,6 +323,12 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             <Settings size={18} />
                         </button>
                         <button
+                            className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 shadow-sm cursor-pointer"
+                            onClick={() => window.open("https://forms.gle/tyHL4H2R7tu1eLVc6", "_blank")}
+                        >
+                            <MessageCircle size={18} />
+                        </button>
+                        <button
                             className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-red-200 text-red-500 shadow-sm cursor-pointer"
                             onClick={logout}
                         >
@@ -411,6 +417,25 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                         <span className="text-[#FFD700] font-bold">계정 설정</span>
                                     </div>
                                     <span className="text-gray-300 text-[11px] pl-7">회원정보 수정 및 계정 초기화</span>
+                                </div>
+                            </TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <button
+                                    className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-800 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-sm cursor-pointer"
+                                    onClick={() => window.open("https://forms.gle/tyHL4H2R7tu1eLVc6", "_blank")}
+                                >
+                                    <MessageCircle size={18} />
+                                </button>
+                            </TooltipTrigger>
+                            <TooltipContent side="bottom" className="bg-gray-900/95 backdrop-blur-md border-white/10">
+                                <div className="flex flex-col gap-1">
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-lg">💬</span>
+                                        <span className="text-[#FFD700] font-bold">문의사항</span>
+                                    </div>
+                                    <span className="text-gray-300 text-[11px] pl-7">버그 제보 및 건의사항</span>
                                 </div>
                             </TooltipContent>
                         </Tooltip>
