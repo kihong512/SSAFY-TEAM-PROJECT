@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { format, subYears, parseISO, differenceInCalendarMonths, addMonths } from "date-fns";
+import { checkPassword } from "../api/userApi";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { fetchMySnapshots, type Snapshot } from "../api/snapshotApi";
@@ -158,12 +159,25 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         setIsLinkAccountOpen(true);
     };
 
+
+
     const handleUnlockEdit = async () => {
-        if (editCurrentPassword && editCurrentPassword.length > 0) {
-            setIsEditUnlocked(true);
-            setEditNickname(user.nickname);
-        } else {
-            alert("Password required");
+        if (!editCurrentPassword || editCurrentPassword.length === 0) {
+            alert("비밀번호를 입력해주세요");
+            return;
+        }
+
+        try {
+            const isValid = await checkPassword(editCurrentPassword);
+            if (isValid) {
+                setIsEditUnlocked(true);
+                setEditNickname(user.nickname);
+            } else {
+                alert("비밀번호가 일치하지 않습니다");
+            }
+        } catch (error) {
+            console.error("Password check failed", error);
+            alert("비밀번호 확인 중 오류가 발생했습니다");
         }
     };
 
@@ -904,7 +918,16 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             </Dialog>
 
             {/* Settings Dialog (Link Account & Edit Profile) */}
-            <Dialog open={isEditProfileOpen} onOpenChange={setIsEditProfileOpen}>
+            <Dialog open={isEditProfileOpen} onOpenChange={(open) => {
+                setIsEditProfileOpen(open);
+                if (!open) {
+                    // Reset state when dialog closes
+                    setIsEditUnlocked(false);
+                    setEditCurrentPassword("");
+                    setEditNewPassword("");
+                    setEditNickname(user.nickname); // Reset nickname to current user nickname
+                }
+            }}>
                 <DialogContent className="bg-white border-slate-200 text-slate-900">
                     <DialogHeader>
                         <DialogTitle className="text-xl font-bold text-slate-900">사용자 설정</DialogTitle>
@@ -914,63 +937,63 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     </DialogHeader>
 
                     <div className="space-y-6 py-4">
-                        {/* Link Account Section (Only if guest) */}
-                        {user.id && user.id.toString().length > 10 && ( // Crude check for guest, ideally check role
-                            <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-                                <h4 className="flex items-center gap-2 text-blue-700 font-semibold mb-2">
-                                    <Link size={16} /> 계정 연동
-                                </h4>
-                                <p className="text-sm text-slate-600 mb-3">이메일 연결</p>
-                                <Button onClick={openLinkAccount} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold">
-                                    이메일 연결하기
-                                </Button>
+                        {/* Edit Profile Section - Hidden for GUESTS */}
+                        {user.role !== 'GUEST' && (
+                            <div className="space-y-4">
+                                <div className="space-y-2">
+                                    <Label>현재 비밀번호 (필수)</Label>
+                                    <Input
+                                        type="password"
+                                        value={editCurrentPassword}
+                                        onChange={(e) => setEditCurrentPassword(e.target.value)}
+                                        placeholder="현재 비밀번호를 입력하세요"
+                                        className="bg-white border-slate-300"
+                                    />
+                                </div>
+                                {!isEditUnlocked ? (
+                                    <Button onClick={handleUnlockEdit} className="w-full bg-slate-600 hover:bg-slate-700 text-white font-semibold">
+                                        수정 잠금 해제
+                                    </Button>
+                                ) : (
+                                    <>
+                                        <div className="space-y-2">
+                                            <Label>새 닉네임</Label>
+                                            <Input
+                                                value={editNickname}
+                                                onChange={(e) => setEditNickname(e.target.value)}
+                                                className="bg-white border-slate-300"
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label>새 비밀번호</Label>
+                                            <Input
+                                                type="password"
+                                                value={editNewPassword}
+                                                onChange={(e) => setEditNewPassword(e.target.value)}
+                                                className="bg-white border-slate-300"
+                                                placeholder="비워두면 기존 비밀번호 유지"
+                                            />
+                                        </div>
+                                        <Button onClick={handleSaveProfile} className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold">
+                                            변경사항 저장
+                                        </Button>
+                                    </>
+                                )}
                             </div>
                         )}
 
-                        {/* Edit Profile Section */}
-                        <div className="space-y-4">
-                            <div className="space-y-2">
-                                <Label>현재 비밀번호 (필수)</Label>
-                                <Input
-                                    type="password"
-                                    value={editCurrentPassword}
-                                    onChange={(e) => setEditCurrentPassword(e.target.value)}
-                                    placeholder="현재 비밀번호를 입력하세요"
-                                    className="bg-white border-slate-300"
-                                />
+                        {/* Guest Message */}
+                        {user.role === 'GUEST' && (
+                            <div className="bg-amber-50 p-4 rounded-lg border border-amber-200 text-sm text-amber-800">
+                                <div className="flex items-center gap-2 font-bold mb-1">
+                                    <AlertTriangle size={16} />
+                                    <span>게스트 계정 안내</span>
+                                </div>
+                                <p>게스트 계정은 회원정보를 수정할 수 없습니다.<br />정식 계정으로 연동하여 더 많은 기능을 사용해보세요!</p>
                             </div>
-                            {!isEditUnlocked ? (
-                                <Button onClick={handleUnlockEdit} className="w-full bg-slate-600 hover:bg-slate-700 text-white font-semibold">
-                                    수정 잠금 해제
-                                </Button>
-                            ) : (
-                                <>
-                                    <div className="space-y-2">
-                                        <Label>새 닉네임</Label>
-                                        <Input
-                                            value={editNickname}
-                                            onChange={(e) => setEditNickname(e.target.value)}
-                                            className="bg-white border-slate-300"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>새 비밀번호</Label>
-                                        <Input
-                                            type="password"
-                                            value={editNewPassword}
-                                            onChange={(e) => setEditNewPassword(e.target.value)}
-                                            className="bg-white border-slate-300"
-                                            placeholder="비워두면 기존 비밀번호 유지"
-                                        />
-                                    </div>
-                                    <Button onClick={handleSaveProfile} className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold">
-                                        변경사항 저장
-                                    </Button>
-                                </>
-                            )}
-                        </div>
+                        )}
 
-                        {/* Danger Zone */}
+                        {/* Danger Zone - Visible to ALL */}
                         <div className="pt-6 border-t border-slate-200">
                             <h4 className="flex items-center gap-2 text-red-600 font-semibold mb-4">
                                 <AlertTriangle size={16} /> 위험 구역
