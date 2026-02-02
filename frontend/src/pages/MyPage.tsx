@@ -138,6 +138,15 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         }
     };
 
+    const openLinkAccount = () => {
+        setLinkStep("email");
+        setLinkEmail("");
+        setLinkCode("");
+        setLinkNickname(user.nickname || "");
+        setLinkPassword("");
+        setIsLinkAccountOpen(true);
+    };
+
     const handleUnlockEdit = async () => {
         if (editCurrentPassword && editCurrentPassword.length > 0) {
             setIsEditUnlocked(true);
@@ -323,7 +332,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             <Settings size={18} />
                         </button>
                         <button
-                            className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 shadow-sm cursor-pointer"
+                            className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-amber-300 text-amber-500 hover:text-amber-600 hover:border-amber-400 hover:bg-amber-50 shadow-sm cursor-pointer"
                             onClick={() => window.open("https://forms.gle/tyHL4H2R7tu1eLVc6", "_blank")}
                         >
                             <MessageCircle size={18} />
@@ -385,7 +394,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                 <TooltipTrigger asChild>
                                     <button
                                         className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-blue-600 text-blue-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm cursor-pointer"
-                                        onClick={() => setIsLinkAccountOpen(true)}
+                                        onClick={openLinkAccount}
                                     >
                                         <Link size={18} />
                                     </button>
@@ -423,7 +432,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <button
-                                    className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-800 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-sm cursor-pointer"
+                                    className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-amber-300 text-amber-500 hover:text-amber-600 hover:border-amber-400 hover:bg-amber-50 transition-all shadow-sm cursor-pointer"
                                     onClick={() => window.open("https://forms.gle/tyHL4H2R7tu1eLVc6", "_blank")}
                                 >
                                     <MessageCircle size={18} />
@@ -917,7 +926,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                     <Link size={16} /> 계정 연결
                                 </h4>
                                 <p className="text-sm text-slate-600 mb-3">게스트 계정을 이메일로 연결하여 진행상황을 저장하세요.</p>
-                                <Button onClick={() => setIsLinkAccountOpen(true)} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold">
+                                <Button onClick={openLinkAccount} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold">
                                     지금 연결하기
                                 </Button>
                             </div>
@@ -988,7 +997,17 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             </Dialog>
 
             {/* Link Account Wizard Dialog */}
-            <Dialog open={isLinkAccountOpen} onOpenChange={setIsLinkAccountOpen}>
+            <Dialog open={isLinkAccountOpen} onOpenChange={(open) => {
+                setIsLinkAccountOpen(open);
+                if (!open) {
+                    // Reset state when dialog closes
+                    setLinkStep("email");
+                    setLinkEmail("");
+                    setLinkCode("");
+                    setLinkNickname(user.nickname || "");
+                    setLinkPassword("");
+                }
+            }}>
                 <DialogContent className="bg-white border-slate-200 text-slate-900">
                     <DialogHeader>
                         <DialogTitle className="text-xl font-bold text-[#333d4b]">계정 연동</DialogTitle>

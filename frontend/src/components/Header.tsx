@@ -259,7 +259,7 @@ export function Header() {
                                                         시즌 진행 중
                                                     </span>
                                                     <span className="text-slate-400 pl-4 block">
-                                                        종료: 금요일 오후 6:00
+                                                        종료: 금요일 오후 9:00
                                                     </span>
                                                 </>
                                             );
@@ -289,7 +289,7 @@ export function Header() {
                                         profitRate < 0 ? "bg-blue-50 text-blue-600 border-blue-100" :
                                             "bg-slate-50 text-slate-600 border-slate-200"
                                         }`}>
-                                        {profitRate > 0 ? <TrendingUp size={clampSize(12, 14)} /> :
+                                        {profitRate >= 0 ? <TrendingUp size={clampSize(12, 14)} /> :
                                             profitRate < 0 ? <TrendingDown size={clampSize(12, 14)} /> :
                                                 <Minus size={clampSize(12, 14)} />}
                                         <span className="font-mono font-bold text-[clamp(9px,1.2vw,14px)]">
@@ -297,11 +297,11 @@ export function Header() {
                                         </span>
                                     </div>
                                     <div className="absolute top-[125%] right-0 w-[240px] lg:w-[280px] bg-gray-900/95 backdrop-blur-md text-white text-[10px] lg:text-sm rounded-xl p-3 lg:p-4 shadow-2xl opacity-0 group-hover/roi:opacity-100 transition-all pointer-events-none z-[70] border border-white/10">
-                                        <p className="text-blue-200 font-bold border-b border-white/10 pb-2 mb-1">수익률 산정 방식</p>
-                                        <p className="mb-2 ">초기 자산 <span className="text-white font-bold">{Math.floor(userInitialBalance / 10000)}만원</span> 대비 현재 자산의 증감률입니다.</p>
+                                        <p className="text-xs text-blue-200 font-bold border-b border-white/10 pb-2 mb-1">수익률 산정 방식</p>
+                                        <p className="text-xs mb-2 ">초기 자산 <span className="text-white font-bold">{Math.floor(userInitialBalance / 10000)}만원</span> 대비 현재 자산의 증감률입니다.</p>
                                         <div className="bg-white/5 p-2 rounded text-[9px] space-y-1">
-                                            <div className="flex justify-between"><span>초기 지급금</span><span>₩ {userInitialBalance.toLocaleString()}</span></div>
-                                            <div className="flex justify-between"><span className="text-blue-400 font-bold">현재 총 자산</span><span>₩ {Math.floor(totalAssets).toLocaleString()}</span></div>
+                                            <div className="text-xs flex justify-between"><span>초기 지급금</span><span>₩ {userInitialBalance.toLocaleString()}</span></div>
+                                            <div className="text-xs flex justify-between"><span className="text-blue-400 font-bold">현재 총 자산</span><span>₩ {Math.floor(totalAssets).toLocaleString()}</span></div>
                                         </div>
                                     </div>
                                 </div>
@@ -368,8 +368,8 @@ export function Header() {
                                 <div className="absolute top-[110%] right-0 w-[240px] bg-slate-900 border border-amber-500/30 rounded-2xl p-4 z-[100] animate-in fade-in zoom-in-95 backdrop-blur-xl shadow-2xl">
                                     <div className="flex items-center gap-2 mb-3 border-b border-white/10 pb-2"><Zap className="text-amber-400" size={16} /><h3 className="font-bold text-xs text-amber-200 tracking-wider">복권 정보</h3></div>
                                     <div className="text-[10px] text-slate-300 space-y-2">
-                                        <p className="flex justify-between"><span>최대 발행:</span> <span className="text-white">{totalTickets} 티켓</span></p>
-                                        <p className="flex justify-between"><span>총 상금:</span> <span className="text-amber-400">판매액의 50%</span></p>
+                                        <p className="text-xs flex justify-between"><span>최대 발행:</span> <span className="text-white">{totalTickets} 티켓</span></p>
+                                        <p className="text-xs flex justify-between"><span>총 상금:</span> <span className="text-amber-400">판매액의 50%</span></p>
                                         <div className="mt-3 pt-2 border-t border-white/5">
                                             <div className="flex justify-between mb-1.5 font-bold"><span>진행률</span><span>{soldCount}/{totalTickets}</span></div>
                                             <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div className="h-full bg-amber-500 transition-all duration-500" style={{ width: `${(soldCount / totalTickets) * 100}%` }}></div></div>
