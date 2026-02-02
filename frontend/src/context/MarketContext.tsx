@@ -221,8 +221,17 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
 
   // Check if market is open whenever gameDate or liveStocks changes
   useEffect(() => {
+    console.log('🔍 Market Open Check:', {
+      gameDate,
+      gameDateValid: gameDate && !isNaN(gameDate.getTime()),
+      day: gameDate?.getDay(),
+      stocksCount: liveStocks.length,
+      sampleStocks: liveStocks.slice(0, 3).map(s => ({ name: s.name, isActive: s.isActive }))
+    });
+
     // 1. If date is null or invalid, treat as Closed (휴장)
     if (!gameDate || isNaN(gameDate.getTime())) {
+      console.log('❌ Market Closed: Invalid game date');
       setIsMarketOpen(false);
       return;
     }
@@ -230,25 +239,37 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
     const day = gameDate.getDay();
     // 2. 0: Sunday, 6: Saturday - Weekend is Closed
     if (day === 0 || day === 6) {
+      console.log('❌ Market Closed: Weekend (day=' + day + ')');
       setIsMarketOpen(false);
       return;
     }
 
     // 3. Check if any stock is actively trading
     if (liveStocks.length === 0) {
+      console.log('❌ Market Closed: No stocks loaded yet');
       setIsMarketOpen(false);
       return;
     }
 
     // isActive 필드 사용 (undefined면 true로 간주 = 개장)
     // WebSocket은 isActive 전송, REST API는 전송 안함 → undefined = 개장으로 가정
-    const anyActiveStock = liveStocks.some(s => s.isActive !== false);
+    const activeStocks = liveStocks.filter(s => s.isActive !== false);
+    const anyActiveStock = activeStocks.length > 0;
+
+    console.log('📊 Active Stock Check:', {
+      total: liveStocks.length,
+      active: activeStocks.length,
+      anyActive: anyActiveStock
+    });
+
     if (!anyActiveStock) {
+      console.log('❌ Market Closed: No active stocks (all isActive === false)');
       setIsMarketOpen(false);
       return;
     }
 
     // Default to Open if none of the closure conditions are met
+    console.log('✅ Market Open!');
     setIsMarketOpen(true);
   }, [gameDate, liveStocks]);
 
