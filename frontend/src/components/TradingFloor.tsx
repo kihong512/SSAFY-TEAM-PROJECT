@@ -12,7 +12,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
     const [activeTab, setActiveTab] = useState<"exchange" | "my">("exchange");
 
     // Consume shared market data
-    const { stocks: liveStocks, isMarketOpen } = useMarket();
+    const { stocks: liveStocks } = useMarket();
     const { user } = useUser();
 
 
