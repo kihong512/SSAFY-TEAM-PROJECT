@@ -14,6 +14,7 @@ public class UserResponse {
     private String nickname;
     private UserRole role;
     private BigDecimal totalBalance;
+    private BigDecimal initialBalance; // 유저별 초기 자금 (프론트엔드 ROI 계산용)
     private BigDecimal roi;
     private Integer rank;
     private Boolean isStreaming;
@@ -25,6 +26,7 @@ public class UserResponse {
                 .nickname(user.getNickname())
                 .role(user.getRole())
                 .totalBalance(user.getTotalBalance())
+                .initialBalance(user.getInitialBalance()) // 유저별 초기 자금 전달
                 .token(token)
                 .build();
     }

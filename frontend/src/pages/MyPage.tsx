@@ -195,10 +195,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 }
             })
             .map(s => {
-                // Calculate ROI % if view is ROI, assuming initial capital is dynamic
-                // value = ((totalAssets - initialCapital) / initialCapital) * 100
+                // Calculate ROI % if view is ROI, using user's individual initialBalance
+                const userInitialBalance = user.initialBalance ?? initialCapital;
                 const val = chartView === "roi"
-                    ? ((s.totalAssets - initialCapital) / initialCapital) * 100
+                    ? ((s.totalAssets - userInitialBalance) / userInitialBalance) * 100
                     : -s.rank;
 
                 return {
@@ -245,7 +245,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         // Determine current value
         let currentValue = 0;
         if (chartView === "roi") {
-            currentValue = ((totalAssets - initialCapital) / initialCapital) * 100;
+            const userInitialBalance = user.initialBalance ?? initialCapital;
+            currentValue = ((totalAssets - userInitialBalance) / userInitialBalance) * 100;
         } else {
             // Rank View
             currentValue = (user && user.rank && user.rank > 0) ? -user.rank : 0;
@@ -285,8 +286,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
     }, [snapshots, gameDate, chartView, totalAssets, user]);
 
-    const totalProfit = totalAssets - initialCapital;
-    const profitRate = initialCapital > 0 ? (totalProfit / initialCapital) * 100 : 0;
+    // Use user's individual initialBalance (fallback to initialCapital if not set)
+    const userInitialBalance = user.initialBalance ?? initialCapital;
+    const totalProfit = totalAssets - userInitialBalance;
+    const profitRate = userInitialBalance > 0 ? (totalProfit / userInitialBalance) * 100 : 0;
 
 
     return (
@@ -657,7 +660,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                         {/* Since I don't have the full component context, I'll just show the resulting `CanvasStockChart` usage */}
                                         <CanvasStockChart
                                             data={chartData}
-                                            currentPrice={chartView === "roi" ? ((totalAssets - 10000000) / 10000000 * 100) : undefined}
+                                            currentPrice={chartView === "roi" ? ((totalAssets - userInitialBalance) / userInitialBalance * 100) : undefined}
                                             color={chartView === "rank" ? "#9333ea" : undefined}
                                             tooltipLabel={chartView === "rank" ? "순위" : "수익률"}
                                             valueFormatter={chartView === "rank"

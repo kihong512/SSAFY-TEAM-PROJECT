@@ -145,7 +145,7 @@ public class RankingService {
                 if (Boolean.TRUE.equals(user.getIsDeleted()) || user.getRole() == UserRole.ADMIN) continue;
 
                 BigDecimal totalAssets = calculateTotalAssetsRefined(user, holdingsMap, priceMap, effectiveDate);
-                BigDecimal roi = calculateROI(totalAssets);
+                BigDecimal roi = calculateROI(totalAssets, user.getInitialBalance());
                 
                 // Use UserId as Member (Simple String)
                 String member = user.getId().toString();
@@ -170,17 +170,24 @@ public class RankingService {
 
     /**
      * ROI(수익률) 계산 ROI = ((현재 자산 - 초기 자금) / 초기 자금) * 100
+     * @param currentBalance 현재 총 자산
+     * @param userInitialBalance 유저별 초기 자금
+     * @return ROI (소수점 4자리, 1원 차이도 랭킹에 반영)
      */
-    private BigDecimal calculateROI(BigDecimal currentBalance) {
-        if (currentBalance == null || INITIAL_BALANCE.compareTo(BigDecimal.ZERO) == 0) {
+    private BigDecimal calculateROI(BigDecimal currentBalance, BigDecimal userInitialBalance) {
+        // Fallback to default if null (migration support)
+        BigDecimal initialBalance = (userInitialBalance != null) ? userInitialBalance : INITIAL_BALANCE;
+        
+        if (currentBalance == null || initialBalance.compareTo(BigDecimal.ZERO) == 0) {
             return BigDecimal.ZERO;
         }
 
-        BigDecimal profit = currentBalance.subtract(INITIAL_BALANCE);
-        BigDecimal roi = profit.divide(INITIAL_BALANCE, 4, RoundingMode.HALF_UP)
+        BigDecimal profit = currentBalance.subtract(initialBalance);
+        BigDecimal roi = profit.divide(initialBalance, 4, RoundingMode.HALF_UP)
                 .multiply(new BigDecimal("100"));
 
-        return roi.setScale(1, RoundingMode.HALF_UP);
+        // [Changed] 소수점 1자리 → 4자리로 증가하여 랭킹 정밀도 향상
+        return roi.setScale(4, RoundingMode.HALF_UP);
     }
 
     /**
@@ -225,8 +232,8 @@ public class RankingService {
                         BigDecimal assets1 = calculateTotalAssetsRefined(u1, holdingsMap, priceMap, effectiveDate);
                         BigDecimal assets2 = calculateTotalAssetsRefined(u2, holdingsMap, priceMap, effectiveDate);
 
-                        BigDecimal roi1 = calculateROI(assets1);
-                        BigDecimal roi2 = calculateROI(assets2);
+                        BigDecimal roi1 = calculateROI(assets1, u1.getInitialBalance());
+                        BigDecimal roi2 = calculateROI(assets2, u2.getInitialBalance());
 
                         return roi2.compareTo(roi1); // Descending
                     })

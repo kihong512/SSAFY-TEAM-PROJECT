@@ -102,6 +102,8 @@ public class UserService {
         // Nickname format: Guest_ShortUuid
         String nickname = "Guest_" + guestId.substring(0, 8);
         java.math.BigDecimal initialCapital = gameStateService.getInitialCapital();
+        
+        log.info("🎮 게스트 생성 - 초기 자금: {}", initialCapital);
 
         User guestUser = User.builder()
                 .guestIdentifier(guestId)
@@ -110,6 +112,9 @@ public class UserService {
                 .build();
 
         userRepository.save(guestUser);
+        
+        log.info("✅ 게스트 저장 완료 - ID: {}, initialBalance: {}, totalBalance: {}", 
+                guestUser.getId(), guestUser.getInitialBalance(), guestUser.getTotalBalance());
 
         // 3. Generate Token
         String token = jwtTokenProvider.createGuestToken(guestId);
@@ -117,16 +122,21 @@ public class UserService {
         // [Performance Fix] Skip rank calculation for new guests.
         // buildUserResponse triggers a full table count query which causes massive lag during high traffic.
         // For a new guest, rank is irrelevant for the initial handshake.
-        return UserResponse.builder()
+        UserResponse response = UserResponse.builder()
                 .id(guestUser.getId())
                 .nickname(guestUser.getNickname())
                 .role(com.ragohaltte.backend.user.enums.UserRole.GUEST)
                 .totalBalance(guestUser.getTotalBalance())
+                .initialBalance(guestUser.getInitialBalance()) // 유저별 초기 자금 전달
                 .roi(BigDecimal.ZERO)
                 .rank(0) // Default rank for new guest (optimization)
                 .isStreaming(false)
                 .token(token)
                 .build();
+        
+        log.info("📤 응답 생성 - initialBalance: {}", response.getInitialBalance());
+        
+        return response;
     }
 
     public UserResponse getMyInfo(CustomUserDetails userDetails) {
@@ -167,6 +177,7 @@ public class UserService {
                 .nickname(user.getNickname())
                 .role(user.getRole())
                 .totalBalance(user.getTotalBalance())
+                .initialBalance(user.getInitialBalance()) // 유저별 초기 자금 전달
                 .roi(roi)
                 .rank((int) rank)
                 .isStreaming(user.getIsStreaming())
@@ -187,7 +198,7 @@ public class UserService {
         BigDecimal profit = currentBalance.subtract(initialBalance);
         return profit.divide(initialBalance, 4, RoundingMode.HALF_UP)
                 .multiply(new BigDecimal("100"))
-                .setScale(1, RoundingMode.HALF_UP);
+                .setScale(4, RoundingMode.HALF_UP); // [Changed] 1자리 → 4자리
     }
 
     /**

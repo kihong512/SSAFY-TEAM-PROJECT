@@ -17,6 +17,7 @@ const GUEST_USER: User = {
     role: "GUEST",
     totalBalance: 10000000,
     balance: 10000000,
+    initialBalance: 10000000, // 기본 초기 자금
     rank: 0,
     class: 'BRONZE',
     level: 1,
@@ -118,6 +119,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
                     role: fetchedUser.role,
                     totalBalance: fetchedUser.totalBalance || prev.totalBalance,
                     balance: fetchedUser.totalBalance || prev.balance,
+                    initialBalance: fetchedUser.initialBalance ?? prev.initialBalance, // 유저별 초기 자금 유지
                     roi: fetchedUser.roi,
                     rank: fetchedUser.rank,
                     isStreaming: fetchedUser.isStreaming,
@@ -310,6 +312,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 role: fetchedUser.role,
                 totalBalance: fetchedUser.totalBalance ?? 10000000,
                 balance: fetchedUser.totalBalance ?? 10000000,
+                initialBalance: fetchedUser.initialBalance ?? 10000000, // 유저별 초기 자금
                 token: fetchedUser.token
             }));
             setIsLoggedIn(true);

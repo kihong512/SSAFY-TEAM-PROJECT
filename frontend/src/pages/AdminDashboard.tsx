@@ -472,8 +472,7 @@ export function AdminDashboard() {
                                     </TableHeader>
                                     <TableBody>
                                         {users.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map(u => {
-                                            const initial = 10000000;
-                                            const roi = u.roi !== undefined ? u.roi : ((u.totalBalance - initial) / initial * 100);
+                                            const roi = u.roi ?? 0; // Use backend-calculated ROI
                                             return (
                                                 <TableRow key={u.id}>
                                                     <TableCell>{u.id}</TableCell>
