@@ -262,9 +262,11 @@ public class GameScheduler {
                     }
 
                     // Calculate change rate and change amount
-                    PriceHistory previousPrice = priceHistoryRepository
-                            .findByAssetAndMarketDate(asset, previousDate)
-                            .orElse(null);
+                    // Use findLatestByAssetBeforeDate to handle weekends/holidays (e.g. if Today is Monday, previous is Friday)
+                    List<PriceHistory> prevList = priceHistoryRepository
+                            .findLatestByAssetBeforeDate(asset, price.getMarketDate().minusDays(1),
+                                    org.springframework.data.domain.PageRequest.of(0, 1));
+                    PriceHistory previousPrice = prevList.isEmpty() ? null : prevList.get(0);
 
                     double changeRate = 0.0;
                     long changeAmount = 0;
@@ -321,6 +323,10 @@ public class GameScheduler {
                         }
                     }
 
+                    // Calculate isActive (Market Open for this asset)
+                    // If the price date is BEFORE the current game date, it means no trading happened today (Closed/Holiday)
+                    boolean isActive = price.getMarketDate().isEqual(currentDate);
+
                     // Build data
                     Map<String, Object> data = new HashMap<>();
                     data.put("assetId", asset.getId());
@@ -331,7 +337,8 @@ public class GameScheduler {
                     data.put("changeAmount", changeAmount);
                     data.put("timestamp", java.time.LocalDateTime.now().toString());
                     data.put("marketDate", price.getMarketDate().toString());
-                    data.put("isNew", isNew); // Add isNew to payload
+                    data.put("isNew", isNew);
+                    data.put("isActive", isActive); // True if traded today, False if stale (Weekend/Holiday)
 
                     // Update Redis Cache
                     String key = ASSET_PRICE_KEY_PREFIX + asset.getId();

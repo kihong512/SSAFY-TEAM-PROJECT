@@ -8,6 +8,7 @@ export interface Stock {
     change: number;
     roi: number;
     isNew?: boolean;
+    isActive?: boolean;
 }
 
 export interface AssetResponse {
