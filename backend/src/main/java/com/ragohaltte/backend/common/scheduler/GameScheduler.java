@@ -202,12 +202,17 @@ public class GameScheduler {
             currentDate = currentDate.plusDays(1);
 
             // 4. Create Monthly Snapshot if 1st day of month
+            log.info("🗓️ Checking snapshot condition: Day of month = {}", currentDate.getDayOfMonth());
             if (currentDate.getDayOfMonth() == 1) {
+                log.info("✅ It's the 1st! Calling createMonthlySnapshots for {}", currentDate);
                 try {
                     snapshotService.createMonthlySnapshots(currentDate);
+                    log.info("✅ createMonthlySnapshots() called successfully");
                 } catch (Exception e) {
-                    log.error("Failed to create monthly snapshots: {}", e.getMessage());
+                    log.error("❌ Failed to create monthly snapshots: {}", e.getMessage(), e);
                 }
+            } else {
+                log.debug("⏭️ Not 1st day, skipping snapshot creation");
             }
 
             // 2. Save Next Date to Redis AND DB
