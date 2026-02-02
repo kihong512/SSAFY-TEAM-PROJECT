@@ -12,7 +12,7 @@ interface CanvasStockChartProps {
 export const CanvasStockChart = memo(({
     data,
     currentPrice,
-    color = '#3b82f6',
+    color,
     valueFormatter,
     tooltipLabel = "VALUE",
 }: CanvasStockChartProps) => {
@@ -43,7 +43,9 @@ export const CanvasStockChart = memo(({
 
     // Determine Chart Color
     const chartColor = useMemo(() => {
-        if (!sortedData || sortedData.length < 2) return color;
+        if (color) return color; // Respect prop if provided
+
+        if (!sortedData || sortedData.length < 2) return '#3b82f6';
         const start = sortedData[0].value;
         const end = currentPrice ?? sortedData[sortedData.length - 1].value;
         return end >= start ? '#ef4444' : '#3b82f6';
