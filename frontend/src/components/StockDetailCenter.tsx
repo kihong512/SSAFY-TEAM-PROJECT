@@ -215,7 +215,8 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                         </h1>
 
                         <div className="flex items-center gap-1.5 mt-0.5 min-h-[1.25rem]">
-                            {isMarketOpen ? (
+                            {/* Market Status or Change */}
+                            {(isMarketOpen && currentPrice > 0) ? (
                                 <span className={`text-[clamp(11px,1.2vw,14px)] font-bold ${currentChange.percentage > 0 ? "text-red-500" : currentChange.percentage < 0 ? "text-blue-500" : "text-gray-500"}`}>
                                     {currentChange.percentage > 0 ? "▲" : currentChange.percentage < 0 ? "▼" : ""}
                                     {Math.abs(currentChange.value).toLocaleString()} ({currentChange.percentage > 0 ? "+" : ""}{currentChange.percentage.toFixed(2)}%)
@@ -233,7 +234,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                 <div className="flex flex-col items-end shrink-0 pt-0.5">
                     <span className={`text-[clamp(9px,1vw,12px)] font-bold ${colors.neutral} uppercase tracking-widest mb-0.5`}>현재가</span>
                     <div className="text-[clamp(24px,3.5vw,36px)] font-bold text-slate-800 tracking-tighter tabular-nums leading-none">
-                        {Math.floor(currentPrice).toLocaleString()}
+                        {currentPrice > 0 ? Math.floor(currentPrice).toLocaleString() : "휴장"}
                     </div>
                 </div>
             </div>
@@ -264,7 +265,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                             currentPrice={currentPrice}
                             color={chartColor}
                             tooltipLabel="현재가"
-                            valueFormatter={(val) => `₩${Math.floor(val).toLocaleString()}`}
+                            valueFormatter={(val) => val === 0 ? "휴장" : `₩${Math.floor(val).toLocaleString()}`}
                         />
                     </div>
                 )}
@@ -382,14 +383,17 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                         <div className="w-[clamp(50px,9vw,96px)] h-full flex items-center">
                             <button
                                 onClick={handleExecute}
+                                disabled={currentPrice <= 0}
                                 className={`w-full h-[clamp(32px,7vw,48px)] rounded-lg text-[clamp(12px,1.6vw,18px)] font-bold text-white shadow-sm transition-all active:scale-95 flex items-center justify-center tracking-wider
-                                    ${tradeMode === 'buy'
-                                        ? 'bg-red-500 hover:bg-red-600'
-                                        : 'bg-blue-500 hover:bg-blue-600'
+                                    ${currentPrice <= 0
+                                        ? 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none active:scale-100'
+                                        : tradeMode === 'buy'
+                                            ? 'bg-red-500 hover:bg-red-600'
+                                            : 'bg-blue-500 hover:bg-blue-600'
                                     }
                                 `}
                             >
-                                주문
+                                {currentPrice <= 0 ? "휴장 (거래불가)" : "주문"}
                             </button>
                         </div>
                     </div>

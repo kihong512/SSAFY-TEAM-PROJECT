@@ -122,10 +122,10 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                 </div>
 
                                 <div className={`text-right text-sm md:text-base font-bold ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-slate-600"}`}>
-                                    ₩{stock.price.toLocaleString()}
+                                    {stock.price > 0 ? `₩${stock.price.toLocaleString()}` : "휴장"}
                                 </div>
 
-                                {isMarketOpen ? (
+                                {(isMarketOpen && stock.price > 0) ? (
                                     <>
                                         <div className={`hidden md:block text-right text-sm ${stock.change > 0 ? "text-red-400" : stock.change < 0 ? "text-blue-400" : "text-gray-500"}`}>
                                             {stock.change > 0 ? "▲" : stock.change < 0 ? "▼" : ""} {stock.changeAmount ? Math.abs(stock.changeAmount).toLocaleString() : "0"}
@@ -168,10 +168,10 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                     </div>
 
                                     <div className={`text-lg font-extrabold mb-1.5 text-[var(--color-text-primary)]`}>
-                                        ₩{stock.price.toLocaleString()}
+                                        {stock.price > 0 ? `₩${stock.price.toLocaleString()}` : "휴장"}
                                     </div>
 
-                                    {isMarketOpen ? (
+                                    {(isMarketOpen && stock.price > 0) ? (
                                         <div className={`w-[150px] text-lg font-bold text-center py-1 rounded-lg ${stock.change > 0 ? "bg-red-400" : stock.change < 0 ? "bg-blue-400" : "bg-white"}`}>
                                             {stock.change >= 0 ? "+" : ""}{stock.change}%
                                         </div>
