@@ -89,7 +89,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             try {
                 return JSON.parse(cached);
             } catch (e) {
-                console.error('Failed to parse cached news', e);
+                console.error('뉴스 캐시 파싱 실패', e);
                 return [];
             }
         }
@@ -154,11 +154,11 @@ export function UserProvider({ children }: { children: ReactNode }) {
                     // transactions: transactions
                 }));
             } catch (err: any) {
-                console.error("Failed to refresh user info", err);
+                console.error("유저 정보 업데이트 실패", err);
 
                 // ✅ Auto-logout on invalid token (401/403)
                 if (err.response && (err.response.status === 401 || err.response.status === 403)) {
-                    console.warn('⚠️ Invalid token detected, clearing...');
+                    console.warn('⚠️ 토큰 검증 실패, 로그아웃...');
                     localStorage.removeItem('auth_token');
                     setUser(GUEST_USER);
                     setIsLoggedIn(false);
@@ -197,7 +197,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 // 💾 Save to localStorage
                 localStorage.setItem('cached_news', JSON.stringify(recentNews));
             } catch (error) {
-                console.error("❌ Failed to load news:", error);
+                console.error("❌ 뉴스 로드 실패:", error);
             } finally {
                 isLoadingNewsRef.current = false;
             }
@@ -293,7 +293,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
                     rank: updatedUser.rank
                 }));
             } catch (e) {
-                console.error("Failed to parse ROI update:", e);
+                console.error("ROI 업데이트 실패:", e);
             }
         });
 
@@ -320,8 +320,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
             }));
             setIsLoggedIn(true);
         } catch (e) {
-            console.error("Login failed", e);
-            toast.error("Login failed");
+            console.error("로그인 실패", e);
+            toast.error("로그인 실패");
         }
     };
 
@@ -338,7 +338,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             }
             return false;
         } catch (e) {
-            console.error("Login failed", e);
+            console.error("로그인 실패", e);
             toast.error("아이디 또는 비밀번호가 잘못되었습니다");
             return false;
         }
@@ -351,13 +351,13 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 localStorage.setItem('auth_token', response.token);
                 // Refresh user data
                 await refreshUser();
-                toast.success("계정 업그레이드 완료!");
+                toast.success("회원 정보 수정 완료!");
                 return true;
             }
             return false;
         } catch (e: any) {
-            console.error("Account upgrade failed", e);
-            const errorMsg = e.response?.data?.message || "계정 업그레이드 실패";
+            console.error("회원 정보 수정 실패", e);
+            const errorMsg = e.response?.data?.message || "회원 정보 수정 실패";
             toast.error(errorMsg);
             return false;
         }
@@ -379,7 +379,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             toast.success("프로필이 업데이트되었습니다");
             return true;
         } catch (e: any) {
-            console.error("Update profile failed", e);
+            console.error("프로필 업데이트 실패", e);
             const errorMsg = e.response?.data?.message || "프로필 업데이트 실패";
             toast.error(errorMsg);
             return false;
@@ -395,8 +395,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
             // Logout
             logout();
         } catch (e: any) {
-            console.error("Bankruptcy failed", e);
-            const errorMsg = e.response?.data?.message || "파산 처리 중 오류가 발생했습니다.";
+            console.error("파산 선언 실패", e);
+            const errorMsg = e.response?.data?.message || "파산 선언 실패";
             toast.error(errorMsg);
         }
     };
@@ -405,9 +405,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
         try {
             await lotteryApi.claimPrizes();
             await refreshUser();
-            toast.success("Current winnings claimed successfully!");
+            toast.success("당첨금 수령 완료!");
         } catch (e: any) {
-            console.error("Claim prize failed", e);
+            console.error("당첨금 수령 실패", e);
             const errorMsg = e.response?.data?.message || "당첨금 수령 실패";
             toast.error(errorMsg);
         }
@@ -444,7 +444,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             // Refresh user data after trade (portfolio and balance)
             await refreshUser();
         } catch (error: any) {
-            console.error("Trade failed", error);
+            console.error("거래 실패", error);
             toast.error(error.message || '거래에 실패했습니다');
             throw error;
         }
@@ -462,7 +462,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             // Optional: Show more detailed success message handled by caller or here
             return true;
         } catch (error: any) {
-            console.error("Lottery purchase failed", error);
+            console.error("로또 구매 실패", error);
             const errorMsg = error.response?.data?.message || '구매에 실패했습니다.';
             toast.error(errorMsg);
             return false;
@@ -475,7 +475,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             toast.success("인증 코드가 전송되었습니다");
             return true;
         } catch (e: any) {
-            console.error("Send verification failed", e);
+            console.error("인증 코드 전송 실패", e);
             const errorMsg = e.response?.data?.message || "인증 코드 전송 실패";
             toast.error(errorMsg);
             return false;
@@ -489,7 +489,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             toast.success("이메일 인증 완료!");
             return true;
         } catch (e: any) {
-            console.error("Email verification failed", e);
+            console.error("이메일 인증 실패", e);
             const errorMsg = e.response?.data?.message || "인증 코드가 올바르지 않습니다";
             toast.error(errorMsg);
             return false;
@@ -502,7 +502,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem('cached_news');
         setUser(GUEST_USER);
         setIsLoggedIn(false);
-        toast.info("Logged out successfully");
+        toast.info("로그아웃 성공");
         window.location.href = '/';
     };
 
