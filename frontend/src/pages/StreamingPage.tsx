@@ -156,7 +156,7 @@ export function StreamingPage() {
     };
 
     return (
-        <div className="flex-1 grid grid-cols-1 md:grid-cols-[260px_1fr_320px] gap-4 min-h-0 pb-2">
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-[260px_1fr_320px] gap-4 min-h-0 pb-6">
             {/* Left Sidebar: News Feed (Persistent) */}
             <div className="h-full min-h-0 hidden md:block">
                 <NewsFeed />
@@ -261,10 +261,10 @@ export function StreamingPage() {
                                     </div>
 
                                     {/* Overlay UI */}
-                                    <div className="absolute top-4 left-4 bg-black/50 text-white px-2 py-1 text-sm rounded border border-white/20 z-10 pointer-events-none">
+                                    <div className="absolute top-4 left-4 bg-black/50 text-white px-2 py-1 text-sm rounded-lg border border-white/20 z-10 pointer-events-none">
                                         🔴 REC
                                     </div>
-                                    <div className="absolute top-4 right-4 bg-red-600 text-white px-2 py-1 text-sm rounded animate-pulse z-10 pointer-events-none">
+                                    <div className="absolute top-4 right-4 bg-red-600 text-white px-2 py-1 text-sm rounded-lg animate-pulse z-10 pointer-events-none">
                                         LIVE
                                     </div>
 
@@ -324,11 +324,8 @@ export function StreamingPage() {
                     </div>
                 </div>
 
-                {/* Divider */}
-                <div className="h-1 bg-gradient-to-r from-transparent via-[#F72585] to-transparent opacity-50"></div>
-
                 {/* Bottom: Mini Trading Console */}
-                <div className="flex-1 min-h-0 flex flex-col">
+                <div className="min-h-0 shrink-0 flex flex-col">
                     <MiniTradingConsole />
                 </div>
 
@@ -417,9 +414,9 @@ function MiniTradingConsole() {
     if (!selectedStock) return null;
 
     // dynamic styles based on mode
-    const borderColor = mode === 'BUY' ? 'border-blue-500' : 'border-red-500';
-    const bgColor = mode === 'BUY' ? 'bg-blue-50' : 'bg-red-50';
-    const textColor = mode === 'BUY' ? 'text-blue-600' : 'text-red-600';
+    const borderColor = mode === 'BUY' ? 'border-red-500' : 'border-blue-500';
+    const bgColor = mode === 'BUY' ? 'bg-red-50' : 'bg-blue-50';
+    const textColor = mode === 'BUY' ? 'text-red-600' : 'text-blue-600';
 
     return (
         <div className={`flex-1 bg-white ${borderColor} border-2 p-1 shadow-lg flex flex-col gap-1.5 rounded-t-lg rounded-b-none overflow-hidden transition-colors duration-300 relative`}>
@@ -431,7 +428,7 @@ function MiniTradingConsole() {
                 <Zap size={16} className="text-[#f59e0d]" />
                 <span className="text-sm tracking-wider">미니 거래소</span>
                 <div className="flex-1"></div>
-                <div className={`w-1.5 h-1.5 rounded-lg ${mode === 'BUY' ? 'bg-blue-500 animate-pulse' : 'bg-red-500 animate-pulse'}`}></div>
+                <div className={`w-2 h-2 rounded-lg ${mode === 'BUY' ? 'bg-red-500 animate-pulse' : 'bg-blue-500 animate-pulse'}`}></div>
             </div>
 
             {/* Stock Selector */}
@@ -444,7 +441,7 @@ function MiniTradingConsole() {
                     }}
                     className={`w-full h-9 text-sm pl-3 pr-8 border border-gray-200 rounded-lg 
                bg-gray-50 hover:bg-white ${mode === 'BUY' ? 'hover:border-blue-500' : 'hover:border-red-500'} 
-               focus:ring-2 ${mode === 'BUY' ? 'focus:ring-blue-100' : 'focus:ring-red-100'} ${mode === 'BUY' ? 'focus:border-blue-500' : 'focus:border-red-500'} 
+               focus:ring-2 ${mode === 'BUY' ? 'focus:ring-red-100' : 'focus:ring-blue-100'} ${mode === 'BUY' ? 'focus:border-red-500' : 'focus:border-blue-500'} 
                transition-all duration-200 outline-none appearance-none cursor-pointer`}
                 >
                     {stocks.map(s => (
@@ -452,7 +449,7 @@ function MiniTradingConsole() {
                     ))}
                 </select>
                 {/* 커스텀 화살표 아이콘 (오른쪽 배치) */}
-                <div className={`absolute inset-y-0 right-3 flex items-center pointer-events-none text-gray-400 ${mode === 'BUY' ? 'group-hover:text-blue-500' : 'group-hover:text-red-500'}`}>
+                <div className={`absolute inset-y-0 right-3 flex items-center pointer-events-none text-gray-400 ${mode === 'BUY' ? 'group-hover:text-red-500' : 'group-hover:text-blue-500'}`}>
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
                     </svg>
@@ -467,7 +464,7 @@ function MiniTradingConsole() {
                     className={`
                         py-1 text-base font-bold flex items-center justify-center transition-all relative group rounded-lg
                         ${mode === 'BUY'
-                            ? 'bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] text-white border-b-2 border-blue-700 active:border-b-0 active:translate-y-[2px] shadow-[0_0_15px_var(--shadow-strong)] scale-105'
+                            ? 'bg-gradient-to-r from-red-400 to-red-600 text-white border-b-2 border-red-700 active:border-b-0 active:translate-y-[2px] shadow-[0_0_15px_var(--shadow-strong)] scale-105'
                             : 'bg-gray-100 text-gray-400 border-b-2 border-gray-200 hover:bg-gray-200'
                         }
                     `}
@@ -482,7 +479,7 @@ function MiniTradingConsole() {
                     className={`
                         py-1 text-base font-bold flex items-center justify-center transition-all relative group rounded-lg
                         ${mode === 'SELL'
-                            ? 'bg-gradient-to-r from-red-400 to-red-600 text-white border-b-2 border-red-700 active:border-b-0 active:translate-y-[2px] shadow-[0_0_15px_var(--shadow-strong)] scale-105'
+                            ? 'bg-gradient-to-r from-blue-400 to-blue-600 text-white border-b-2 border-blue-700 active:border-b-0 active:translate-y-[2px] shadow-[0_0_15px_var(--shadow-strong)] scale-105'
                             : 'bg-gray-100 text-gray-400 border-b-2 border-gray-200 hover:bg-gray-200'
                         }
                     `}
@@ -494,19 +491,19 @@ function MiniTradingConsole() {
 
             {/* Info Display (Holding / Balance) */}
             <div className="relative z-10 grid grid-cols-2 gap-2 px-1">
-                {/* HOLDING */}
-                <div className={`flex flex-col items-end p-1 rounded-sm border ${mode === 'SELL' ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-100'} transition-colors`}>
-                    <span className="text-[9px] text-gray-500 uppercase leading-none mb-0.5">보유 잔고</span>
-                    <span className={`font-bold leading-none ${mode === 'SELL' ? 'text-lg text-red-600' : 'text-sm text-gray-800'}`}>
-                        {currentHolding.toLocaleString()}
-                    </span>
-                </div>
 
                 {/* BALANCE */}
-                <div className={`flex flex-col items-end p-1 rounded-sm border ${mode === 'BUY' ? 'bg-blue-50 border-blue-200' : 'bg-gray-50 border-gray-100'} transition-colors`}>
+                <div className={`flex flex-col items-end p-1 rounded-sm border ${mode === 'BUY' ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-100'} transition-colors`}>
                     <span className="text-[9px] text-gray-500 uppercase leading-none mb-0.5">잔액</span>
-                    <span className={`font-bold leading-none ${mode === 'BUY' ? 'text-lg text-blue-600' : 'text-sm text-gray-800'}`}>
+                    <span className={`font-bold leading-none ${mode === 'BUY' ? 'text-lg text-red-600' : 'text-sm text-gray-800'}`}>
                         {formatKRW(user.balance)}
+                    </span>
+                </div>
+                {/* HOLDING */}
+                <div className={`flex flex-col items-end p-1 rounded-sm border ${mode === 'SELL' ? 'bg-blue-50 border-blue-200' : 'bg-gray-50 border-gray-100'} transition-colors`}>
+                    <span className="text-[9px] text-gray-500 uppercase leading-none mb-0.5">보유 잔고</span>
+                    <span className={`font-bold leading-none ${mode === 'SELL' ? 'text-lg text-blue-600' : 'text-sm text-gray-800'}`}>
+                        {currentHolding.toLocaleString()}
                     </span>
                 </div>
             </div>
@@ -517,7 +514,7 @@ function MiniTradingConsole() {
                 {/* Combined Row: QTY & TOT */}
                 <div className="grid grid-cols-2 gap-1 h-8">
                     {/* QTY Input */}
-                    <div className={`flex items-center gap-1 border ${mode === 'BUY' ? 'border-blue-300' : 'border-red-300'} bg-white p-0.5 rounded-sm h-full`}>
+                    <div className={`flex items-center gap-1 border ${mode === 'BUY' ? 'border-red-300' : 'border-blue-300'} bg-white p-0.5 rounded-sm h-full`}>
                         <div className="px-1 text-[12px] font-bold text-gray-500 shrink-0">수량</div>
                         <div className="w-px h-3 bg-gray-200 shrink-0"></div>
 
@@ -527,7 +524,7 @@ function MiniTradingConsole() {
                                 const current = quantity === '' ? 0 : quantity;
                                 if (current > 0) handleQuantityChange(String(current - 1));
                             }}
-                            className="w-5 h-full flex items-center justify-center bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all rounded-full"
+                            className="w-4 h-4 flex items-center justify-center bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all rounded-full"
                         >
                             <Minus size={10} className="text-gray-600" />
                         </button>
@@ -537,7 +534,7 @@ function MiniTradingConsole() {
                             placeholder="0"
                             value={quantity}
                             onChange={(e) => handleQuantityChange(e.target.value)}
-                            className="flex-1 text-base font-bold p-0 text-center focus:outline-none min-w-0 no-spinner"
+                            className="flex-1 text-sm font-bold p-0 text-center focus:outline-none min-w-0 no-spinner"
                         />
 
                         {/* Plus Button */}
@@ -546,7 +543,7 @@ function MiniTradingConsole() {
                                 const current = quantity === '' ? 0 : quantity;
                                 handleQuantityChange(String(current + 1));
                             }}
-                            className="w-5 h-full flex items-center justify-center bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all rounded-full"
+                            className="w-4 h-4 flex items-center justify-center bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all rounded-full"
                         >
                             <Plus size={10} className="text-gray-600" />
                         </button>
@@ -561,8 +558,8 @@ function MiniTradingConsole() {
                                 }
                             }}
                             className={`
-                                ml-1 px-1 py-0 text-[9px] font-bold hover:opacity-80 transition-opacity rounded bg-gray-100 shrink-0 h-full flex items-center
-                                ${mode === 'BUY' ? 'text-blue-500' : 'text-red-500'}
+                                ml-1 px-1 py-1 text-[9px] font-bold hover:opacity-80 transition-opacity rounded-lg bg-gray-100 shrink-0 h-full flex items-center
+                                ${mode === 'BUY' ? 'text-red-500' : 'text-blue-500'}
                             `}
                         >
                             MAX
@@ -570,7 +567,7 @@ function MiniTradingConsole() {
                     </div>
 
                     {/* TOT Display */}
-                    <div className={`flex items-center gap-0 border ${mode === 'BUY' ? 'border-blue-300' : 'border-red-300'} bg-gray-50 p-0.5 rounded-sm h-full`}>
+                    <div className={`flex items-center gap-0 border ${mode === 'BUY' ? 'border-red-300' : 'border-blue-300'} bg-gray-50 p-0.5 rounded-sm h-full`}>
                         <div className="px-1 text-[12px] font-bold text-gray-500 shrink-0">총액</div>
                         <div className={`flex-1 text-base font-bold text-right p-0 truncate`}>
                             {totalCost.toLocaleString()}
@@ -586,13 +583,13 @@ function MiniTradingConsole() {
                         w-full py-1.5 text-base font-bold text-white rounded-sm shadow-sm
                         transition-all flex items-center justify-center gap-2
                         ${mode === 'BUY'
-                            ? 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 disabled:bg-blue-300'
-                            : 'bg-red-600 hover:bg-red-500 active:bg-red-700 disabled:bg-red-300'
+                            ? 'bg-red-600 hover:bg-red-500 active:bg-red-700 disabled:bg-red-300'
+                            : 'bg-blue-600 hover:bg-blue-500 active:bg-blue-700 disabled:bg-blue-300'
                         }
                         disabled:cursor-not-allowed disabled:shadow-none
                     `}
                 >
-                    {mode === 'BUY' ? '매수 주문' : '매도 주문'}
+                    주문
                 </button>
             </div>
 
@@ -606,6 +603,6 @@ function MiniTradingConsole() {
                     object-fit: contain !important;
                 }
             `}</style>
-        </div>
+        </div >
     );
 }
