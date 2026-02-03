@@ -148,6 +148,25 @@ public class User extends BaseTimeEntity {
         this.canStream = canStream;
     }
 
+    /**
+     * ROI 계산 (커스텀 현재 자산 기준)
+     * 
+     * @param currentBalance 현재 총 자산 (잔액 + 주식 등)
+     * @return ROI (소수점 4자리, %)
+     */
+    public BigDecimal calculateROI(BigDecimal currentBalance) {
+        BigDecimal initialBal = getInitialBalance();
+
+        if (currentBalance == null || initialBal.compareTo(BigDecimal.ZERO) == 0) {
+            return BigDecimal.ZERO;
+        }
+
+        BigDecimal profit = currentBalance.subtract(initialBal);
+        return profit.divide(initialBal, 4, java.math.RoundingMode.HALF_UP)
+                .multiply(BigDecimal.valueOf(100))
+                .setScale(4, java.math.RoundingMode.HALF_UP);
+    }
+
     // --- Relationships for Hard Delete (Cascade) ---
     @OneToMany(mappedBy = "user", cascade = CascadeType.REMOVE, orphanRemoval = true)
     private java.util.List<com.ragohaltte.backend.holding.entity.Holding> holdings = new java.util.ArrayList<>();

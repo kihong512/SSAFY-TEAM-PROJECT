@@ -11,4 +11,6 @@ public class SystemSettingsRequest {
     // Scheduling fields
     private BigDecimal scheduledLotteryTicketPrice;
     private Integer scheduledLotteryRound;
+
+    private Boolean noticeEnabled;
 }
