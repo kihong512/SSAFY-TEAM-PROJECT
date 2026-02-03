@@ -46,4 +46,10 @@ public interface LotteryRoundRepository extends JpaRepository<LotteryRound, Long
      */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     Optional<LotteryRound> findTopByWinnerTicketIdIsNullOrderByRoundNumberDesc();
+
+    /**
+     * 가장 최신 라운드 조회 (PESSIMISTIC_WRITE Lock) - 라운드 생성 시 동시성 제어용
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<LotteryRound> findTopByOrderByRoundNumberDesc();
 }
