@@ -1,8 +1,6 @@
 package com.ragohaltte.backend.admin.service;
 
 import com.ragohaltte.backend.common.scheduler.GameScheduler;
-import com.ragohaltte.backend.holding.entity.Holding;
-import com.ragohaltte.backend.holding.repository.HoldingRepository;
 import com.ragohaltte.backend.asset.entity.Asset;
 import com.ragohaltte.backend.price.repository.PriceHistoryRepository;
 import com.ragohaltte.backend.price.entity.PriceHistory;
@@ -26,7 +24,6 @@ public class AdminService {
 
     private final GameScheduler gameScheduler;
     private final UserRepository userRepository;
-    private final HoldingRepository holdingRepository;
     private final PriceHistoryRepository priceHistoryRepository;
 
     // --- Game Control ---
@@ -57,17 +54,38 @@ public class AdminService {
     // --- User Management ---
     @Transactional(readOnly = true)
     public List<UserResponse> getAllUsers() {
-        return userRepository.findAll().stream()
-                .map(this::buildUserResponseWithTotalAssets)
+        // 1. Fetch Join으로 User + Holding + Asset 한 번에 로딩
+        List<User> users = userRepository.findAllWithHoldingsAndAssets();
+
+        // 2. 현재 게임 날짜
+        LocalDate currentGameDate = gameScheduler.getCurrentGameDate();
+
+        // 3. 모든 Asset의 PriceHistory를 한 번에 조회 (캐싱)
+        List<Asset> allAssets = users.stream()
+                .flatMap(u -> u.getHoldings().stream()) // Use already fetched holdings
+                .map(h -> h.getAsset())
+                .distinct()
+                .toList();
+
+        // Asset별 가격 캐싱
+        Map<Long, BigDecimal> priceCache = new java.util.HashMap<>();
+        for (Asset asset : allAssets) {
+            BigDecimal price = getCurrentPrice(asset, currentGameDate);
+            priceCache.put(asset.getId(), price);
+        }
+
+        // 4. UserResponse 생성 (캐시 사용)
+        return users.stream()
+                .map(user -> buildUserResponseWithCache(user, priceCache))
                 .collect(Collectors.toList());
     }
 
     /**
-     * 총자산 기준 UserResponse 생성
+     * 총자산 기준 UserResponse 생성 (PriceCache 사용)
      */
-    private UserResponse buildUserResponseWithTotalAssets(User user) {
-        // 총자산 계산 (잔액 + 주식 평가액)
-        BigDecimal totalAssets = calculateTotalAssets(user);
+    private UserResponse buildUserResponseWithCache(User user, Map<Long, BigDecimal> priceCache) {
+        // 총자산 계산 (캐시된 가격 사용)
+        BigDecimal totalAssets = calculateTotalAssetsWithCache(user, priceCache);
 
         // ROI 계산: User 엔티티 메서드 재사용
         BigDecimal roi = user.calculateROI(totalAssets);
@@ -83,30 +101,21 @@ public class AdminService {
     }
 
     /**
-     * 총자산 계산 (현금 + 주식 평가액)
+     * 총자산 계산 (캐시된 가격 사용)
      */
-    private BigDecimal calculateTotalAssets(User user) {
+    private BigDecimal calculateTotalAssetsWithCache(User user, Map<Long, BigDecimal> priceCache) {
         BigDecimal cash = user.getTotalBalance();
-        BigDecimal stockValue = calculateStockValue(user);
+
+        // 이미 Fetch Join으로 로딩된 holdings 사용
+        BigDecimal stockValue = user.getHoldings().stream()
+                .filter(h -> h.getQuantity().compareTo(BigDecimal.ZERO) > 0)
+                .map(h -> {
+                    BigDecimal price = priceCache.getOrDefault(h.getAsset().getId(), BigDecimal.ZERO);
+                    return price.multiply(h.getQuantity());
+                })
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
         return cash.add(stockValue);
-    }
-
-    /**
-     * 보유 주식 평가액 계산
-     */
-    private BigDecimal calculateStockValue(User user) {
-        List<Holding> holdings = holdingRepository.findByUser(user);
-        LocalDate currentGameDate = gameScheduler.getCurrentGameDate();
-
-        BigDecimal totalStockValue = BigDecimal.ZERO;
-        for (Holding holding : holdings) {
-            if (holding.getQuantity().compareTo(BigDecimal.ZERO) > 0) {
-                BigDecimal currentPrice = getCurrentPrice(holding.getAsset(), currentGameDate);
-                totalStockValue = totalStockValue.add(
-                        currentPrice.multiply(holding.getQuantity()));
-            }
-        }
-        return totalStockValue;
     }
 
     /**
