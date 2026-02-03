@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 
 import { toast } from "sonner";
 import { Shield, Settings, Play, Pause, RotateCcw, RefreshCw, FileText, Trash2, Plus, Pencil, Coins, Bell, ChevronsLeft, ChevronsRight, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -59,6 +60,7 @@ export function AdminDashboard() {
     const [lotteryPrice, setLotteryPrice] = useState("");
     const [scheduledPrice, setScheduledPrice] = useState("");
     const [scheduledRound, setScheduledRound] = useState("");
+    const [noticeEnabled, setNoticeEnabled] = useState(true);
 
     const logBoxRef = useRef<HTMLDivElement>(null);
 
@@ -122,11 +124,24 @@ export function AdminDashboard() {
             if (res.data) {
                 setInitialCapital(res.data.initialCapital);
                 setLotteryPrice(res.data.lotteryTicketPrice);
+                setNoticeEnabled(res.data.noticeEnabled ?? true);
                 if (res.data.scheduledLotteryTicketPrice) setScheduledPrice(res.data.scheduledLotteryTicketPrice);
                 if (res.data.scheduledLotteryRound) setScheduledRound(res.data.scheduledLotteryRound);
             }
         } catch (e: any) {
             console.error("Failed to fetch system settings:", e);
+        }
+    };
+
+    const toggleNoticeSystem = async () => {
+        try {
+            await axiosClient.put('/admin/system/settings', {
+                noticeEnabled: !noticeEnabled
+            });
+            setNoticeEnabled(!noticeEnabled);
+            toast.success(`공지 시스템 ${!noticeEnabled ? '활성화' : '비활성화'}됨`);
+        } catch (error: any) {
+            toast.error('설정 변경 실패');
         }
     };
 
@@ -704,6 +719,27 @@ export function AdminDashboard() {
                                             </div>
                                         </div>
                                         <p className="text-xs text-gray-400 mt-1">입력 시 해당 회차부터 가격이 자동 변경됩니다.</p>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <div>
+                                        <Label className="text-base font-bold text-slate-700 flex items-center gap-2">
+                                            <Bell className="w-4 h-4" /> 공지사항 시스템
+                                        </Label>
+                                        <p className="text-xs text-gray-500 mb-2">전체 유저에게 공지 기능을 켜거나 끕니다.</p>
+                                        <div className="flex items-center justify-between p-3 bg-white border rounded-lg shadow-sm">
+                                            <span className="text-sm font-medium text-gray-700">
+                                                {noticeEnabled ? "✅ 활성화" : "❌ 비활성화"}
+                                            </span>
+                                            <Switch
+                                                checked={noticeEnabled}
+                                                onCheckedChange={toggleNoticeSystem}
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="p-3 bg-blue-50 text-blue-800 text-xs rounded-lg border border-blue-200">
+                                        ℹ️ <strong>참고:</strong> 관리자는 설정과 무관하게 모든 공지를 볼 수 있습니다.
                                     </div>
                                 </div>
                             </div>

@@ -44,6 +44,10 @@ public class GameState {
     @Column(name = "scheduled_lottery_round")
     private Integer scheduledLotteryRound;
 
+    @Column(name = "notice_enabled")
+    @Builder.Default
+    private Boolean noticeEnabled = true;
+
     public void update(Boolean isPlaying, LocalDate gameDate, Integer gameSpeed, LocalDate autoStopDate) {
         if (isPlaying != null)
             this.isPlaying = isPlaying;

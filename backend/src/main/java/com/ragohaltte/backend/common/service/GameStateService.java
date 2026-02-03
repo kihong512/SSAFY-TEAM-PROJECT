@@ -152,4 +152,18 @@ public class GameStateService {
         }
         return state.getLotteryTicketPrice();
     }
+
+    @Transactional(readOnly = true)
+    public Boolean isNoticeEnabled() {
+        GameState state = getOrCreateState();
+        return state.getNoticeEnabled() != null ? state.getNoticeEnabled() : true;
+    }
+
+    @Transactional
+    public void setNoticeEnabled(Boolean enabled) {
+        log.info("공지 시스템 상태 변경: {}", enabled);
+        GameState state = getOrCreateState();
+        state.setNoticeEnabled(enabled);
+        gameStateRepository.save(state);
+    }
 }
