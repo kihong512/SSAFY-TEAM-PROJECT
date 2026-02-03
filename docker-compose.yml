@@ -45,7 +45,9 @@ services:
       - db
       - redis
     networks:
-      - app-network
+      app-network:
+        aliases:
+          - backend
 
   backend-green:
     build: 
@@ -63,7 +65,9 @@ services:
       - db
       - redis
     networks:
-      - app-network
+      app-network:
+        aliases:
+          - backend
 
   # 3. 프론트엔드 서비스
   frontend:
