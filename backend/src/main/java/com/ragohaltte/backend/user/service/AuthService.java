@@ -94,6 +94,7 @@ public class AuthService {
     /**
      * 이메일 인증 코드 확인
      * 인증 코드만 검증하고, 실제 이메일은 계정 업그레이드 시점에 저장됩니다.
+     * 인증 코드만 검증하고, 실제 이메일은 계정 업그레이드 시점에 저장됩니다.
      */
     @Transactional
     public void verifyEmail(VerifyEmailRequest request, String userId) {
@@ -108,6 +109,7 @@ public class AuthService {
         }
 
         // 인증 완료 (EmailVerification 테이블만 업데이트)
+        // 인증 완료 (EmailVerification 테이블만 업데이트)
         verification.verify();
 
         // 🔧 변경: User 엔티티에는 이메일을 저장하지 않음
@@ -115,6 +117,7 @@ public class AuthService {
         // user.verifyEmail(request.getEmail()); // 제거
         // userRepository.save(user); // 제거
 
+        log.info("✅ Email code verified (not saved to User yet): {}", request.getEmail());
         log.info("✅ Email code verified (not saved to User yet): {}", request.getEmail());
     }
 
@@ -160,6 +163,7 @@ public class AuthService {
         // 새 JWT 토큰 발급 - loginId 사용
         String token = jwtTokenProvider.createToken(user.getLoginId(), "ROLE_" + user.getRole().name());
 
+        log.info("✅ Account upgraded with email: {} → {}", userId, request.getLoginId());
         log.info("✅ Account upgraded with email: {} → {}", userId, request.getLoginId());
         return token;
     }
