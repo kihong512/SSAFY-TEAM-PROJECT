@@ -349,8 +349,21 @@ public class LotteryServiceImpl implements LotteryService {
         }
 
         private LotteryRound createNewRound() {
-                Integer nextRoundNumber = lotteryRoundRepository
-                                .findFirstByOrderByRoundNumberDesc()
+                // [Concurrency Fix] 라운드 생성 시 PESSIMISTIC_LOCK을 사용하여 동시성 제어
+                // 가장 최신 라운드를 락을 걸고 조회
+                java.util.Optional<LotteryRound> latestRoundOpt = lotteryRoundRepository.findTopByOrderByRoundNumberDesc();
+
+                // 1. 만약 최신 라운드가 존재하고, 그 라운드가 활성 상태라면(아직 당첨자 없고 꽉 차지 않음),
+                //    새로 만들지 말고 그 라운드를 반환 (Double Check Locking 패턴)
+                if (latestRoundOpt.isPresent()) {
+                    LotteryRound latest = latestRoundOpt.get();
+                    if (latest.getWinnerTicketId() == null && latest.getCurrentSequence() < latest.getTargetSequence()) {
+                        log.info("♻️ [Concurrency Double-Check] Found existing active Round {}. Reusing it.", latest.getRoundNumber());
+                        return latest;
+                    }
+                }
+
+                Integer nextRoundNumber = latestRoundOpt
                                 .map(round -> round.getRoundNumber() + 1)
                                 .orElse(1);
 
@@ -367,6 +380,7 @@ public class LotteryServiceImpl implements LotteryService {
                                 .burnAmount(BigDecimal.ZERO)
                                 .build();
 
+                log.info("🆕 Created New Round {} with price {}", nextRoundNumber, nextPrice);
                 return lotteryRoundRepository.save(newRound);
         }
 
