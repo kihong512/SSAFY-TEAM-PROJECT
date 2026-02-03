@@ -651,7 +651,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                                 {new Date(tx.timestamp).toLocaleString(undefined, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                                             </td>
                                                             <td className="py-2 text-center text-[#314158] font-semibold">
-                                                                {tx.stockName}
+                                                                {tx.stockName || getStock(tx.stockId)?.name}
                                                             </td>
                                                             <td className="py-2 text-center">
                                                                 <span className={`text-[10px] px-2 py-0.5 rounded font-semibold ${tx.type === 'buy'
@@ -1042,17 +1042,17 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         const confirmed = window.confirm(
                             "계정 연동을 중단하시겠습니까?\n" +
                             "진행 중인 인증 내역이 초기화됩니다.\n" +
-                            (linkStep === "verify" 
-                                ? "이메일 인증을 다시 처음부터 진행해야 합니다." 
+                            (linkStep === "verify"
+                                ? "이메일 인증을 다시 처음부터 진행해야 합니다."
                                 : "인증 코드를 다시 받아야 합니다.")
                         );
-                        
+
                         // 사용자가 취소를 선택하면 다이얼로그를 닫지 않음
                         if (!confirmed) {
                             return;
                         }
                     }
-                    
+
                     // Reset state when dialog closes
                     setLinkStep("email");
                     setLinkEmail("");
@@ -1062,7 +1062,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     setLinkNickname(user.nickname || "");
                     setLinkPassword("");
                 }
-                
+
                 setIsLinkAccountOpen(open);
             }}>
                 <DialogContent className="bg-white border-slate-200 text-slate-900">
