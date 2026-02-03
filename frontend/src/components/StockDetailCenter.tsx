@@ -124,15 +124,6 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                 return;
             }
             onTrade(stock.id, stock.name, quantity, true, currentPrice);
-            toast.success(`매수 성공! ${stock.name} ${quantity}주`, {
-                description: `Total: ₩${(currentPrice * quantity).toLocaleString()}`,
-                style: {
-                    background: '#D1FAE5',
-                    border: '2px solid #10B981',
-                    color: '#065F46',
-                    fontFamily: 'VT323, monospace'
-                }
-            });
         } else {
             const item = user.portfolio?.find(p => p.stockId === stock.id);
             if (!item || item.quantity < quantity) {
@@ -148,15 +139,6 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                 return;
             }
             onTrade(stock.id, stock.name, quantity, false, currentPrice);
-            toast.success(`매도 성공! ${stock.name} ${quantity}주`, {
-                description: `Total: ₩${(currentPrice * quantity).toLocaleString()}`,
-                style: {
-                    background: '#DBEAFE',
-                    border: '2px solid #3B82F6',
-                    color: '#1E3A8A',
-                    fontFamily: 'VT323, monospace'
-                }
-            });
         }
     };
 
