@@ -24,12 +24,14 @@ public class NoticeController {
     @GetMapping
     @Operation(summary = "공지사항 목록 조회", description = "공지사항 목록을 조회합니다.")
     public ResponseEntity<List<NoticeResponse>> getNotices(
-            @RequestParam(required = false, defaultValue = "false") Boolean activeOnly
-    ) {
-        List<NoticeResponse> notices = activeOnly 
-                ? noticeService.getActiveNotices() 
-                : noticeService.getAllNotices();
-        return ResponseEntity.ok(notices);
+            @RequestParam(required = false, defaultValue = "false") Boolean activeOnly) {
+        // 관리자는 항상 모든 공지를 볼 수 있음 (시스템 설정 무관)
+        if (isAdmin()) {
+            return ResponseEntity.ok(noticeService.getAllNotices());
+        }
+
+        // 일반 유저는 무조건 활성화된 공지만 조회 (시스템 토글 확인)
+        return ResponseEntity.ok(noticeService.getActiveNotices());
     }
 
     @GetMapping("/{noticeId}")
@@ -51,9 +53,8 @@ public class NoticeController {
     @PutMapping("/{noticeId}")
     @Operation(summary = "공지사항 수정 (ADMIN)", description = "관리자 권한으로 공지사항을 수정합니다.")
     public ResponseEntity<NoticeResponse> updateNotice(
-            @PathVariable Long noticeId, 
-            @RequestBody NoticeRequest request
-    ) {
+            @PathVariable Long noticeId,
+            @RequestBody NoticeRequest request) {
         NoticeResponse notice = noticeService.updateNotice(noticeId, request);
         return ResponseEntity.ok(notice);
     }
@@ -64,7 +65,7 @@ public class NoticeController {
         noticeService.deleteNotice(noticeId);
         return ResponseEntity.ok().build();
     }
-    
+
     /**
      * 현재 인증된 사용자 ID 가져오기
      */
@@ -73,7 +74,7 @@ public class NoticeController {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             if (authentication != null) {
                 Object principal = authentication.getPrincipal();
-                
+
                 if (principal instanceof com.ragohaltte.backend.common.security.CustomUserDetails) {
                     return ((com.ragohaltte.backend.common.security.CustomUserDetails) principal).getId();
                 } else if (principal instanceof String) {
@@ -85,5 +86,20 @@ public class NoticeController {
         }
         return null;
     }
-}
 
+    /**
+     * 현재 사용자가 관리자인지 확인
+     */
+    private boolean isAdmin() {
+        try {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication != null && authentication.getAuthorities() != null) {
+                return authentication.getAuthorities().stream()
+                        .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_ADMIN"));
+            }
+        } catch (Exception e) {
+            // 인증 정보 확인 실패 시 false 반환
+        }
+        return false;
+    }
+}

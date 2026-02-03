@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ragohaltte.backend.common.service.GameStateService;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -17,9 +19,10 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class NoticeService {
-    
+
     private final NoticeRepository noticeRepository;
     private final UserRepository userRepository;
+    private final GameStateService gameStateService;
 
     /**
      * 전체 공지사항 목록 조회 (최신순)
@@ -35,6 +38,9 @@ public class NoticeService {
      * 활성화된 공지사항만 조회
      */
     public List<NoticeResponse> getActiveNotices() {
+        if (!gameStateService.isNoticeEnabled()) {
+            return Collections.emptyList();
+        }
         return noticeRepository.findByIsActiveTrueOrderByCreatedAtDesc()
                 .stream()
                 .map(NoticeResponse::from)
@@ -56,14 +62,14 @@ public class NoticeService {
     @Transactional
     public NoticeResponse createNotice(NoticeRequest request, Long authorId) {
         User author = userRepository.findById(authorId).orElse(null);
-        
+
         Notice notice = Notice.builder()
                 .title(request.getTitle())
                 .content(request.getContent())
                 .author(author)
                 .isActive(request.getIsActive() != null ? request.getIsActive() : true)
                 .build();
-        
+
         Notice savedNotice = noticeRepository.save(notice);
         return NoticeResponse.from(savedNotice);
     }
@@ -75,9 +81,9 @@ public class NoticeService {
     public NoticeResponse updateNotice(Long noticeId, NoticeRequest request) {
         Notice notice = noticeRepository.findById(noticeId)
                 .orElseThrow(() -> new RuntimeException("공지사항을 찾을 수 없습니다."));
-        
+
         notice.update(request.getTitle(), request.getContent());
-        
+
         if (request.getIsActive() != null) {
             if (request.getIsActive()) {
                 notice.activate();
@@ -85,7 +91,7 @@ public class NoticeService {
                 notice.deactivate();
             }
         }
-        
+
         return NoticeResponse.from(notice);
     }
 
@@ -100,4 +106,3 @@ public class NoticeService {
         noticeRepository.deleteById(noticeId);
     }
 }
-

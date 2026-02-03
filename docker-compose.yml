@@ -55,9 +55,12 @@ services:
       dockerfile: Dockerfile
     container_name: backend-green
     volumes:
-      - ./application-secret.yml:/app/application-secret.yml
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - /home/ubuntu/app/application-secret.yml:/app/application-secret.yml
     environment:
-      - SPRING_PROFILES_ACTIVE=prod
+      - TZ=Asia/Seoul
+      - SPRING_PROFILES_ACTIVE=prod,secret
       - SPRING_CONFIG_IMPORT=file:/app/application-secret.yml
     ports:
       - "8082:8080"

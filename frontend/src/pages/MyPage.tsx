@@ -393,6 +393,34 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     <span className="text-xl font-bold text-slate-800 tracking-tight">마이페이지</span>
                 </div>
 
+                {user.role === 'GUEST' && (
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <button
+                                className="relative overflow-hidden group flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl shadow-lg hover:shadow-blue-500/30 hover:scale-[1.02] transition-all duration-300 mx-4"
+                                onClick={openLinkAccount}
+                            >
+                                <div className="absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-in-out"></div>
+                                <div className="p-1.5 bg-white/20 rounded-lg">
+                                    <Link size={20} className="text-white" />
+                                </div>
+                                <div className="flex flex-col items-start leading-none">
+                                    <span className="text-[10px] text-blue-100 font-medium mb-0.5">데이터를 안전하게 보관하세요</span>
+                                    <span className="text-base font-bold tracking-tight">계정 연동하기</span>
+                                </div>
+                            </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom" className="bg-gray-900/95 backdrop-blur-md border-white/10">
+                            <div className="flex flex-col gap-1">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-lg">🔗</span>
+                                    <span className="text-sm text-[#FFD700] font-bold">계정 연동</span>
+                                </div>
+                                <span className="text-gray-300 text-xs">게스트 계정을 이메일로 연결하여<br />📋<span className="text-blue-300 font-bold">투자 성향 결과표</span>와 📦<span className="text-amber-300 font-bold">상품</span>을 받아가세요</span>
+                            </div>
+                        </TooltipContent>
+                    </Tooltip>
+                )}
                 {/* Balance Info Box & Desktop Actions */}
                 <div className="flex flex-col xl:flex-row items-center gap-4 w-full xl:w-auto">
                     <div className="flex items-center border border-slate-200 rounded-lg p-1 w-full xl:w-auto bg-white/50 shadow-sm">
@@ -415,82 +443,44 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     </div>
 
                     {/* Desktop Actions */}
-                    <div className="hidden xl:flex justify-end gap-2 pr-2">
-                        {user.role === 'GUEST' && (
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <button
-                                        className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-blue-600 text-blue-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm cursor-pointer"
-                                        onClick={openLinkAccount}
-                                    >
-                                        <Link size={18} />
-                                    </button>
-                                </TooltipTrigger>
-                                <TooltipContent side="bottom" className="bg-gray-900/95 backdrop-blur-md border-white/10">
-                                    <div className="flex flex-col gap-1">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-lg">🔗</span>
-                                            <span className="text-[#FFD700] font-bold">계정 연동</span>
-                                        </div>
-                                        <span className="text-gray-300 text-xs pl-7">게스트 계정을 이메일로 연결하여<br />📋<span className="text-blue-300 font-bold">투자 성향 결과표</span>와 📦<span className="text-amber-300 font-bold">상품</span>을 받아가세요</span>
-                                    </div>
-                                </TooltipContent>
-                            </Tooltip>
-                        )}
+                    <div className="hidden xl:flex justify-end gap-3 pr-2">
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <button
-                                    className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-800 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-sm cursor-pointer"
+                                    className="flex items-center gap-2 px-3 py-3.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-800 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-sm cursor-pointer"
                                     onClick={() => setIsEditProfileOpen(true)}
                                 >
-                                    <Settings size={18} />
+                                    <Settings size={20} />
+                                    <span className="text-base font-bold">계정 설정</span>
                                 </button>
                             </TooltipTrigger>
                             <TooltipContent side="bottom" className="bg-gray-900/95 backdrop-blur-md border-white/10">
-                                <div className="flex flex-col gap-1">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-lg">⚙️</span>
-                                        <span className="text-[#FFD700] font-bold">계정 설정</span>
-                                    </div>
-                                    <span className="text-gray-300 text-[11px] pl-7">회원정보 수정 및 계정 초기화</span>
-                                </div>
+                                <span className="text-gray-300 font-bold text-[12px]">회원정보 수정 및 계정 초기화</span>
                             </TooltipContent>
                         </Tooltip>
+
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <button
-                                    className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-amber-300 text-amber-500 hover:text-amber-600 hover:border-amber-400 hover:bg-amber-50 transition-all shadow-sm cursor-pointer"
+                                    className="flex items-center gap-2 px-3 py-3.5 rounded-lg bg-white border border-amber-300 text-amber-600 hover:text-amber-700 hover:border-amber-400 hover:bg-amber-50 transition-all shadow-sm cursor-pointer"
                                     onClick={() => window.open("https://forms.gle/tyHL4H2R7tu1eLVc6", "_blank")}
                                 >
-                                    <MessageCircle size={18} />
+                                    <MessageCircle size={20} />
+                                    <span className="text-base font-bold">문의사항</span>
                                 </button>
                             </TooltipTrigger>
                             <TooltipContent side="bottom" className="bg-gray-900/95 backdrop-blur-md border-white/10">
-                                <div className="flex flex-col gap-1">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-lg">💬</span>
-                                        <span className="text-[#FFD700] font-bold">문의사항</span>
-                                    </div>
-                                    <span className="text-gray-300 text-[11px] pl-7">버그 제보 및 건의사항</span>
-                                </div>
+                                <span className="text-gray-300 font-bold text-[12px]">버그 제보 및 건의사항</span>
                             </TooltipContent>
                         </Tooltip>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <button
-                                    className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-red-200 text-red-500 hover:text-red-600 hover:border-red-300 hover:bg-red-50 transition-all shadow-sm cursor-pointer"
-                                    onClick={logout}
-                                >
-                                    <ArrowLeft size={18} className="rotate-180" />
-                                </button>
-                            </TooltipTrigger>
-                            <TooltipContent side="bottom" className="bg-gray-900/95 backdrop-blur-md border-white/10">
-                                <div className="flex items-center gap-2">
-                                    <span className="text-lg">🚪</span>
-                                    <span className="text-white font-medium">로그아웃</span>
-                                </div>
-                            </TooltipContent>
-                        </Tooltip>
+
+                        <button
+                            className="flex items-center gap-2 px-3 py-3.5 rounded-lg bg-white border border-red-200 text-red-600 hover:text-red-700 hover:border-red-300 hover:bg-red-50 transition-all shadow-sm cursor-pointer"
+                            onClick={logout}
+                        >
+                            <ArrowLeft size={20} className="rotate-180" />
+                            <span className="text-base font-bold">로그아웃</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -651,7 +641,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                                 {new Date(tx.timestamp).toLocaleString(undefined, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                                             </td>
                                                             <td className="py-2 text-center text-[#314158] font-semibold">
-                                                                {tx.stockName}
+                                                                {tx.stockName || getStock(tx.stockId)?.name}
                                                             </td>
                                                             <td className="py-2 text-center">
                                                                 <span className={`text-[10px] px-2 py-0.5 rounded font-semibold ${tx.type === 'buy'
@@ -1032,10 +1022,27 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 </DialogContent>
             </Dialog>
 
+
             {/* Link Account Wizard Dialog */}
             <Dialog open={isLinkAccountOpen} onOpenChange={(open) => {
-                setIsLinkAccountOpen(open);
+                // 닫으려고 할 때 (open === false)
                 if (!open) {
+                    // 2단계 또는 3단계 진행 중이면 경고창 띄우기
+                    if (linkStep === "verify" || linkStep === "setup") {
+                        const confirmed = window.confirm(
+                            "계정 연동을 중단하시겠습니까?\n" +
+                            "진행 중인 인증 내역이 초기화됩니다.\n" +
+                            (linkStep === "verify"
+                                ? "이메일 인증을 다시 처음부터 진행해야 합니다."
+                                : "인증 코드를 다시 받아야 합니다.")
+                        );
+
+                        // 사용자가 취소를 선택하면 다이얼로그를 닫지 않음
+                        if (!confirmed) {
+                            return;
+                        }
+                    }
+
                     // Reset state when dialog closes
                     setLinkStep("email");
                     setLinkEmail("");
@@ -1045,6 +1052,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     setLinkNickname(user.nickname || "");
                     setLinkPassword("");
                 }
+
+                setIsLinkAccountOpen(open);
             }}>
                 <DialogContent className="bg-white border-slate-200 text-slate-900">
                     <DialogHeader>

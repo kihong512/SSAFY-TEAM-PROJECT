@@ -124,15 +124,6 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                 return;
             }
             onTrade(stock.id, stock.name, quantity, true, currentPrice);
-            toast.success(`매수 성공! ${stock.name} ${quantity}주`, {
-                description: `Total: ₩${(currentPrice * quantity).toLocaleString()}`,
-                style: {
-                    background: '#D1FAE5',
-                    border: '2px solid #10B981',
-                    color: '#065F46',
-                    fontFamily: 'VT323, monospace'
-                }
-            });
         } else {
             const item = user.portfolio?.find(p => p.stockId === stock.id);
             if (!item || item.quantity < quantity) {
@@ -148,15 +139,6 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                 return;
             }
             onTrade(stock.id, stock.name, quantity, false, currentPrice);
-            toast.success(`매도 성공! ${stock.name} ${quantity}주`, {
-                description: `Total: ₩${(currentPrice * quantity).toLocaleString()}`,
-                style: {
-                    background: '#DBEAFE',
-                    border: '2px solid #3B82F6',
-                    color: '#1E3A8A',
-                    fontFamily: 'VT323, monospace'
-                }
-            });
         }
     };
 
@@ -357,7 +339,9 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                                         const max = tradeMode === "buy"
                                             ? Math.floor(user.balance / currentPrice)
                                             : currentHolding;
-                                        setQuantity(Math.max(1, max));
+                                        // If max is 0, set to 0. Otherwise set to max.
+                                        // Previously it was defaults to 1 even if max is 0.
+                                        setQuantity(max);
                                     }}
                                     className="text-[clamp(7px,0.9vw,10px)] font-bold bg-slate-200 px-1 py-0.5 rounded text-slate-800 hover:bg-slate-300 transition-colors"
                                 >

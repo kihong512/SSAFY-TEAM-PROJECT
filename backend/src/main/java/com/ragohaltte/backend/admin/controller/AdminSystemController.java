@@ -20,6 +20,7 @@ public class AdminSystemController {
         response.setLotteryTicketPrice(gameStateService.getLotteryTicketPrice());
         response.setScheduledLotteryTicketPrice(gameStateService.getScheduledLotteryTicketPrice());
         response.setScheduledLotteryRound(gameStateService.getScheduledLotteryRound());
+        response.setNoticeEnabled(gameStateService.isNoticeEnabled());
         return ResponseEntity.ok(response);
     }
 
@@ -30,6 +31,11 @@ public class AdminSystemController {
                     request.getScheduledLotteryRound());
         }
         gameStateService.updateSettings(request.getInitialCapital(), request.getLotteryTicketPrice());
+
+        if (request.getNoticeEnabled() != null) {
+            gameStateService.setNoticeEnabled(request.getNoticeEnabled());
+        }
+
         return ResponseEntity.ok("System settings updated successfully");
     }
 }

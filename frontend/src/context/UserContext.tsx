@@ -4,7 +4,7 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { guestLogin, getMyInfo, updateProfile, withdrawUser } from '../api/userApi';
 import { sendVerificationCode, verifyEmail, upgradeAccount, login as loginWithCredentials } from '../api/authApi';
-import { buyStock, sellStock, fetchTradeHistory } from '../api/tradeApi';
+import { buyStock, sellStock } from '../api/tradeApi';
 import { fetchMyHoldings } from '../api/holdingApi';
 import { fetchRecentNews } from '../api/newsApi';
 import { lotteryApi } from '../api/lotteryApi';
@@ -89,7 +89,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             try {
                 return JSON.parse(cached);
             } catch (e) {
-                console.error('Failed to parse cached news', e);
+                console.error('뉴스 캐시 파싱 실패', e);
                 return [];
             }
         }
@@ -129,17 +129,19 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 // Fetch holdings
                 const holdings = await fetchMyHoldings();
 
-                // Fetch trade history
-                const trades = await fetchTradeHistory();
-                const transactions = trades.map(t => ({
-                    id: t.id.toString(),
-                    stockId: '', // Backend history doesn't provide assetId currently, but we show stockName
-                    stockName: t.assetName,
-                    type: t.type.toLowerCase() as 'buy' | 'sell',
-                    quantity: t.quantity,
-                    price: t.price,
-                    timestamp: t.createdAt
-                })).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+                // Fetch trade history - DISABLED to preserve historical stock names
+                // Backend returns current stock names, not historical ones
+                // We manage transactions locally in the trade() function instead
+                // const trades = await fetchTradeHistory();
+                // const transactions = trades.map(t => ({
+                //     id: t.id.toString(),
+                //     stockId: '', // Backend history doesn't provide assetId currently, but we show stockName
+                //     stockName: t.assetName,
+                //     type: t.type.toLowerCase() as 'buy' | 'sell',
+                //     quantity: t.quantity,
+                //     price: t.price,
+                //     timestamp: t.createdAt
+                // })).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
                 setUser(prev => ({
                     ...prev,
@@ -147,15 +149,16 @@ export function UserProvider({ children }: { children: ReactNode }) {
                         stockId: h.assetId.toString(),
                         quantity: h.quantity,
                         averagePrice: h.averagePrice
-                    })),
-                    transactions: transactions
+                    }))
+                    // Keep existing transactions instead of overwriting with backend data
+                    // transactions: transactions
                 }));
             } catch (err: any) {
-                console.error("Failed to refresh user info", err);
+                console.error("유저 정보 업데이트 실패", err);
 
                 // ✅ Auto-logout on invalid token (401/403)
                 if (err.response && (err.response.status === 401 || err.response.status === 403)) {
-                    console.warn('⚠️ Invalid token detected, clearing...');
+                    console.warn('⚠️ 토큰 검증 실패, 로그아웃...');
                     localStorage.removeItem('auth_token');
                     setUser(GUEST_USER);
                     setIsLoggedIn(false);
@@ -194,7 +197,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 // 💾 Save to localStorage
                 localStorage.setItem('cached_news', JSON.stringify(recentNews));
             } catch (error) {
-                console.error("❌ Failed to load news:", error);
+                console.error("❌ 뉴스 로드 실패:", error);
             } finally {
                 isLoadingNewsRef.current = false;
             }
@@ -290,7 +293,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
                     rank: updatedUser.rank
                 }));
             } catch (e) {
-                console.error("Failed to parse ROI update:", e);
+                console.error("ROI 업데이트 실패:", e);
             }
         });
 
@@ -317,8 +320,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
             }));
             setIsLoggedIn(true);
         } catch (e) {
-            console.error("Login failed", e);
-            toast.error("Login failed");
+            console.error("로그인 실패", e);
+            toast.error("로그인 실패");
         }
     };
 
@@ -335,7 +338,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             }
             return false;
         } catch (e) {
-            console.error("Login failed", e);
+            console.error("로그인 실패", e);
             toast.error("아이디 또는 비밀번호가 잘못되었습니다");
             return false;
         }
@@ -348,13 +351,13 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 localStorage.setItem('auth_token', response.token);
                 // Refresh user data
                 await refreshUser();
-                toast.success("계정 업그레이드 완료!");
+                toast.success("회원 정보 수정 완료!");
                 return true;
             }
             return false;
         } catch (e: any) {
-            console.error("Account upgrade failed", e);
-            const errorMsg = e.response?.data?.message || "계정 업그레이드 실패";
+            console.error("회원 정보 수정 실패", e);
+            const errorMsg = e.response?.data?.message || "회원 정보 수정 실패";
             toast.error(errorMsg);
             return false;
         }
@@ -376,7 +379,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             toast.success("프로필이 업데이트되었습니다");
             return true;
         } catch (e: any) {
-            console.error("Update profile failed", e);
+            console.error("프로필 업데이트 실패", e);
             const errorMsg = e.response?.data?.message || "프로필 업데이트 실패";
             toast.error(errorMsg);
             return false;
@@ -392,8 +395,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
             // Logout
             logout();
         } catch (e: any) {
-            console.error("Bankruptcy failed", e);
-            const errorMsg = e.response?.data?.message || "파산 처리 중 오류가 발생했습니다.";
+            console.error("파산 선언 실패", e);
+            const errorMsg = e.response?.data?.message || "파산 선언 실패";
             toast.error(errorMsg);
         }
     };
@@ -402,15 +405,15 @@ export function UserProvider({ children }: { children: ReactNode }) {
         try {
             await lotteryApi.claimPrizes();
             await refreshUser();
-            toast.success("Current winnings claimed successfully!");
+            toast.success("당첨금 수령 완료!");
         } catch (e: any) {
-            console.error("Claim prize failed", e);
+            console.error("당첨금 수령 실패", e);
             const errorMsg = e.response?.data?.message || "당첨금 수령 실패";
             toast.error(errorMsg);
         }
     };
 
-    const trade = async (stockId: string, stockName: string, quantity: number, isBuy: boolean) => {
+    const trade = async (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => {
         try {
             const assetId = parseInt(stockId);
 
@@ -422,13 +425,26 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 toast.success(`${stockName} ${quantity}주 매도 완료`);
             }
 
-            // Refresh user data after trade
-            await refreshUser();
+            // Add transaction to local state with historical stock name
+            const newTransaction = {
+                id: Date.now().toString(),
+                stockId: stockId,
+                stockName: stockName, // Store the name at time of trade
+                type: isBuy ? 'buy' as const : 'sell' as const,
+                quantity: quantity,
+                price: price,
+                timestamp: new Date().toISOString()
+            };
 
-            // Refresh user data after trade
+            setUser(prev => ({
+                ...prev,
+                transactions: [newTransaction, ...prev.transactions]
+            }));
+
+            // Refresh user data after trade (portfolio and balance)
             await refreshUser();
         } catch (error: any) {
-            console.error("Trade failed", error);
+            console.error("거래 실패", error);
             toast.error(error.message || '거래에 실패했습니다');
             throw error;
         }
@@ -446,7 +462,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             // Optional: Show more detailed success message handled by caller or here
             return true;
         } catch (error: any) {
-            console.error("Lottery purchase failed", error);
+            console.error("로또 구매 실패", error);
             const errorMsg = error.response?.data?.message || '구매에 실패했습니다.';
             toast.error(errorMsg);
             return false;
@@ -459,7 +475,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             toast.success("인증 코드가 전송되었습니다");
             return true;
         } catch (e: any) {
-            console.error("Send verification failed", e);
+            console.error("인증 코드 전송 실패", e);
             const errorMsg = e.response?.data?.message || "인증 코드 전송 실패";
             toast.error(errorMsg);
             return false;
@@ -473,7 +489,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             toast.success("이메일 인증 완료!");
             return true;
         } catch (e: any) {
-            console.error("Email verification failed", e);
+            console.error("이메일 인증 실패", e);
             const errorMsg = e.response?.data?.message || "인증 코드가 올바르지 않습니다";
             toast.error(errorMsg);
             return false;
@@ -486,7 +502,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem('cached_news');
         setUser(GUEST_USER);
         setIsLoggedIn(false);
-        toast.info("Logged out successfully");
+        toast.info("로그아웃 성공");
         window.location.href = '/';
     };
 
