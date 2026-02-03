@@ -225,9 +225,10 @@ public class RankingService {
                             (p1, p2) -> p1 // Duplicate handler
                     ));
 
-            // 2. Sort by Total Asset ROI
+            // 2. Sort by Total Asset ROI (Exclude ADMIN and Deleted Users)
             List<User> sortedUsers = users.stream()
                     .filter(user -> !Boolean.TRUE.equals(user.getIsDeleted()))
+                    .filter(user -> user.getRole() != UserRole.ADMIN) // ✅ CRITICAL: 관리자 제외!
                     .sorted((u1, u2) -> {
                         BigDecimal assets1 = calculateTotalAssetsRefined(u1, holdingsMap, priceMap, effectiveDate);
                         BigDecimal assets2 = calculateTotalAssetsRefined(u2, holdingsMap, priceMap, effectiveDate);
