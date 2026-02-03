@@ -82,7 +82,7 @@ export function AdminDashboard() {
             webSocketFactory: socketFactory,
             reconnectDelay: 5000,
             onConnect: () => {
-                console.log("✅ Admin WebSocket Connected!");
+
 
                 // 1. Subscribe to Game Date
                 client.subscribe('/topic/game-date', (message) => {
@@ -109,7 +109,7 @@ export function AdminDashboard() {
         client.activate();
 
         return () => {
-            console.log("Disconnecting Admin WebSocket...");
+
             client.deactivate();
         };
     }, []);

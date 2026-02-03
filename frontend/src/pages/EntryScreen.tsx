@@ -19,7 +19,7 @@ export function EntryScreen({ onLogin }: EntryScreenProps) {
 
   const handleGuestLogin = () => {
     onLogin("게스트");
-    navigate("/dashboard");
+    navigate("/");
   };
 
   const handleEmailLogin = async () => {
@@ -129,36 +129,42 @@ export function EntryScreen({ onLogin }: EntryScreenProps) {
             w-full overflow-hidden transition-all duration-500 ease-in-out
             ${showLogin ? 'max-h-[300px] opacity-100 mt-4' : 'max-h-0 opacity-0 mt-0'}
           `}>
-            <div className="bg-white/90 backdrop-blur-md p-6 rounded-2xl border border-slate-200 shadow-xl flex flex-col gap-3">
-              <input
-                type="email"
-                placeholder="EMAIL"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="font-pixel text-sm p-3 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-slate-50 transition-all text-slate-700 placeholder:text-slate-400"
-              />
-              <input
-                type="password"
-                placeholder="PASSWORD"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="font-pixel text-sm p-3 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-slate-50 transition-all text-slate-700 placeholder:text-slate-400"
-              />
-              <div className="flex gap-2 mt-2">
-                <button
-                  onClick={handleEmailLogin}
-                  disabled={isLoggingIn}
-                  className="flex-[2] py-2.5 font-pixel text-sm text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isLoggingIn ? "LOADING..." : "LOGIN"}
-                </button>
-                <button
-                  onClick={() => setShowLogin(false)}
-                  className="flex-1 py-2.5 font-pixel text-sm text-slate-500 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
-                >
-                  CANCEL
-                </button>
-              </div>
+            <div className="bg-white/90 backdrop-blur-md p-6 rounded-2xl border border-slate-200 shadow-xl">
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                handleEmailLogin();
+              }} className="flex flex-col gap-3">
+                <input
+                  type="email"
+                  placeholder="EMAIL"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="font-pixel text-sm p-3 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-slate-50 transition-all text-slate-700 placeholder:text-slate-400"
+                />
+                <input
+                  type="password"
+                  placeholder="PASSWORD"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="font-pixel text-sm p-3 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-slate-50 transition-all text-slate-700 placeholder:text-slate-400"
+                />
+                <div className="flex gap-2 mt-2">
+                  <button
+                    type="submit"
+                    disabled={isLoggingIn}
+                    className="flex-[2] py-2.5 font-pixel text-sm text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isLoggingIn ? "LOADING..." : "LOGIN"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowLogin(false)}
+                    className="flex-1 py-2.5 font-pixel text-sm text-slate-500 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+                  >
+                    CANCEL
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
 

@@ -55,10 +55,19 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     const [editCurrentPassword, setEditCurrentPassword] = useState("");
     const [editNewPassword, setEditNewPassword] = useState("");
     const [isEditUnlocked, setIsEditUnlocked] = useState(false);
+    const [verificationCooldown, setVerificationCooldown] = useState(0);
 
     const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
 
     const [loading, setLoading] = useState(true);
+
+    // 이메일 인증 쿨다운 타이머
+    useEffect(() => {
+        if (verificationCooldown > 0) {
+            const timer = setTimeout(() => setVerificationCooldown(verificationCooldown - 1), 1000);
+            return () => clearTimeout(timer);
+        }
+    }, [verificationCooldown]);
 
     // Pagination for lottery tickets
     const [ticketPage, setTicketPage] = useState(0);
@@ -128,8 +137,16 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             // Update linkEmail state for consistency, though we use fullEmail variable for the API call immediately
             setLinkEmail(fullEmail);
 
+            // 즉시 버튼 비활성화 (중복 클릭 방지)
+            setVerificationCooldown(60);
+
             const success = await sendVerificationCode(fullEmail);
-            if (success) setLinkStep("verify");
+            if (success) {
+                setLinkStep("verify");
+            } else {
+                // 실패 시 쿨다운 취소
+                setVerificationCooldown(0);
+            }
         } else if (linkStep === "verify") {
             if (!linkCode) return;
             const success = await verifyEmail(linkEmail, linkCode);
@@ -1081,9 +1098,16 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             </div>
                             <Button
                                 onClick={handleLinkAccount}
-                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer"
+                                disabled={verificationCooldown > 0}
+                                className={`w-full font-semibold transition-all ${verificationCooldown > 0
+                                    ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                                    : 'bg-blue-600 hover:bg-blue-500 text-white cursor-pointer'
+                                    }`}
                             >
-                                인증 코드 전송
+                                {verificationCooldown > 0
+                                    ? `${verificationCooldown}초 후 재전송 가능`
+                                    : '인증 코드 전송'
+                                }
                             </Button>
                         </div>
                     )}

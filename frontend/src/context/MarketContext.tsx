@@ -23,7 +23,7 @@ interface MarketContextType {
 const MarketContext = createContext<MarketContextType | undefined>(undefined);
 
 export function MarketProvider({ children }: { children: React.ReactNode }) {
-  console.log("📊 MarketProvider 초기화 시작");
+
   // Game Date State (Global)
   const [gameDate, setGameDate] = useState<Date>(new Date('2023-01-01'));
   const [gameSpeed, setGameSpeed] = useState<number>(26); // Default 26 seconds
@@ -35,7 +35,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
     if (cached) {
       try {
         const parsedStocks = JSON.parse(cached);
-        console.log("📦 Using cached stocks:", parsedStocks.length, "items");
+
         return parsedStocks;
       } catch (e) {
         console.error("Failed to parse cached stocks", e);
@@ -52,16 +52,16 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
   const loadStocks = async () => {
     // 이미 로딩 중이면 스킵 (중복 방지)
     if (isLoadingRef.current) {
-      console.log("⚠️ 이미 종목 로딩 중, 스킵");
+
       return;
     }
 
     isLoadingRef.current = true;
-    console.log("📈 종목 초기 로딩 시작...");
+
 
     try {
       const stocks = await fetchStocks();
-      console.log("📈 종목 로딩 완료:", stocks.length, "개");
+
       const initialLiveStocks = stocks.map(s => ({ ...s, trend: 'neutral' as const }));
       setLiveStocks(initialLiveStocks);
 
@@ -81,7 +81,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
         const response = await fetch('/api/admin/game/status');
         if (response.ok) {
           const data = await response.json();
-          console.log("🎮 Initial Game Status:", data);
+
           if (data.initialCapital) setInitialCapital(data.initialCapital);
           if (data.gameSpeed) setGameSpeed(data.gameSpeed);
           if (data.gameDate) setGameDate(new Date(data.gameDate));
@@ -96,7 +96,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
 
   // WebSocket Connection for Real-time Stock Updates
   useEffect(() => {
-    console.log("🔌 Connecting to Stock WebSocket...");
+
     const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:8080/ws/ragohaltte';
     const socketFactory = () => new SockJS(WS_URL);
 
@@ -104,7 +104,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
       webSocketFactory: socketFactory,
       reconnectDelay: 5000,
       onConnect: () => {
-        console.log("✅ Market WebSocket Connected!");
+
 
         // 1. Subscribe to /topic/assets for real-time stock updates
         client.subscribe('/topic/assets', (message) => {
@@ -184,7 +184,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
         client.subscribe('/topic/game-status', (message) => {
           try {
             const status = JSON.parse(message.body);
-            console.log("⚙️ Game Status Update:", status);
+
             if (status.gameSpeed) {
               setGameSpeed(status.gameSpeed);
             }
@@ -211,7 +211,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       if (client) {
-        console.log("Disconnecting Stock WebSocket...");
+
         client.deactivate();
       }
     };
@@ -221,17 +221,11 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
 
   // Check if market is open whenever gameDate or liveStocks changes
   useEffect(() => {
-    console.log('🔍 Market Open Check:', {
-      gameDate,
-      gameDateValid: gameDate && !isNaN(gameDate.getTime()),
-      day: gameDate?.getDay(),
-      stocksCount: liveStocks.length,
-      sampleStocks: liveStocks.slice(0, 3).map(s => ({ name: s.name, isActive: s.isActive }))
-    });
+
 
     // 1. If date is null or invalid, treat as Closed (휴장)
     if (!gameDate || isNaN(gameDate.getTime())) {
-      console.log('❌ Market Closed: Invalid game date');
+
       setIsMarketOpen(false);
       return;
     }
@@ -239,14 +233,14 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
     const day = gameDate.getDay();
     // 2. 0: Sunday, 6: Saturday - Weekend is Closed
     if (day === 0 || day === 6) {
-      console.log('❌ Market Closed: Weekend (day=' + day + ')');
+
       setIsMarketOpen(false);
       return;
     }
 
     // 3. Check if any stock is actively trading
     if (liveStocks.length === 0) {
-      console.log('❌ Market Closed: No stocks loaded yet');
+
       setIsMarketOpen(false);
       return;
     }
@@ -256,20 +250,16 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
     const activeStocks = liveStocks.filter(s => s.isActive !== false);
     const anyActiveStock = activeStocks.length > 0;
 
-    console.log('📊 Active Stock Check:', {
-      total: liveStocks.length,
-      active: activeStocks.length,
-      anyActive: anyActiveStock
-    });
+
 
     if (!anyActiveStock) {
-      console.log('❌ Market Closed: No active stocks (all isActive === false)');
+
       setIsMarketOpen(false);
       return;
     }
 
     // Default to Open if none of the closure conditions are met
-    console.log('✅ Market Open!');
+
     setIsMarketOpen(true);
   }, [gameDate, liveStocks]);
 
