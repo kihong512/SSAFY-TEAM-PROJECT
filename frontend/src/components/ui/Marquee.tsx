@@ -33,7 +33,7 @@ export const Marquee = () => {
     }, []);
 
     return (
-        <div className="h-6 bg-white/80 backdrop-blur-md border-t-2 border-[var(--color-border)]/30 flex items-center overflow-hidden relative shadow-[0_-4px_20px_var(--shadow-light)]">
+        <div className="h-10 bg-white/80 backdrop-blur-md border-t-2 border-[var(--color-border)]/30 flex items-center overflow-hidden relative shadow-[0_-4px_20px_var(--shadow-light)]">
             {/* Notice Badge */}
             <div className="bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-light)] h-full px-3 flex items-center justify-center shrink-0 z-10 border-r-2 border-[var(--color-border)]/30">
                 <AlertCircle size={12} className="text-white animate-pulse" />
@@ -44,7 +44,7 @@ export const Marquee = () => {
             <div className="flex-1 overflow-hidden relative h-full flex items-center bg-gradient-to-r from-[var(--color-bg-secondary)]/30 to-transparent">
                 <div
                     key={notices.length}
-                    className="whitespace-nowrap animate-[marquee_60s_linear_infinite] flex items-center gap-12 text-xs font-semibold text-[var(--color-text-primary)] pl-[100%]"
+                    className="whitespace-nowrap animate-[marquee_60s_linear_infiite] flex items-center gap-12 text-sm font-semibold text-[var(--color-text-primary)] pl-[100%]"
                 >
                     {notices.map((item, index) => (
                         <span key={index} className="inline-flex items-center gap-2">

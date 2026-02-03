@@ -390,6 +390,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             </div>
                         </TooltipContent>
                     </Tooltip>
+                    <span className="text-xl font-bold text-slate-800 tracking-tight">마이페이지</span>
                 </div>
 
                 {/* Balance Info Box & Desktop Actions */}
