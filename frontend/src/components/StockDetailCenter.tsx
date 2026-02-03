@@ -357,7 +357,9 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                                         const max = tradeMode === "buy"
                                             ? Math.floor(user.balance / currentPrice)
                                             : currentHolding;
-                                        setQuantity(Math.max(1, max));
+                                        // If max is 0, set to 0. Otherwise set to max.
+                                        // Previously it was defaults to 1 even if max is 0.
+                                        setQuantity(max);
                                     }}
                                     className="text-[clamp(7px,0.9vw,10px)] font-bold bg-slate-200 px-1 py-0.5 rounded text-slate-800 hover:bg-slate-300 transition-colors"
                                 >

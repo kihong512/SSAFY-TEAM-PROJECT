@@ -4,7 +4,7 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { guestLogin, getMyInfo, updateProfile, withdrawUser } from '../api/userApi';
 import { sendVerificationCode, verifyEmail, upgradeAccount, login as loginWithCredentials } from '../api/authApi';
-import { buyStock, sellStock, fetchTradeHistory } from '../api/tradeApi';
+import { buyStock, sellStock } from '../api/tradeApi';
 import { fetchMyHoldings } from '../api/holdingApi';
 import { fetchRecentNews } from '../api/newsApi';
 import { lotteryApi } from '../api/lotteryApi';
@@ -129,17 +129,19 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 // Fetch holdings
                 const holdings = await fetchMyHoldings();
 
-                // Fetch trade history
-                const trades = await fetchTradeHistory();
-                const transactions = trades.map(t => ({
-                    id: t.id.toString(),
-                    stockId: '', // Backend history doesn't provide assetId currently, but we show stockName
-                    stockName: t.assetName,
-                    type: t.type.toLowerCase() as 'buy' | 'sell',
-                    quantity: t.quantity,
-                    price: t.price,
-                    timestamp: t.createdAt
-                })).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+                // Fetch trade history - DISABLED to preserve historical stock names
+                // Backend returns current stock names, not historical ones
+                // We manage transactions locally in the trade() function instead
+                // const trades = await fetchTradeHistory();
+                // const transactions = trades.map(t => ({
+                //     id: t.id.toString(),
+                //     stockId: '', // Backend history doesn't provide assetId currently, but we show stockName
+                //     stockName: t.assetName,
+                //     type: t.type.toLowerCase() as 'buy' | 'sell',
+                //     quantity: t.quantity,
+                //     price: t.price,
+                //     timestamp: t.createdAt
+                // })).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
                 setUser(prev => ({
                     ...prev,
@@ -147,8 +149,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
                         stockId: h.assetId.toString(),
                         quantity: h.quantity,
                         averagePrice: h.averagePrice
-                    })),
-                    transactions: transactions
+                    }))
+                    // Keep existing transactions instead of overwriting with backend data
+                    // transactions: transactions
                 }));
             } catch (err: any) {
                 console.error("Failed to refresh user info", err);
@@ -410,7 +413,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const trade = async (stockId: string, stockName: string, quantity: number, isBuy: boolean) => {
+    const trade = async (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => {
         try {
             const assetId = parseInt(stockId);
 
@@ -422,10 +425,23 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 toast.success(`${stockName} ${quantity}주 매도 완료`);
             }
 
-            // Refresh user data after trade
-            await refreshUser();
+            // Add transaction to local state with historical stock name
+            const newTransaction = {
+                id: Date.now().toString(),
+                stockId: stockId,
+                stockName: stockName, // Store the name at time of trade
+                type: isBuy ? 'buy' as const : 'sell' as const,
+                quantity: quantity,
+                price: price,
+                timestamp: new Date().toISOString()
+            };
 
-            // Refresh user data after trade
+            setUser(prev => ({
+                ...prev,
+                transactions: [newTransaction, ...prev.transactions]
+            }));
+
+            // Refresh user data after trade (portfolio and balance)
             await refreshUser();
         } catch (error: any) {
             console.error("Trade failed", error);

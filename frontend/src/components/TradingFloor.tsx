@@ -89,12 +89,21 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                 {/* List Header */}
                 {viewMode === "list" && (
                     <div className="sticky top-0 z-20 px-2 pt-2 bg-[#f5f5f5]">
-                        <div className="grid grid-cols-[40px_1fr_1.2fr_1fr] md:grid-cols-[60px_2fr_1.5fr_1fr_1fr] px-4 md:px-6 py-4 mb-3 text-[var(--color-text-secondary)] text-[10px] md:text-xs font-bold uppercase tracking-[0.1em] md:tracking-[0.2em] bg-[#f5f5f5] border-b-2 border-[var(--color-border-light)] rounded-t-xl shadow-sm shrink-0">
+                        <div className={`grid ${activeTab === "my"
+                            ? "grid-cols-[40px_1fr_0.8fr_1fr_1.2fr_1fr] md:grid-cols-[60px_1.5fr_0.8fr_1fr_1.5fr_1fr_1fr]"
+                            : "grid-cols-[40px_1fr_1.2fr_1fr] md:grid-cols-[60px_2fr_1.5fr_1fr_1fr]"
+                            } px-4 md:px-6 py-4 mb-3 text-[var(--color-text-secondary)] text-[10px] md:text-xs font-bold uppercase tracking-[0.1em] md:tracking-[0.2em] bg-[#f5f5f5] border-b-2 border-[var(--color-border-light)] rounded-t-xl shadow-sm shrink-0 gap-2`}>
                             <div></div>
                             <div>종목명</div>
+                            {activeTab === "my" && (
+                                <>
+                                    <div className="text-right">보유</div>
+                                    <div className="text-right">평단</div>
+                                </>
+                            )}
                             <div className="text-right">현재가</div>
-                            <div className="hidden md:block text-right">변동</div>
-                            <div className="text-right">변동/률</div>
+                            <div className={`hidden ${activeTab === "my" ? "lg:block" : "md:block"} text-right`}>변동</div>
+                            <div className="text-right">변동률</div>
                         </div>
                     </div>
                 )}
@@ -102,55 +111,73 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                 {/* Scrollable List */}
                 <div className="space-y-1 px-2 pb-2">
                     {viewMode === "list" ? (
-                        displayedStocks.map((stock) => (
-                            <div
-                                key={stock.id}
-                                onClick={() => onStockClick?.(stock.id)}
-                                className="grid grid-cols-[40px_1fr_1.2fr_1fr] md:grid-cols-[50px_2fr_1.5fr_1fr_1fr] items-center px-3 md:px-4 py-3 md:py-4 rounded-lg hover:bg-white/90 border-2 border-transparent hover:border-[var(--color-primary)]/30 hover:shadow-lg transition-all cursor-pointer group"
-                            >
-                                <div className="group-hover:scale-110 transition-transform text-xl md:text-2xl">
-                                    {stock.logo}
-                                </div>
+                        displayedStocks.map((stock) => {
+                            const portfolioItem = activeTab === "my" ? user.portfolio?.find(p => p.stockId === stock.id) : null;
 
-                                <div className="flex flex-col min-w-0">
-                                    <div className="flex items-center gap-1 md:gap-2">
-                                        <span className="text-sm md:text-lg text-[#1E293B] tracking-wide font-bold truncate">{stock.name}</span>
-                                        {stock.isNew && (
-                                            <span className="animate-pulse bg-red-500 text-white text-[8px] md:text-[10px] px-1 py-0.5 rounded font-bold leading-none">NEW</span>
-                                        )}
+                            return (
+                                <div
+                                    key={stock.id}
+                                    onClick={() => onStockClick?.(stock.id)}
+                                    className={`grid ${activeTab === "my"
+                                        ? "grid-cols-[40px_1fr_0.8fr_1fr_1.2fr_1fr] md:grid-cols-[60px_1.5fr_0.8fr_1fr_1.5fr_1fr_1fr]"
+                                        : "grid-cols-[40px_1fr_1.2fr_1fr] md:grid-cols-[60px_2fr_1.5fr_1fr_1fr]"
+                                        } items-center px-3 md:px-4 py-3 md:py-4 rounded-lg hover:bg-white/90 border-2 border-transparent hover:border-[var(--color-primary)]/30 hover:shadow-lg transition-all cursor-pointer group gap-2`}
+                                >
+                                    <div className="group-hover:scale-110 transition-transform text-xl md:text-2xl">
+                                        {stock.logo}
                                     </div>
-                                </div>
 
-                                <div className={`text-right text-sm md:text-base font-bold ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-slate-600"}`}>
-                                    ₩{stock.price.toLocaleString()}
-                                </div>
-
-                                {(stock.isActive !== false) ? (
-                                    <>
-                                        <div className={`hidden md:block text-right text-sm ${stock.change > 0 ? "text-red-400" : stock.change < 0 ? "text-blue-400" : "text-gray-500"}`}>
-                                            {stock.change > 0 ? "▲" : stock.change < 0 ? "▼" : ""} {stock.changeAmount ? Math.abs(stock.changeAmount).toLocaleString() : "0"}
+                                    <div className="flex flex-col min-w-0">
+                                        <div className="flex items-center gap-1 md:gap-2">
+                                            <span className="text-sm md:text-lg text-[#1E293B] tracking-wide font-bold truncate">{stock.name}</span>
+                                            {stock.isNew && (
+                                                <span className="animate-pulse bg-red-500 text-white text-[8px] md:text-[10px] px-1 py-0.5 rounded font-bold leading-none">NEW</span>
+                                            )}
                                         </div>
+                                    </div>
 
-                                        <div className={`text-right flex flex-col items-end gap-0.5 ${stock.change > 0 ? "text-red-400" : stock.change < 0 ? "text-blue-400" : "text-gray-500"} font-bold`}>
-                                            <span className="md:hidden text-[9px] font-medium leading-none mb-0.5">
+                                    {activeTab === "my" && (
+                                        <>
+                                            <div className="text-right text-xs md:text-sm font-bold text-slate-700">
+                                                {portfolioItem?.quantity.toLocaleString()}
+                                            </div>
+                                            <div className="text-right text-xs md:text-sm font-bold text-slate-500">
+                                                {Math.floor(portfolioItem?.averagePrice || 0).toLocaleString()}
+                                            </div>
+                                        </>
+                                    )}
+
+                                    <div className={`text-right text-sm md:text-base font-bold ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-slate-600"}`}>
+                                        ₩{stock.price.toLocaleString()}
+                                    </div>
+
+                                    {(stock.isActive !== false) ? (
+                                        <>
+                                            <div className={`hidden ${activeTab === "my" ? "lg:block" : "md:block"} text-right text-sm ${stock.change > 0 ? "text-red-400" : stock.change < 0 ? "text-blue-400" : "text-gray-500"}`}>
                                                 {stock.change > 0 ? "▲" : stock.change < 0 ? "▼" : ""} {stock.changeAmount ? Math.abs(stock.changeAmount).toLocaleString() : "0"}
-                                            </span>
-                                            <span className="text-[11px] md:text-sm">
-                                                {stock.change > 0 ? "+" : ""}{stock.change ? stock.change.toFixed(2) : "0.00"}%
-                                            </span>
-                                        </div>
-                                    </>
-                                ) : (
-                                    <>
-                                        <div className="col-span-1 md:col-span-2 flex items-center justify-end md:justify-center">
-                                            <span className="text-slate-500 text-[10px] md:text-xs font-bold px-2 py-0.5 rounded bg-gray-200 uppercase tracking-wide md:translate-x-10">
-                                                휴장
-                                            </span>
-                                        </div>
-                                    </>
-                                )}
-                            </div>
-                        ))
+                                            </div>
+
+                                            <div className={`text-right flex flex-col items-end gap-0.5 ${stock.change > 0 ? "text-red-400" : stock.change < 0 ? "text-blue-400" : "text-gray-500"} font-bold`}>
+                                                <span className={`${activeTab === "my" ? "lg:hidden" : "md:hidden"} text-[9px] font-medium leading-none mb-0.5`}>
+                                                    {stock.change > 0 ? "▲" : stock.change < 0 ? "▼" : ""} {stock.changeAmount ? Math.abs(stock.changeAmount).toLocaleString() : "0"}
+                                                </span>
+                                                <span className="text-[11px] md:text-sm">
+                                                    {stock.change > 0 ? "+" : ""}{stock.change ? stock.change.toFixed(2) : "0.00"}%
+                                                </span>
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <div className={`col-span-1 ${activeTab === "my" ? "lg:col-span-2" : "md:col-span-2"} flex items-center justify-end md:justify-center`}>
+                                                <span className="text-slate-500 text-[10px] md:text-xs font-bold px-2 py-0.5 rounded bg-gray-200 uppercase tracking-wide md:translate-x-10">
+                                                    휴장
+                                                </span>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            );
+                        })
                     ) : (
                         <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 p-3">
                             {displayedStocks.map((stock) => (

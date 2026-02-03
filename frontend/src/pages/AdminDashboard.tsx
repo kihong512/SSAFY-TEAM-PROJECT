@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 
 import { toast } from "sonner";
 import { Shield, Settings, Play, Pause, RotateCcw, RefreshCw, FileText, Trash2, Plus, Pencil, Coins, Bell, ChevronsLeft, ChevronsRight, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -39,6 +40,7 @@ export function AdminDashboard() {
     // --- Pagination State ---
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 10;
+    const [userSearchQuery, setUserSearchQuery] = useState("");
 
     // --- New State for Notices & Requests ---
     const [notices, setNotices] = useState<Notice[]>([]); // Real Data
@@ -58,6 +60,7 @@ export function AdminDashboard() {
     const [lotteryPrice, setLotteryPrice] = useState("");
     const [scheduledPrice, setScheduledPrice] = useState("");
     const [scheduledRound, setScheduledRound] = useState("");
+    const [noticeEnabled, setNoticeEnabled] = useState(true);
 
     const logBoxRef = useRef<HTMLDivElement>(null);
 
@@ -121,11 +124,24 @@ export function AdminDashboard() {
             if (res.data) {
                 setInitialCapital(res.data.initialCapital);
                 setLotteryPrice(res.data.lotteryTicketPrice);
+                setNoticeEnabled(res.data.noticeEnabled ?? true);
                 if (res.data.scheduledLotteryTicketPrice) setScheduledPrice(res.data.scheduledLotteryTicketPrice);
                 if (res.data.scheduledLotteryRound) setScheduledRound(res.data.scheduledLotteryRound);
             }
         } catch (e: any) {
             console.error("Failed to fetch system settings:", e);
+        }
+    };
+
+    const toggleNoticeSystem = async () => {
+        try {
+            await axiosClient.put('/admin/system/settings', {
+                noticeEnabled: !noticeEnabled
+            });
+            setNoticeEnabled(!noticeEnabled);
+            toast.success(`공지 시스템 ${!noticeEnabled ? '활성화' : '비활성화'}됨`);
+        } catch (error: any) {
+            toast.error('설정 변경 실패');
         }
     };
 
@@ -459,6 +475,18 @@ export function AdminDashboard() {
                             <Button variant="outline" size="sm" onClick={loadAllUsers}><RefreshCw className="mr-2 w-4 h-4" /> 새로고침</Button>
                         </CardHeader>
                         <CardContent>
+                            {/* 유저 검색창 */}
+                            <div className="mb-4 flex gap-2">
+                                <Input
+                                    placeholder="유저 검색 (ID 또는 닉네임)"
+                                    value={userSearchQuery}
+                                    onChange={(e) => {
+                                        setUserSearchQuery(e.target.value);
+                                        setCurrentPage(1); // 검색 시 첫 페이지로
+                                    }}
+                                    className="max-w-sm"
+                                />
+                            </div>
                             <div className="max-h-[600px] overflow-flow-y-auto">
                                 <Table>
                                     <TableHeader>
@@ -471,14 +499,28 @@ export function AdminDashboard() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {users.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map(u => {
+                                        {users
+                                            .filter(u => {
+                                                if (!userSearchQuery) return true;
+                                                const query = userSearchQuery.toLowerCase();
+                                                return (
+                                                    u.id.toString().includes(query) ||
+                                                    u.nickname.toLowerCase().includes(query)
+                                                );
+                                            })
+                                            .slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
+                                            .map(u => {
                                             const roi = u.roi ?? 0; // Use backend-calculated ROI
+                                            
+                                            // ROI 색상 (한국 주식 시장 컨벤션): 수익(양수)=빨간색, 손실(음수)=파란색, 변동없음(0)=회색
+                                            const roiColor = roi > 0 ? "text-red-500" : roi < 0 ? "text-blue-500" : "text-gray-500";
+                                            
                                             return (
                                                 <TableRow key={u.id}>
                                                     <TableCell>{u.id}</TableCell>
                                                     <TableCell className="font-bold">{u.nickname}</TableCell>
                                                     <TableCell>{Number(u.totalBalance).toLocaleString()}원</TableCell>
-                                                    <TableCell className={roi >= 0 ? "text-red-500" : "text-blue-500"}>{Number(roi).toFixed(2)}%</TableCell>
+                                                    <TableCell className={roiColor}>{Number(roi).toFixed(2)}%</TableCell>
                                                     <TableCell className="flex justify-end gap-2">
                                                         <Button size="icon" variant="ghost" className="h-8 w-8 text-blue-600" onClick={() => openBalanceModal(u)}>
                                                             <Coins className="w-4 h-4" />
@@ -495,10 +537,19 @@ export function AdminDashboard() {
                             </div>
 
                             {/* Pagination Controls */}
-                            {users.length > 0 && (
-                                <div className="py-4 flex items-center justify-center gap-2">
-                                    <div className="flex items-center gap-1">
-                                        <Button
+                            {(() => {
+                                const filteredUsers = users.filter(u => {
+                                    if (!userSearchQuery) return true;
+                                    const query = userSearchQuery.toLowerCase();
+                                    return (
+                                        u.id.toString().includes(query) ||
+                                        u.nickname.toLowerCase().includes(query)
+                                    );
+                                });
+                                return filteredUsers.length > 0 && (
+                                    <div className="py-4 flex items-center justify-center gap-2">
+                                        <div className="flex items-center gap-1">
+                                            <Button
                                             variant="outline"
                                             size="icon"
                                             onClick={() => setCurrentPage(p => Math.max(1, p - 10))}
@@ -518,32 +569,33 @@ export function AdminDashboard() {
                                         </Button>
                                     </div>
 
-                                    <span className="text-sm font-medium mx-4 min-w-[100px] text-center">
-                                        Page {currentPage} of {Math.ceil(users.length / itemsPerPage)}
-                                    </span>
+                                        <span className="text-sm font-medium mx-4 min-w-[100px] text-center">
+                                            Page {currentPage} of {Math.ceil(filteredUsers.length / itemsPerPage)}
+                                        </span>
 
-                                    <div className="flex items-center gap-1">
-                                        <Button
-                                            variant="outline"
-                                            size="icon"
-                                            onClick={() => setCurrentPage(p => Math.min(Math.ceil(users.length / itemsPerPage), p + 1))}
-                                            disabled={currentPage === Math.ceil(users.length / itemsPerPage)}
+                                        <div className="flex items-center gap-1">
+                                            <Button
+                                                variant="outline"
+                                                size="icon"
+                                                onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredUsers.length / itemsPerPage), p + 1))}
+                                                disabled={currentPage === Math.ceil(filteredUsers.length / itemsPerPage)}
                                             title="다음 페이지"
                                         >
                                             <ChevronRight className="h-4 w-4" />
                                         </Button>
-                                        <Button
-                                            variant="outline"
-                                            size="icon"
-                                            onClick={() => setCurrentPage(p => Math.min(Math.ceil(users.length / itemsPerPage), p + 10))}
-                                            disabled={currentPage === Math.ceil(users.length / itemsPerPage)}
+                                            <Button
+                                                variant="outline"
+                                                size="icon"
+                                                onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredUsers.length / itemsPerPage), p + 10))}
+                                                disabled={currentPage === Math.ceil(filteredUsers.length / itemsPerPage)}
                                             title="10페이지 다음"
                                         >
                                             <ChevronsRight className="h-4 w-4" />
-                                        </Button>
+                                            </Button>
+                                        </div>
                                     </div>
-                                </div>
-                            )}
+                                );
+                            })()}
                         </CardContent>
                     </Card>
                 </TabsContent>
@@ -667,6 +719,27 @@ export function AdminDashboard() {
                                             </div>
                                         </div>
                                         <p className="text-xs text-gray-400 mt-1">입력 시 해당 회차부터 가격이 자동 변경됩니다.</p>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <div>
+                                        <Label className="text-base font-bold text-slate-700 flex items-center gap-2">
+                                            <Bell className="w-4 h-4" /> 공지사항 시스템
+                                        </Label>
+                                        <p className="text-xs text-gray-500 mb-2">전체 유저에게 공지 기능을 켜거나 끕니다.</p>
+                                        <div className="flex items-center justify-between p-3 bg-white border rounded-lg shadow-sm">
+                                            <span className="text-sm font-medium text-gray-700">
+                                                {noticeEnabled ? "✅ 활성화" : "❌ 비활성화"}
+                                            </span>
+                                            <Switch
+                                                checked={noticeEnabled}
+                                                onCheckedChange={toggleNoticeSystem}
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="p-3 bg-blue-50 text-blue-800 text-xs rounded-lg border border-blue-200">
+                                        ℹ️ <strong>참고:</strong> 관리자는 설정과 무관하게 모든 공지를 볼 수 있습니다.
                                     </div>
                                 </div>
                             </div>
