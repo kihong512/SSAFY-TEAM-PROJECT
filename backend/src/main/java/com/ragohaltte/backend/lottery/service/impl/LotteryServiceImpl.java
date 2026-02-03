@@ -583,54 +583,63 @@ public class LotteryServiceImpl implements LotteryService {
 
                 int remainingToBuy = count;
 
-                // 순차 구매 루프 (무료 발급)
+                // 순차 발급 루프 (무료 발급)
                 while (remainingToBuy > 0) {
                         LotteryRound currentRound = getOrCreateActiveRoundWithLock();
 
                         int availableInRound = currentRound.getTargetSequence() - currentRound.getCurrentSequence();
-                        int buyInThisRound = Math.min(remainingToBuy, availableInRound);
+                        int grantInThisRound = Math.min(remainingToBuy, availableInRound);
 
-                        // [Safety] Full Round
-                        if (buyInThisRound <= 0) {
+                        // [Safety] Full Round - 꽉 찬 라운드 발견 시 추첨 후 다음 라운드로
+                        if (grantInThisRound <= 0) {
+                                log.warn("⚠️ 보상 티켓 발급 중 꽉 찬 라운드({}) 발견. 강제 추첨 후 다음 라운드로 진행.", 
+                                        currentRound.getRoundNumber());
                                 performDrawingAndSave(currentRound, userId);
                                 continue;
                         }
 
-                        // [Reward] No money deduction from user
-                        // System covers the cost into the pool
-                        BigDecimal batchCost = currentRound.getUnitPrice().multiply(BigDecimal.valueOf(buyInThisRound));
-                        // user.withdraw(batchCost); // <-- SKIPPED for Reward
+                        // [Reward] No money deduction from user - System covers the cost
+                        BigDecimal batchCost = currentRound.getUnitPrice().multiply(BigDecimal.valueOf(grantInThisRound));
 
-                        // 티켓 생성 및 저장
-                        for (int i = 0; i < buyInThisRound; i++) {
-                                LotteryTicket ticket = createTicket(user, currentRound);
-                                lotteryTicketRepository.save(ticket);
+                        // ⭐ [CRITICAL FIX] 티켓 번호 충돌 방지: buyTickets와 동일하게 벌크 예약 방식 사용
+                        // D. 숫자 미리 확보 (Bulk Reservation) & 메모리 상태 업데이트
+                        int startSequence = currentRound.getCurrentSequence();
+                        currentRound.updateSequence(startSequence + grantInThisRound); // 시퀀스 일괄 증가
+                        currentRound.addToPool(batchCost); // 금액 일괄 증가
 
-                                currentRound.getTickets().add(ticket);
-                                currentRound.increaseSequence();
-                                currentRound.addToPool(currentRound.getUnitPrice()); // Pool Increases!
+                        // E. 티켓 일괄 생성 (Memory)
+                        List<LotteryTicket> rewardTickets = new ArrayList<>();
+                        for (int i = 1; i <= grantInThisRound; i++) {
+                                LotteryTicket ticket = LotteryTicket.builder()
+                                        .user(user)
+                                        .round(currentRound)
+                                        .roundNumber(currentRound.getRoundNumber())
+                                        .ticketNumber(startSequence + i) // 벌크 예약된 범위 내에서 순차 할당
+                                        .purchasePrice(currentRound.getUnitPrice())
+                                        .isWinner(false)
+                                        .build();
+                                rewardTickets.add(ticket);
                         }
 
+                        // F. 티켓 일괄 저장 (Batch Insert) - 중복 방지
+                        lotteryTicketRepository.saveAll(rewardTickets);
+                        
+                        // Round 엔티티의 tickets 컬렉션에도 추가 (JPA 영속성 컨텍스트 동기화)
+                        currentRound.getTickets().addAll(rewardTickets);
+
+                        // G. 라운드 상태 저장 (Update)
                         lotteryRoundRepository.saveAndFlush(currentRound);
 
-                        // Log as REWARD instead of PURCHASE? (Using Custom Log or PURCHASE with 0
-                        // cost?)
-                        // Or maybe separate LogType? For now, re-use PURCHASE but indicate it's a
-                        // reward in remarks?
-                        // LotteryLog entity doesn't have remarks.
-                        // Let's log it as PURCHASE but with 0 prizeAmount (cost) in log creation if
-                        // desired,
-                        // but savePurchaseLog uses priceAmount = totalCost.negate().
-                        // Let's log 0 cost for user.
-                        savePurchaseLog(user, currentRound, buyInThisRound, BigDecimal.ZERO);
+                        // H. 로그 및 알림 (보상은 비용 0으로 기록)
+                        savePurchaseLog(user, currentRound, grantInThisRound, BigDecimal.ZERO);
                         broadcastTicketUpdate(currentRound);
 
-                        // 추첨 조건 달성 확인
+                        // I. 추첨 조건 달성 확인
                         if (currentRound.getCurrentSequence() >= currentRound.getTargetSequence()) {
                                 performDrawingAndSave(currentRound, userId);
                         }
 
-                        remainingToBuy -= buyInThisRound;
+                        remainingToBuy -= grantInThisRound;
                 }
                 log.info("🎁 Granted {} reward tickets to user {}", count, user.getNickname());
         }
