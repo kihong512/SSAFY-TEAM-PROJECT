@@ -142,7 +142,14 @@ fabric.properties
 .mtj.tmp/
 
 # Secrets
-application-secret.yml
+application-secret*.yml
+application-secret*.yaml
+application-test.yml
+application-test.yaml
+
+# H2 Database
+*.mv.db
+*.trace.db
 
 # Package Files #
 *.jar
