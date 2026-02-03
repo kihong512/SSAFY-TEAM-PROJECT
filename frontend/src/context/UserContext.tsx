@@ -54,7 +54,7 @@ interface UserContextType {
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export function UserProvider({ children }: { children: ReactNode }) {
-    console.log("🎯 UserProvider 초기화 시작");
+
 
     const [user, setUser] = useState<User>(() => {
         const saved = localStorage.getItem('user_local');
@@ -79,7 +79,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         return true;
     });
 
-    console.log("🎯 UserProvider 상태:", { isLoggedIn, nickname: user.nickname });
+
 
     // News State (WebSocket)
     const [news, setNews] = useState<NewsItem[]>(() => {
@@ -173,23 +173,23 @@ export function UserProvider({ children }: { children: ReactNode }) {
         // Load initial recent news (for both logged in and guest users)
         const loadInitialNews = async () => {
             if (isLoadingNewsRef.current) {
-                console.log("⚠️ 이미 뉴스 로딩 중, 스킵");
+
                 return;
             }
 
             // 📰 If cached news exists, use it (already loaded in useState)
             const cached = localStorage.getItem('cached_news');
             if (cached) {
-                console.log("📰 Using cached news");
+
                 return;
             }
 
             isLoadingNewsRef.current = true;
-            console.log("📰 Loading initial news from REST API...");
+
 
             try {
                 const recentNews = await fetchRecentNews(7);
-                console.log("✅ Loaded", recentNews.length, "news items");
+
                 setNews(recentNews);
                 // 💾 Save to localStorage
                 localStorage.setItem('cached_news', JSON.stringify(recentNews));
@@ -204,28 +204,28 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
     // WebSocket Connection
     useEffect(() => {
-        console.log("🔌 WebSocket useEffect 실행됨, isLoggedIn:", isLoggedIn);
 
 
-        console.log("✅ WebSocket 연결 시도 중...");
+
+
         const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:8080/ws/ragohaltte';
-        console.log("🌐 WebSocket URL:", WS_URL);
+
         const socketFactory = () => new SockJS(WS_URL);
 
         const client = new Client({
             webSocketFactory: socketFactory,
             reconnectDelay: 5000,
             onConnect: () => {
-                console.log("✅ WebSocket Connected!");
+
                 setIsWsConnected(true);
 
                 // Subscribe to News (Public)
                 client.subscribe('/topic/news', (message) => {
                     try {
-                        console.log("📰 뉴스 원본 수신:", message.body);
+
 
                         const newsData = JSON.parse(message.body);
-                        console.log("📰 파싱된 뉴스:", newsData);
+
 
                         const newItem: NewsItem = {
                             id: newsData.newsId?.toString() || newsData.id?.toString() || Date.now().toString(),
@@ -241,7 +241,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
                         setNews(prev => {
                             const exists = prev.some(item => item.id === newItem.id);
                             if (exists) {
-                                console.log("⚠️ 중복 뉴스 스킵:", newItem.id);
+
                                 return prev;
                             }
                             const updated = [newItem, ...prev].slice(0, 50);
@@ -249,7 +249,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
                             localStorage.setItem('cached_news', JSON.stringify(updated));
                             return updated;
                         });
-                        console.log("✅ 뉴스 추가됨:", newItem);
+
                     } catch (e) {
                         console.error("❌ 뉴스 파싱 실패:", e, message.body);
                     }
@@ -264,7 +264,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         stompClientRef.current = client;
 
         return () => {
-            console.log("Disconnecting WebSocket...");
+
             client.deactivate();
             setIsWsConnected(false);
         }
@@ -275,12 +275,12 @@ export function UserProvider({ children }: { children: ReactNode }) {
         const client = stompClientRef.current;
         if (!client || !client.connected || !user.id) return;
 
-        console.log("💰 Subscribing to real-time ROI updates for user:", user.id);
+
 
         const subscription = client.subscribe(`/user/queue/info`, (message) => {
             try {
                 const updatedUser = JSON.parse(message.body);
-                console.log("🔄 Real-time ROI update received:", updatedUser);
+
 
                 setUser(prev => ({
                     ...prev,

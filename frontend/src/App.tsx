@@ -7,7 +7,6 @@ import { MyPage } from "./pages/MyPage";
 import { AdminDashboard } from "./pages/AdminDashboard";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { EntryScreen } from "./pages/EntryScreen";
-import { LoginPage } from "./pages/LoginPage";
 import { Marquee } from "./components/ui/Marquee";
 import { GameProgressBoard } from "./components/GameProgressBoard";
 
@@ -21,18 +20,15 @@ import { BroadcastProvider } from "./context/BroadcastContext";
 
 // Wrapper to provide user context to components that still use props (or refactor them)
 function AppRoutes() {
-  console.log("🚀 AppRoutes 초기화됨");
+
   const { user, isLoggedIn, login, trade, bankruptcy } = useUser();
-  console.log("👤 사용자 상태:", { isLoggedIn, nickname: user.nickname });
+
 
   return (
     <BrowserRouter>
       <Toaster position="bottom-right" expand={false} richColors />
       {!isLoggedIn ? (
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="*" element={<EntryScreen onLogin={login} />} />
-        </Routes>
+        <EntryScreen onLogin={login} />
       ) : (
         <div className="min-h-screen font-sans overflow-hidden flex flex-col relative select-none">
           {/* Global Background - Warm Pastel */}
@@ -69,7 +65,6 @@ function AppRoutes() {
             <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-2">
               <Routes>
                 <Route path="/" element={<Dashboard />} />
-                <Route path="/dashboard" element={<Dashboard />} />
 
                 {/* Admin Only Route */}
                 <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
@@ -97,7 +92,7 @@ function AppRoutes() {
 }
 
 export default function App() {
-  console.log("📱 App 컴포넌트 렌더링");
+
   return (
     <MarketProvider>
       <UserProvider>

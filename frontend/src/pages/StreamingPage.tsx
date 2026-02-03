@@ -50,6 +50,9 @@ export function StreamingPage() {
     useEffect(() => {
         if (isBroadcaster || !decodedUserId) return;
 
+        // Agora SDK 로그 레벨 설정 (ERROR만 표시)
+        AgoraRTC.setLogLevel(3); // 0: DEBUG, 1: INFO, 2: WARNING, 3: ERROR, 4: NONE
+
         // 1. Create a fresh client instance for this session
         const client = AgoraRTC.createClient({ mode: "live", codec: "vp8" });
         let joined = false;
@@ -63,7 +66,7 @@ export function StreamingPage() {
                 const info = await broadcastApi.getBroadcastInfo(decodedUserId, currentNumericUserId);
 
                 if (!info.isLive || !info.token || !info.channelName) {
-                    console.log("Stream is not live or credentials missing");
+
                     return;
                 }
 
@@ -80,7 +83,7 @@ export function StreamingPage() {
                 });
 
                 // 3. Join Agora Channel
-                console.log(`Joining Agora Channel as Viewer: AppID=${info.appId}, Channel=${info.channelName}`);
+
                 await client.join(info.appId!, info.channelName, info.token, info.uid);
 
                 // 4. Register Join with Backend
@@ -121,7 +124,7 @@ export function StreamingPage() {
     // BROADCASTER: Play Local Video (Context Managed)
     useEffect(() => {
         if (isGlobalBroadcasting && localVideoTrack && localVideoRef.current) {
-            console.log("Playing local video track from Context");
+
             localVideoRef.current.innerHTML = "";
             localVideoTrack.play(localVideoRef.current);
         }
@@ -133,7 +136,7 @@ export function StreamingPage() {
             setShowConfirm(false);
         } catch (err: any) {
             if (err.name === 'NotAllowedError' || err.message?.includes('Permission denied')) {
-                console.log("User canceled screen share");
+
                 return;
             }
 
@@ -307,9 +310,9 @@ export function StreamingPage() {
                                 <div className="flex flex-col items-end">
                                     <span className="text-base font-bold">{stock.price.toLocaleString()}</span>
                                     {isMarketOpen ? (
-<span className={`text-sm font-bold ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-gray-500"}`}>
-    {stock.change}%
-</span>
+                                        <span className={`text-sm font-bold ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-gray-500"}`}>
+                                            {stock.change}%
+                                        </span>
                                     ) : (
                                         <span className="text-sm font-bold bg-gray-200 text-gray-500 px-1 rounded border border-gray-200 whitespace-nowrap">
                                             CLOSED
