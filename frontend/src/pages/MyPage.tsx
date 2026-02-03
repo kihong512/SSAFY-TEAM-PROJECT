@@ -641,7 +641,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                                 {new Date(tx.timestamp).toLocaleString(undefined, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                                             </td>
                                                             <td className="py-2 text-center text-[#314158] font-semibold">
-                                                                {tx.stockName}
+                                                                {tx.stockName || getStock(tx.stockId)?.name}
                                                             </td>
                                                             <td className="py-2 text-center">
                                                                 <span className={`text-[10px] px-2 py-0.5 rounded font-semibold ${tx.type === 'buy'
