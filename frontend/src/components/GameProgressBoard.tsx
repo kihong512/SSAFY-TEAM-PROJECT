@@ -119,7 +119,7 @@ export const GameProgressBoard = () => {
             onMouseMove={handleMouseMove}
         >
             <div
-                className={`h-8 md:h-10 w-full rounded-full relative overflow-hidden transition-colors duration-1000 bg-gradient-to-r ${getSkyColor(progress)} shadow-inner border border-white/20`}
+                className={`h-8 md:h-8 w-full rounded-full relative overflow-hidden transition-colors duration-1000 bg-gradient-to-r ${getSkyColor(progress)} shadow-inner border border-white/20`}
             >
                 {/* Stars (Visible only at night) */}
                 <div
@@ -129,15 +129,15 @@ export const GameProgressBoard = () => {
 
                 {/* Clouds (Parallax effect) */}
                 <div className="absolute top-1 left-10 opacity-30 animate-[float_10s_linear_infinite]">
-                    <div className="w-8 h-3 bg-white rounded-full blur-[2px]" />
+                    <div className="w-8 h-4 bg-white rounded-full blur-[2px]" />
                 </div>
                 <div className="absolute top-3 right-20 opacity-20 animate-[float_15s_linear_infinite_reverse]">
-                    <div className="w-6 h-2 bg-white rounded-full blur-[2px]" />
+                    <div className="w-6 h-3 bg-white rounded-full blur-[2px]" />
                 </div>
 
                 {/* Sun / Moon Container */}
                 <div
-                    className="absolute top-1/2 w-6 h-6 md:w-8 md:h-8 will-change-transform"
+                    className="absolute top-1/2 w-5 h-5 md:w-7 md:h-7 will-change-transform"
                     style={{
                         left: `${progress}%`,
                         transform: `translate(-${progress}%, -50%)`,

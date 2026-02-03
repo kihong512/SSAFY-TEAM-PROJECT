@@ -205,7 +205,7 @@ export function Header() {
                             {/* Day Tracker */}
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <div className="relative shrink-0 w-8 h-8 lg:w-14 lg:h-14 group-hover:scale-105 transition-transform duration-300 group/timer cursor-help">
+                                    <div className="relative shrink-0 w-8 h-8 lg:w-14 lg:h-14 group-hover:scale-105 transition-transform duration-300 group/timer cursor-help ">
                                         <div className="absolute inset-0 bg-gray-100 rounded-full shadow-inner"></div>
                                         <svg viewBox="0 0 100 100" className="w-full h-full rotate-[-90deg]">
                                             <defs><linearGradient id="activeGradient" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#3B82F6" /><stop offset="100%" stopColor="#1E40AF" /></linearGradient></defs>
@@ -225,7 +225,7 @@ export function Header() {
                                                 return <path key={day} d={d} fill="none" stroke={day <= currentDay ? "url(#activeGradient)" : "#E5E7EB"} strokeWidth="10" strokeLinecap="round" />;
                                             })}
                                         </svg>
-                                        <div className="absolute inset-0 flex flex-col items-center justify-center z-10 font-pixel text-[10px] lg:text-sm font-black text-[#1E40AF]">
+                                        <div className="absolute inset-0 flex flex-col items-center justify-center z-10 text-[10px] lg:text-sm font-black text-[#1E40AF]">
                                             {(() => { const d = new Date().getDay(); return d === 5 ? "D-Day" : (d === 0 || d === 6) ? "END" : `D-${5 - d}`; })()}
                                         </div>
                                     </div>
@@ -271,18 +271,23 @@ export function Header() {
                             {/* Info Grid */}
                             <div className="flex-1 flex items-center justify-between gap-[clamp(8px,2vw,32px)] min-w-0 relative z-10">
                                 <div className="flex flex-col items-start justify-center min-w-0 flex-[1] lg:flex-[1.2]">
-                                    <span className="text-[clamp(7px,1vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors whitespace-nowrap">닉네임</span>
-                                    <span className="text-[clamp(12px,1.5vw,20px)] font-bold text-gray-900 truncate w-full group-hover:!text-[#1E40AF] transition-colors">{user.nickname}</span>
+                                    <span className="text-[clamp(7px,1.1vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors whitespace-nowrap">닉네임</span>
+                                    <span className="text-[clamp(12px,1.1vw,20px)] font-bold text-gray-900 w-[clamp(120px,20vw,240px)] truncate group-hover:!text-[#1E40AF] transition-colors">{user.nickname}</span>
                                 </div>
 
-                                <div className="w-[1px] lg:w-[2px] h-6 lg:h-8 bg-gradient-to-b from-transparent via-gray-200 to-transparent group-hover:via-blue-400 shrink-0 hidden xs:block"></div>
+                                <div className="w-[1px] lg:w-[2px] h-6 lg:h-8 bg-gradient-to-b from-transparent via-gray-600 to-transparent group-hover:via-blue-400 shrink-0 hidden xs:block mx-6 lg:mx-10"></div>
 
-                                <div className="flex flex-col items-start justify-center min-w-0 flex-[1.5] lg:flex-[1.8] whitespace-nowrap">
-                                    <span className="text-[clamp(7px,1vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors whitespace-nowrap">예수금</span>
-                                    <span className="font-mono text-[clamp(10px,1.5vw,20px)] font-bold text-gray-900 group-hover:!text-[#1E40AF] transition-colors truncate w-full">₩{Math.floor(user.balance).toLocaleString()}</span>
+                                <div className="flex items-center gap-3 lg:gap-8 flex-[2] lg:flex-[3] min-w-0 pl-12">
+                                    <div className="flex flex-col items-start justify-center min-w-0 whitespace-nowrap">
+                                        <span className="text-[clamp(7px,1.1vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors whitespace-nowrap">예수금</span>
+                                        <span className="text-[clamp(12px,1.1vw,20px)] font-bold text-gray-900 group-hover:!text-[#1E40AF] transition-colors truncate w-full">₩{Math.floor(user.balance).toLocaleString()}</span>
+                                    </div>
                                 </div>
+                            </div>
 
-                                <div className="w-[1px] lg:w-[2px] h-6 lg:h-8 bg-gradient-to-b from-transparent via-gray-200 to-transparent hidden md:block"></div>
+                            {/* Blue My Page Button Group */}
+                            <div className="shrink-0 pl-2 lg:pl-6 flex items-center gap-4 lg:gap-8">
+                                <div className="w-[2px] lg:w-[4px] h-6 lg:h-16 bg-gray-200 hidden md:block"></div>
 
                                 <div className="flex items-center shrink-0 relative group/roi">
                                     <div className={`flex items-center gap-1 lg:gap-1.5 px-1.5 lg:px-3 py-1 lg:py-1.5 rounded-lg lg:rounded-xl border ${profitRate > 0 ? "bg-red-50 text-red-600 border-red-100" :
@@ -305,9 +310,15 @@ export function Header() {
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                            <div className="shrink-0 text-gray-300 group-hover:text-[var(--color-primary)] transition-all pl-1 lg:pl-2">
-                                <ChevronRight className="w-5 h-5 lg:w-6 lg:h-6" strokeWidth={2.5} />
+
+                                <div className="w-[2px] lg:w-[4px] h-6 lg:h-16 bg-gray-200 hidden md:block"></div>
+
+                                <div className="flex items-center gap-2 bg-blue-600 px-3 py-1.5 rounded-full shadow-md group-hover:bg-blue-700 transition-all duration-300">
+                                    <span className="text-[10px] lg:text-xs font-bold text-white uppercase tracking-wider hidden lg:block">My Page</span>
+                                    <div className="bg-white/20 rounded-full p-0.5">
+                                        <ChevronRight className="w-3 h-3 lg:w-4 lg:h-4 text-white" strokeWidth={3} />
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -338,9 +349,9 @@ export function Header() {
                                     <div className="flex w-full h-full items-center z-10 px-[clamp(8px,1.2vw,16px)]">
                                         {/* Left: Round Info */}
                                         <div className="flex-[0.8] md:flex-[1] flex flex-col items-center justify-center pr-[clamp(4px,0.8vw,16px)] border-r border-black/10 shrink-0">
-                                            <span className="text-[clamp(7px,0.8vw,9px)] font-bold text-black/50 uppercase">복권</span>
+                                            <span className="text-[clamp(10px,1vw,12px)] font-bold text-black/50 uppercase">복권</span>
                                             <div className="flex items-baseline gap-[clamp(1px,0.2vw,3px)] whitespace-nowrap">
-                                                <span className="text-[clamp(12px,1.6vw,20px)] font-black text-black leading-none">{currentRound || '-'}</span>
+                                                <span className="text-[clamp(12px,1.2vw,16px)] font-black text-black leading-none">{currentRound || '-'}</span>
                                                 <span className="text-[clamp(6px,0.7vw,8px)] font-bold text-black/40 leading-none">회차</span>
                                             </div>
                                         </div>

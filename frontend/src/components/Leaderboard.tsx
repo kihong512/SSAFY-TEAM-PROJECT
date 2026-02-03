@@ -112,14 +112,14 @@ export function Leaderboard({ entries, onLiveClick, currentUserNickname }: Leade
                 {/* 2. Scrollable List Ranks 4+ */}
                 <div className="flex-1 overflow-y-auto custom-scrollbar p-4 pt-2 space-y-1 bg-white/40">
                     {others.map((entry) => (
-                        <div key={entry.rank} className="flex items-center justify-between p-4 pl-2 rounded-lg hover:bg-white/80 transition-colors border border-transparent hover:border-[var(--color-primary)]/20 text-sm gap-2">
-                            <div className="flex items-center gap-3 min-w-0 flex-1">
-                                <span className="text-[var(--color-text-secondary)] font-bold w-10 text-center shrink-0">#{entry.rank}</span>
-                                <span className="text-[var(--color-text-primary)] font-bold text-left truncate">{entry.nickname}</span>
+                        <div key={entry.rank} className="flex items-center p-2 pl-2 rounded-lg hover:bg-white/80 transition-colors border border-transparent hover:border-[var(--color-primary)]/20 text-sm gap-3">
+                            <span className="text-[var(--color-text-secondary)] font-bold w-10 text-center shrink-0">#{entry.rank}</span>
+                            <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
+                                <span className="text-[var(--color-text-primary)] font-bold text-left truncate text-sm">{entry.nickname}</span>
+                                <span className={`text-xs font-bold text-left ${entry.roi > 0 ? "text-[#FF4D6D]" : "text-[var(--color-text-muted)]"}`}>
+                                    {entry.roi}%
+                                </span>
                             </div>
-                            <span className={`text-sm font-bold text-right shrink-0 max-w-[100px] truncate ${entry.roi > 0 ? "text-[#FF4D6D]" : "text-[var(--color-text-muted)]"}`}>
-                                {entry.roi}%
-                            </span>
                         </div>
                     ))}
                 </div>

@@ -33,11 +33,11 @@ export const Marquee = () => {
     }, []);
 
     return (
-        <div className="h-10 bg-white/80 backdrop-blur-md border-t-2 border-[var(--color-border)]/30 flex items-center overflow-hidden relative shadow-[0_-4px_20px_var(--shadow-light)]">
+        <div className="h-8 bg-white/80 backdrop-blur-md border-t-2 border-[var(--color-border)]/30 flex items-center overflow-hidden relative shadow-[0_-4px_20px_var(--shadow-light)]">
             {/* Notice Badge */}
             <div className="bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-light)] h-full px-3 flex items-center justify-center shrink-0 z-10 border-r-2 border-[var(--color-border)]/30">
-                <AlertCircle size={12} className="text-white animate-pulse" />
-                <span className="ml-1.5 font-bold text-[10px] tracking-wider text-white">공지사항</span>
+                <AlertCircle size={15} className="text-white animate-pulse" />
+                <span className="ml-1.5 font-bold text-sm tracking-wider text-white">공지사항</span>
             </div>
 
             {/* Scrolling Content */}
