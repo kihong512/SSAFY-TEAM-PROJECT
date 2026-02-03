@@ -44,7 +44,7 @@ export const Marquee = () => {
             <div className="flex-1 overflow-hidden relative h-full flex items-center bg-gradient-to-r from-[var(--color-bg-secondary)]/30 to-transparent">
                 <div
                     key={notices.length}
-                    className="whitespace-nowrap animate-[marquee_60s_linear_infiite] flex items-center gap-12 text-sm font-semibold text-[var(--color-text-primary)] pl-[100%]"
+                    className="whitespace-nowrap animate-[marquee_60s_linear_infinite] flex items-center gap-12 text-sm font-semibold text-[var(--color-text-primary)] pl-[100%]"
                 >
                     {notices.map((item, index) => (
                         <span key={index} className="inline-flex items-center gap-2">
