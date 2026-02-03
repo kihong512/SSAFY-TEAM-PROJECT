@@ -259,7 +259,7 @@ export function Header() {
                                                         시즌 진행 중
                                                     </span>
                                                     <span className="text-slate-400 pl-4 block">
-                                                        종료: 금요일 오후 9:00
+                                                        종료: 금요일 오후 10:00
                                                     </span>
                                                 </>
                                             );
