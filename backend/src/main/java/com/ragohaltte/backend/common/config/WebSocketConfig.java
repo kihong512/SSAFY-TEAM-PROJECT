@@ -14,7 +14,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws/ragohaltte") // WebSocket connection endpoint
-                .setAllowedOriginPatterns("*") // Allow all origins (CORS)
+                .setAllowedOriginPatterns("http://localhost:*", "http://127.0.0.1:*", "https://i14b203.p.ssafy.io") // CORS: 프로덕션 도메인만 허용
                 .withSockJS(); // Fallback for browsers without WebSocket support
     }
 

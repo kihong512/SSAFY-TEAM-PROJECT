@@ -35,12 +35,15 @@ export function BroadcastProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (!user.nickname) return;
 
-        console.log(`Initializing Agora Client for broadcaster: ${user.nickname}`);
+
+        // Agora SDK 로그 레벨 설정 (ERROR만 표시)
+        AgoraRTC.setLogLevel(3); // 0: DEBUG, 1: INFO, 2: WARNING, 3: ERROR, 4: NONE
+
         const client = AgoraRTC.createClient({ mode: "live", codec: "vp8" });
         setAgoraClient(client);
 
         return () => {
-            console.log("Cleaning up Agora Client...");
+
             if (client) {
                 client.leave().catch(err => console.warn("Leave failed during cleanup", err));
                 client.removeAllListeners();
