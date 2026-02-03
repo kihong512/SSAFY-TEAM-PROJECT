@@ -9,6 +9,7 @@ export interface LiveStock extends Stock {
   trend?: 'up' | 'down' | 'neutral';
   changeAmount?: number; // 전날 대비 변동액 (원)
   isActive?: boolean;
+  marketDate?: string; // Backend에서 전송하는 시장 날짜
 }
 
 interface MarketContextType {
@@ -139,6 +140,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
                   price: newPrice,
                   change: asset.changeRate || asset.change || 0,
                   changeAmount: asset.changeAmount || 0,
+                  marketDate: asset.marketDate, // Backend에서 전송하는 marketDate 저장
                   roi: 0,
                   trend: newPrice > oldPrice ? 'up' : newPrice < oldPrice ? 'down' : 'neutral',
                   isNew: asset.isNew !== undefined ? asset.isNew : (index >= 0 ? updatedStocks[index].isNew : false),
