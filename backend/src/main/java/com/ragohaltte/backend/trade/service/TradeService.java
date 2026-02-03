@@ -37,6 +37,10 @@ public class TradeService {
         Asset asset = assetRepository.findById(request.getAssetId())
                 .orElseThrow(() -> new IllegalArgumentException("Asset not found"));
 
+        if (request.getQuantity() <= 0) {
+            throw new IllegalArgumentException("Quantity must be greater than 0");
+        }
+
         BigDecimal currentPrice = assetService.getCurrentPriceValue(asset.getId());
         if (currentPrice.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Invalid asset price");
@@ -100,6 +104,10 @@ public class TradeService {
     }
 
     public TradeResponse sellStock(CustomUserDetails userDetails, TradeRequest request) {
+        if (request.getQuantity() <= 0) {
+            throw new IllegalArgumentException("Quantity must be greater than 0");
+        }
+
         User user = userRepository.findById(userDetails.getId())
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         
