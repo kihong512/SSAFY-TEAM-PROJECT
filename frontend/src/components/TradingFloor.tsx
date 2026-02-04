@@ -29,10 +29,10 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
         );
 
     return (
-        <div className="h-full flex flex-col bg-white/95 backdrop-blur-sm rounded-xl border-2 border-[var(--color-border)]/30 shadow-[0_8px_30px_var(--shadow-primary)] overflow-hidden">
+        <div className="h-full flex flex-col bg-white/95 backdrop-blur-sm rounded-xl border-2 border-slate-200 shadow-[0_8px_30px_rgba(59,130,246,0.1)] overflow-hidden">
 
             {/* Controls Bar - Responsive Height & Padding */}
-            <div className="min-h-[48px] p-1.5 md:p-2 flex flex-wrap items-center justify-between gap-2 md:gap-4 bg-[#f5f5f5] border-b-2 border-[var(--color-border)]/20 shrink-0 relative z-30">
+            <div className="min-h-[48px] p-1.5 md:p-2 flex flex-wrap items-center justify-between gap-2 md:gap-4 bg-[#f5f5f5] border-b-2 border-slate-200 shrink-0 relative z-30">
 
                 {/* Tabs - Scaled for Small Screens */}
                 <div className="flex items-center gap-2 md:gap-4">
@@ -42,8 +42,8 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                         className={`
                             relative px-3 md:px-6 py-1.5 md:py-2 font-bold text-xs md:text-sm tracking-wider rounded-lg transition-all cursor-pointer
                             ${activeTab === "exchange"
-                                ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105"
-                                : "text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-primary)]/20 border-2 border-[var(--color-border)]/30"
+                                ? "text-white bg-gradient-to-r from-blue-400 to-blue-600 shadow-[0_0_15px_rgba(59,130,246,0.5)] scale-105"
+                                : "text-slate-500 hover:text-blue-600 hover:bg-blue-50 border-2 border-slate-200"
                             }
                         `}
                     >
@@ -56,8 +56,8 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                         className={`
                             relative px-3 md:px-6 py-1.5 md:py-2 font-bold text-xs md:text-sm tracking-wider rounded-lg transition-all cursor-pointer
                             ${activeTab === "my"
-                                ? "text-white bg-gradient-to-r from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_0_15px_var(--shadow-strong)] scale-105"
-                                : "text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-primary)]/20 border-2 border-[var(--color-border)]/30"
+                                ? "text-white bg-gradient-to-r from-blue-400 to-blue-600 shadow-[0_0_15px_rgba(59,130,246,0.5)] scale-105"
+                                : "text-slate-500 hover:text-blue-600 hover:bg-blue-50 border-2 border-slate-200"
                             }
                         `}
                     >
@@ -70,13 +70,13 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                 <div className="flex rounded-lg p-0.5 md:p-1 gap-0.5 md:gap-1">
                     <button
                         onClick={() => setViewMode('list')}
-                        className={`p-1.5 md:p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'list' ? 'text-white bg-[var(--color-primary)] shadow-[0_0_10px_var(--shadow-strong)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]'}`}
+                        className={`p-1.5 md:p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'list' ? 'text-white bg-blue-600 shadow-[0_0_10px_rgba(59,130,246,0.3)]' : 'text-slate-500 hover:text-blue-600'}`}
                     >
                         <List size={18} className="md:w-5 md:h-5" />
                     </button>
                     <button
                         onClick={() => setViewMode('card')}
-                        className={`p-1.5 md:p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'card' ? 'text-white bg-[var(--color-primary)] shadow-[0_0_10px_var(--shadow-strong)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]'}`}
+                        className={`p-1.5 md:p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'card' ? 'text-white bg-blue-600 shadow-[0_0_10px_rgba(59,130,246,0.3)]' : 'text-slate-500 hover:text-blue-600'}`}
                     >
                         <Grid size={18} className="md:w-5 md:h-5" />
                     </button>
@@ -92,7 +92,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                         <div className={`grid ${activeTab === "my"
                             ? "grid-cols-[40px_1fr_0.8fr_1fr_1.2fr_1fr] md:grid-cols-[60px_1.5fr_0.8fr_1fr_1.5fr_1fr_1fr]"
                             : "grid-cols-[40px_1fr_1.2fr_1fr] md:grid-cols-[60px_2fr_1.5fr_1fr_1fr]"
-                            } px-4 md:px-6 py-4 mb-3 text-[var(--color-text-secondary)] text-[10px] md:text-xs font-bold uppercase tracking-[0.1em] md:tracking-[0.2em] bg-[#f5f5f5] border-b-2 border-[var(--color-border-light)] rounded-t-xl shadow-sm shrink-0 gap-2`}>
+                            } px-4 md:px-6 py-4 mb-3 text-slate-500 text-[10px] md:text-xs font-bold uppercase tracking-[0.1em] md:tracking-[0.2em] bg-[#f5f5f5] border-b-2 border-slate-200 rounded-t-xl shadow-sm shrink-0 gap-2`}>
                             <div></div>
                             <div>종목명</div>
                             {activeTab === "my" && (
@@ -121,7 +121,7 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                     className={`grid ${activeTab === "my"
                                         ? "grid-cols-[40px_1fr_0.8fr_1fr_1.2fr_1fr] md:grid-cols-[60px_1.5fr_0.8fr_1fr_1.5fr_1fr_1fr]"
                                         : "grid-cols-[40px_1fr_1.2fr_1fr] md:grid-cols-[60px_2fr_1.5fr_1fr_1fr]"
-                                        } items-center px-3 md:px-4 py-3 md:py-4 rounded-lg hover:bg-white/90 border-2 border-transparent hover:border-[var(--color-primary)]/30 hover:shadow-lg transition-all cursor-pointer group gap-2`}
+                                        } items-center px-3 md:px-4 py-3 md:py-4 rounded-lg hover:bg-white/90 border-2 border-transparent hover:border-blue-400/30 hover:shadow-lg transition-all cursor-pointer group gap-2`}
                                 >
                                     <div className="group-hover:scale-110 transition-transform text-xl md:text-2xl">
                                         {stock.logo}
@@ -188,13 +188,13 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                                 >
                                     <div className="text-4xl mb-2 group-hover:-translate-y-1 transition-transform">{stock.logo}</div>
                                     <div className="flex items-center gap-1 mb-1">
-                                        <h3 className="text-lg font-bold text-[var(--color-text-primary)]">{stock.name}</h3>
+                                        <h3 className="text-lg font-bold text-slate-800">{stock.name}</h3>
                                         {stock.isNew && (
-                                            <span className="animate-pulse bg-[var(--color-primary)] text-white text-[10px] px-1 py-0.5 rounded font-bold leading-none">NEW</span>
+                                            <span className="animate-pulse bg-blue-600 text-white text-[10px] px-1 py-0.5 rounded font-bold leading-none">NEW</span>
                                         )}
                                     </div>
 
-                                    <div className={`text-sm font-extrabold mb-1.5 ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-[var(--color-text-primary)]"}`}>
+                                    <div className={`text-sm font-extrabold mb-1.5 ${stock.change > 0 ? "text-red-500" : stock.change < 0 ? "text-blue-500" : "text-slate-800"}`}>
                                         {stock.price > 0 ? `₩${stock.price.toLocaleString()}` : "휴장"}
                                     </div>
 

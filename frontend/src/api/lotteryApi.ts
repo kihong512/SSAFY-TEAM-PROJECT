@@ -65,9 +65,9 @@ export interface LotteryMyTicket {
 }
 
 export const lotteryApi = {
-    // Buy lottery tickets
-    buyTickets: async (quantity: number) => {
-        const response = await axiosClient.post<LotteryBuyResponse>('/lottery/buy-tickets', { ticketCount: quantity });
+    // Buy lottery ticket (with specific numbers)
+    buyTicket: async (numbers: number[]) => {
+        const response = await axiosClient.post<LotteryBuyResponse>('/lottery/buy', { numbers });
         return response.data;
     },
 

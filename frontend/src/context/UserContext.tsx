@@ -42,7 +42,7 @@ interface UserContextType {
     verifyEmail: (email: string, code: string) => Promise<boolean>;
     trade: (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => Promise<void>;
     bankruptcy: () => void;
-    buyLottery: (count: number, price: number) => Promise<boolean>;
+    buyLottery: (numbers: number[], price: number) => Promise<boolean>;
     claimPrize: () => void;
     news: NewsItem[];
     stompClient: Client | null;
@@ -435,9 +435,11 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const buyLottery = async (count: number): Promise<boolean> => {
+    const buyLottery = async (numbers: number[], price: number): Promise<boolean> => {
         try {
-            const data = await lotteryApi.buyTickets(count);
+            // BACKEND ALIGNMENT: Pass number array instead of quantity
+            const data = await lotteryApi.buyTicket(numbers);
+
             // Update User Balance from response
             setUser(prev => ({
                 ...prev,
@@ -453,11 +455,24 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 });
             }
 
-            // Optional: Show more detailed success message handled by caller or here
             return true;
         } catch (error: any) {
             console.error("로또 구매 실패", error);
-            const errorMsg = error.response?.data?.message || '구매에 실패했습니다.';
+
+            let errorMsg = error.response?.data?.message || '구매에 실패했습니다.';
+
+            // [Handle 500 / Ghost Session]
+            if (error.response?.status === 500) {
+                if (errorMsg.includes("User not found") || errorMsg.includes("Authentication")) {
+                    errorMsg = "세션이 만료되었습니다. 새로고침 해주세요.";
+                    // Optional: force logout
+                    // setUser(GUEST_USER);
+                    // setIsLoggedIn(false);
+                } else {
+                    errorMsg = "서버 오류: 잠시 후 다시 시도해주세요.";
+                }
+            }
+
             toast.error(errorMsg);
             return false;
         }

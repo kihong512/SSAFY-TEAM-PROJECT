@@ -42,12 +42,11 @@ function AppRoutes() {
             .custom-scrollbar::-webkit-scrollbar-track { background: #f5f5f5; border-left: 1px solid #fff; }
             .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #d0d0d0ff; border: 1px solid rgba(243, 244, 246, 0.5); border-radius: 4px; }
             .custom-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #d0d0d0ff; }
-            .font-pixel { font-family: 'VT323', monospace; }
             .font-rounded { font-family: 'Quicksand', sans-serif; }
           `}</style>
 
           {/* 메인 컨테이너 */}
-          <div className="relative z-10 flex flex-col h-screen max-w-[1400px] mx-auto w-full p-2 md:p-4 gap-0.5 pb-14">
+          <div className="relative z-10 flex flex-col h-screen max-w-[1500px] mx-auto w-full p-2 md:p-4 gap-0.5 pb-14">
 
             {/* 상단 헤더 */}
             <Header />

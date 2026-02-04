@@ -1,10 +1,4 @@
 /* Import all theme files */
-@import './themes/warm-pastel.css';
-@import './themes/cool-blue.css';
-@import './themes/vibrant-pink.css';
-@import './themes/mint-green.css';
-@import './themes/blue-minimal.css';
-
 /* Set default theme if none specified */
 :root:not([data-theme]) {
     /* Default to warm-pastel */
