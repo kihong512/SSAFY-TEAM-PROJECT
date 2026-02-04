@@ -467,11 +467,19 @@ export function AdminDashboard() {
 
             {/* Dashboard Content */}
             <Tabs defaultValue="overview" className="w-full">
-                <TabsList className="grid w-full grid-cols-4 mb-4">
-                    <TabsTrigger value="overview">개요 & 제어 (Overview)</TabsTrigger>
-                    <TabsTrigger value="users">유저 관리 (Users)</TabsTrigger>
-                    <TabsTrigger value="notices">공지사항 (Notices)</TabsTrigger>
-                    <TabsTrigger value="settings">시스템 설정 (Settings)</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-2 mb-4 h-auto gap-2">
+                    <TabsTrigger value="overview" className="text-sm px-4 py-3">
+                        개요 & 제어 (Overview)
+                    </TabsTrigger>
+                    <TabsTrigger value="users" className="text-sm px-4 py-3">
+                        유저 관리 (Users)
+                    </TabsTrigger>
+                    <TabsTrigger value="notices" className="text-sm px-4 py-3">
+                        공지사항 (Notices)
+                    </TabsTrigger>
+                    <TabsTrigger value="settings" className="text-sm px-4 py-3">
+                        시스템 설정 (Settings)
+                    </TabsTrigger>
                 </TabsList>
 
                 {/* 1. Overview Tab */}
@@ -686,9 +694,9 @@ export function AdminDashboard() {
                 {/* 3. Notices Tab */}
                 <TabsContent value="notices">
                     <Card className="shadow-md">
-                        <CardHeader className="flex flex-row items-center justify-between">
+                        <CardHeader className="flex-col sm:flex-row gap-4">
                             <CardTitle className="flex items-center gap-2"><Bell className="w-5 h-5" /> 공지사항 관리</CardTitle>
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-3 sm:ml-auto flex-wrap">
                                 <div className="flex items-center gap-2 px-3 py-1.5 bg-white border rounded-lg shadow-sm">
                                     <span className="text-sm font-medium text-gray-700">
                                         {noticeEnabled ? "✅ 활성화" : "❌ 비활성화"}
@@ -757,7 +765,7 @@ export function AdminDashboard() {
                             <CardTitle className="flex items-center gap-2"><Settings className="w-5 h-5 text-slate-600" /> 시스템 환경 설정</CardTitle>
                         </CardHeader>
                         <CardContent className="p-6 space-y-6">
-                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                                 <div className="space-y-4">
                                     <div>
                                         <Label className="text-base font-bold text-slate-700">초기 지급 자본금 (Initial Capital)</Label>
@@ -796,38 +804,6 @@ export function AdminDashboard() {
                                     <div className="p-4 bg-red-50 text-red-800 text-sm rounded-lg border border-red-200">
                                         ⚠️ <strong>즉시 반영 확인</strong><br />
                                         다음 라운드부터 적용됩니다. (현재 라운드 가격은 유지될 수 있습니다.)
-                                    </div>
-
-                                </div>
-
-                                <div className="space-y-4">
-                                    {/* Scheduling Section */}
-                                    <div className="h-full bg-slate-50 p-4 rounded-lg border border-slate-200">
-                                        <Label className="text-sm font-bold text-gray-700">📅 가격 변경 예약 (Schedule Change)</Label>
-                                        <div className="grid grid-cols-2 gap-4 mt-2">
-                                            <div>
-                                                <Label className="text-xs text-gray-500">변경할 가격 (Target Price)</Label>
-                                                <div className="flex items-center gap-2">
-                                                    <Input
-                                                        type="number"
-                                                        value={scheduledPrice}
-                                                        onChange={(e) => setScheduledPrice(e.target.value)}
-                                                        placeholder="예: 2000"
-                                                    />
-                                                    <span className="text-xs text-gray-500">KRW</span>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <Label className="text-xs text-gray-500">적용 시작 회차 (Start Round)</Label>
-                                                <Input
-                                                    type="number"
-                                                    value={scheduledRound}
-                                                    onChange={(e) => setScheduledRound(e.target.value)}
-                                                    placeholder="예: 10"
-                                                />
-                                            </div>
-                                        </div>
-                                        <p className="text-xs text-gray-400 mt-1">입력 시 해당 회차부터 가격이 자동 변경됩니다.</p>
                                     </div>
                                 </div>
                             </div>
