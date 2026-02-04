@@ -84,6 +84,8 @@ services:
   db:
     image: mysql:8.0
     restart: always
+    ports:
+      - "3306:3306"
     environment:
       - TZ=Asia/Seoul
       - MYSQL_ROOT_PASSWORD=stock_B203admin
