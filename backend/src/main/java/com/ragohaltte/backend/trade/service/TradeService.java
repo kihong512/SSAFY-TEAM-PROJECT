@@ -175,19 +175,16 @@ public class TradeService {
         Holding holding;
         if (holdingOpt.isPresent()) {
             holding = holdingOpt.get();
-            // Average Price Calculation: Mix with current price?
-            // Usually gifts are considered 0 cost, lowering average price significantly.
-            // But for simplicity/valuation, let's treat it as if acquired at Current Price (0 cost for user, but value is added)
-            // Or strictly 0 cost:
-            // (OldTotalCost + 0) / NewQuantity
+            // Average Price Calculation: Mix with current price (User requested)
+            // Treat reward as if bought at Current Price for ROI tracking purposes.
             BigDecimal oldTotalCost = holding.getAveragePrice().multiply(holding.getQuantity());
-            // Cost is 0 for the user
-            BigDecimal newQuantity = holding.getQuantity().add(BigDecimal.valueOf(quantity));
+            BigDecimal giftValue = currentPrice.multiply(BigDecimal.valueOf(quantity));
             
-            // New Avg Price = OldTotalCost / NewQuantity
-            // This lowers the average price, which is correct for a gift/bonus.
+            BigDecimal newQuantity = holding.getQuantity().add(BigDecimal.valueOf(quantity));
+            BigDecimal newTotalCost = oldTotalCost.add(giftValue);
+            
             holding.updateQuantity(newQuantity);
-            holding.updateAveragePrice(oldTotalCost.divide(newQuantity, 2, java.math.RoundingMode.HALF_UP));
+            holding.updateAveragePrice(newTotalCost.divide(newQuantity, 2, java.math.RoundingMode.HALF_UP));
         } else {
             holding = Holding.builder()
                     .user(user)
@@ -195,7 +192,7 @@ public class TradeService {
                     .asset(asset)
                     .assetId(asset.getId())
                     .quantity(BigDecimal.valueOf(quantity))
-                    .averagePrice(BigDecimal.ZERO) // Acquired for free
+                    .averagePrice(currentPrice) // Set initial avg price to current market price
                     .build();
         }
         holdingRepository.save(holding);
