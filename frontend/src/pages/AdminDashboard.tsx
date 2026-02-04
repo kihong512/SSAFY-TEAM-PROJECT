@@ -134,14 +134,66 @@ export function AdminDashboard() {
     };
 
     const toggleNoticeSystem = async () => {
+        const newState = !noticeEnabled;
+        
         try {
+            // Update global notice system setting
             await axiosClient.put('/admin/system/settings', {
-                noticeEnabled: !noticeEnabled
+                noticeEnabled: newState
             });
-            setNoticeEnabled(!noticeEnabled);
-            toast.success(`공지 시스템 ${!noticeEnabled ? '활성화' : '비활성화'}됨`);
+            
+            // Activate or deactivate all individual notices based on the new state
+            if (newState) {
+                // Get all inactive notices
+                const inactiveNotices = notices.filter(n => !n.isActive);
+                
+                if (inactiveNotices.length > 0) {
+                    // Activate all notices in parallel
+                    await Promise.all(
+                        inactiveNotices.map(notice =>
+                            axiosClient.put(`/notices/${notice.id}`, {
+                                title: notice.title,
+                                content: notice.content,
+                                isActive: true
+                            })
+                        )
+                    );
+                    
+                    addLog(`📢 전체 공지 시스템 활성화: ${inactiveNotices.length}개 공지 활성화됨`);
+                    // Reload notices to reflect changes
+                    loadNotices();
+                } else {
+                    addLog(`📢 전체 공지 시스템 활성화 (이미 모든 공지가 활성 상태)`);
+                }
+            } else {
+                // Get all active notices
+                const activeNotices = notices.filter(n => n.isActive);
+                
+                if (activeNotices.length > 0) {
+                    // Deactivate all notices in parallel
+                    await Promise.all(
+                        activeNotices.map(notice =>
+                            axiosClient.put(`/notices/${notice.id}`, {
+                                title: notice.title,
+                                content: notice.content,
+                                isActive: false
+                            })
+                        )
+                    );
+                    
+                    addLog(`📢 전체 공지 시스템 비활성화: ${activeNotices.length}개 공지 비활성화됨`);
+                    // Reload notices to reflect changes
+                    loadNotices();
+                } else {
+                    addLog(`📢 전체 공지 시스템 비활성화 (이미 모든 공지가 비활성 상태)`);
+                }
+            }
+            
+            setNoticeEnabled(newState);
+            toast.success(`공지 시스템 ${newState ? '활성화' : '비활성화'}됨`);
         } catch (error: any) {
             toast.error('설정 변경 실패');
+            addLog(`❌ 공지 시스템 토글 실패: ${error.message}`);
         }
     };
 
@@ -339,6 +391,27 @@ export function AdminDashboard() {
         } catch (e: any) {
             toast.error("공지사항 삭제 실패");
             addLog(`❌ 삭제 실패: ${e.message}`);
+        }
+    };
+
+    const handleToggleNotice = async (noticeId: number, currentStatus: boolean) => {
+        try {
+            // Get the notice details first
+            const notice = notices.find(n => n.id === noticeId);
+            if (!notice) return;
+
+            await axiosClient.put(`/notices/${noticeId}`, {
+                title: notice.title,
+                content: notice.content,
+                isActive: !currentStatus
+            });
+            
+            toast.success(`공지사항 ${!currentStatus ? '활성화' : '비활성화'} 완료`);
+            addLog(`📢 공지사항 상태 변경 (ID:${noticeId}): ${!currentStatus ? '활성화' : '비활성화'}`);
+            loadNotices();
+        } catch (e: any) {
+            toast.error("공지사항 상태 변경 실패");
+            addLog(`❌ 공지사항 상태 변경 실패: ${e.message}`);
         }
     };
 
@@ -630,15 +703,27 @@ export function AdminDashboard() {
                                         <TableHead className="w-[100px]">ID</TableHead>
                                         <TableHead>제목</TableHead>
                                         <TableHead>작성일</TableHead>
+                                        <TableHead className="w-[120px]">상태</TableHead>
                                         <TableHead className="text-right">관리</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {notices.map(notice => (
-                                        <TableRow key={notice.id}>
+                                        <TableRow key={notice.id} className={!notice.isActive ? "opacity-50" : ""}>
                                             <TableCell>{notice.id}</TableCell>
-                                            <TableCell>{notice.content}</TableCell>
-                                            <TableCell>{notice.createdAt}</TableCell>
+                                            <TableCell className={!notice.isActive ? "text-gray-400" : ""}>{notice.content}</TableCell>
+                                            <TableCell className={!notice.isActive ? "text-gray-400" : ""}>{notice.createdAt}</TableCell>
+                                            <TableCell>
+                                                <div className="flex items-center gap-2">
+                                                    <Switch
+                                                        checked={notice.isActive}
+                                                        onCheckedChange={() => handleToggleNotice(notice.id, notice.isActive)}
+                                                    />
+                                                    <span className="text-xs text-gray-500">
+                                                        {notice.isActive ? "활성" : "비활성"}
+                                                    </span>
+                                                </div>
+                                            </TableCell>
                                             <TableCell className="text-right space-x-2">
                                                 <Button variant="ghost" size="icon" onClick={() => { setCurrentNotice(notice); setIsNoticeModalOpen(true); }}>
                                                     <Pencil className="w-4 h-4 text-gray-500" />
