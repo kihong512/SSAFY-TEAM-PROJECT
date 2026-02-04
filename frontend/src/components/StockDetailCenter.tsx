@@ -58,7 +58,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                 const detail = await fetchStockDetail(
                     parseInt(stock.id),
                     '1d',
-                    100
+                    3000
                 );
 
                 if (detail && detail.chartData) {
