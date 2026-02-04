@@ -21,6 +21,7 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final com.ragohaltte.backend.common.security.JwtTokenProvider jwtTokenProvider;
 
     /**
      * 이메일 인증 코드 전송
@@ -55,8 +56,14 @@ public class AuthController {
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         
         String token = authService.upgradeAccount(request, userDetails.getUsername());
-        return ResponseEntity.ok(Map.of(
-                "token", token,
+        
+        // [HttpOnly Cookie Migration]
+        org.springframework.http.ResponseCookie cookie = jwtTokenProvider.createUserCookie(token);
+
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(Map.of(
+                "token", token, // 프론트 호환성을 위해 남겨둠 (하지만 axios는 무시할 예정)
                 "message", "Account upgraded successfully"
         ));
     }
@@ -67,6 +74,25 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request) {
         String token = authService.login(request.getLoginId(), request.getPassword());
-        return ResponseEntity.ok(Map.of("token", token));
+        
+        // [HttpOnly Cookie Migration]
+        org.springframework.http.ResponseCookie cookie = jwtTokenProvider.createUserCookie(token);
+
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(Map.of("token", token));
+    }
+
+    /**
+     * 로그아웃 (쿠키 삭제)
+     */
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout() {
+        // [HttpOnly Cookie Migration] 쿠키 만료 처리
+        org.springframework.http.ResponseCookie cookie = jwtTokenProvider.createLogoutCookie();
+
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(Map.of("message", "Logged out successfully"));
     }
 }
