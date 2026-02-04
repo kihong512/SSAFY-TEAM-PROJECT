@@ -10,8 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.ragohaltte.backend.common.service.GameStateService;
-import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -22,7 +20,6 @@ public class NoticeService {
 
     private final NoticeRepository noticeRepository;
     private final UserRepository userRepository;
-    private final GameStateService gameStateService;
 
     /**
      * 전체 공지사항 목록 조회 (최신순)
@@ -38,9 +35,6 @@ public class NoticeService {
      * 활성화된 공지사항만 조회
      */
     public List<NoticeResponse> getActiveNotices() {
-        if (!gameStateService.isNoticeEnabled()) {
-            return Collections.emptyList();
-        }
         return noticeRepository.findByIsActiveTrueOrderByCreatedAtDesc()
                 .stream()
                 .map(NoticeResponse::from)

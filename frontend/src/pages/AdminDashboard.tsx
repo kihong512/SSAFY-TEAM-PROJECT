@@ -411,7 +411,26 @@ export function AdminDashboard() {
 
             toast.success(`공지사항 ${!currentStatus ? '활성화' : '비활성화'} 완료`);
             addLog(`📢 공지사항 상태 변경 (ID:${noticeId}): ${!currentStatus ? '활성화' : '비활성화'}`);
-            loadNotices();
+            
+            // Reload notices to get the latest state
+            const res = await axiosClient.get(`/notices`);
+            const updatedNotices: Notice[] = res.data;
+            setNotices(updatedNotices);
+
+            // Auto-sync global toggle
+            const allActive = updatedNotices.every(n => n.isActive);
+            const allInactive = updatedNotices.every(n => !n.isActive);
+
+            if (allActive && !noticeEnabled) {
+                setNoticeEnabled(true);
+                await axiosClient.put('/admin/system/settings', { noticeEnabled: true });
+                addLog('📢 모든 공지가 활성화되어 전체 시스템이 활성화되었습니다.');
+            } else if (allInactive && noticeEnabled) {
+                setNoticeEnabled(false);
+                await axiosClient.put('/admin/system/settings', { noticeEnabled: false });
+                addLog('📢 모든 공지가 비활성화되어 전체 시스템이 비활성화되었습니다.');
+            }
+
         } catch (e: any) {
             toast.error("공지사항 상태 변경 실패");
             addLog(`❌ 공지사항 상태 변경 실패: ${e.message}`);

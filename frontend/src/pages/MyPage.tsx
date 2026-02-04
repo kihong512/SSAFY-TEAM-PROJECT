@@ -371,7 +371,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         </button>
                         <button
                             className="flex items-center justify-center w-9 h-8 rounded-lg bg-white border border-amber-300 text-amber-500 hover:text-amber-600 hover:border-amber-400 hover:bg-amber-50 shadow-sm cursor-pointer"
-                            onClick={() => window.open("https://forms.gle/tyHL4H2R7tu1eLVc6", "_blank")}
+                            onClick={() => window.open("https://forms.gle/uiRdEAWjzRbja9gq7", "_blank")}
                         >
                             <MessageCircle size={18} />
                         </button>
@@ -475,7 +475,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             <TooltipTrigger asChild>
                                 <button
                                     className="flex items-center gap-2 px-3 py-3.5 rounded-lg bg-white border border-amber-300 text-amber-600 hover:text-amber-700 hover:border-amber-400 hover:bg-amber-50 transition-all shadow-sm cursor-pointer"
-                                    onClick={() => window.open("https://forms.gle/tyHL4H2R7tu1eLVc6", "_blank")}
+                                    onClick={() => window.open("https://forms.gle/uiRdEAWjzRbja9gq7", "_blank")}
                                 >
                                     <MessageCircle size={20} />
                                     <span className="text-base font-bold">문의사항</span>
