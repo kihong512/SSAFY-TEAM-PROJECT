@@ -30,12 +30,14 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	implementation 'org.springframework.boot:spring-boot-starter-websocket'
+	implementation 'org.springframework.boot:spring-boot-starter-aop'
 	compileOnly 'org.projectlombok:lombok'
-	runtimeOnly 'com.h2database:h2'
+	// runtimeOnly 'com.h2database:h2' // [Removed] Prevent auto-fallback to H2
 	annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 	annotationProcessor 'org.projectlombok:lombok'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'com.h2database:h2' // [Added] For tests only
 
 	// Agora 관련 라이브러리 추가 2026.01.19 현빈
 	implementation 'io.agora:authentication:2.0.0'
@@ -45,7 +47,7 @@ dependencies {
 	runtimeOnly 'com.mysql:mysql-connector-j'
 
 	// Swagger (SpringDoc)
-	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.3.0'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.5'
 
 	// Spring Security & JWT
 	implementation 'org.springframework.boot:spring-boot-starter-security'

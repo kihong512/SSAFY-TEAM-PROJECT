@@ -25,6 +25,23 @@ export function Dashboard() {
           isLive: entry.isLive,
           isUser: entry.nickname === user.nickname
         }));
+
+        // If user is not in the rankings (outside top 20), add them manually
+        const userInRankings = transformed.some(entry => entry.isUser);
+        if (!userInRankings && user.rank && user.rank > 0) {
+          const userInitialBalance = user.initialBalance || 10000000;
+          const userRoi = ((user.totalBalance - userInitialBalance) / userInitialBalance) * 100;
+
+          transformed.push({
+            rank: user.rank,
+            nickname: user.nickname,
+            roi: parseFloat(userRoi.toFixed(2)),
+            totalBalance: user.totalBalance,
+            isLive: user.isStreaming || false,
+            isUser: true
+          });
+        }
+
         setRankings(transformed);
       } catch (err) {
         console.error("Failed to load rankings", err);
@@ -34,7 +51,7 @@ export function Dashboard() {
     loadRankings();
     const interval = setInterval(loadRankings, 30000);
     return () => clearInterval(interval);
-  }, [user.nickname]);
+  }, [user.nickname, user.rank, user.totalBalance, user.initialBalance, user.isStreaming]);
 
   const handleStockClick = (stockId: string) => {
     navigate(`/stock/${stockId}`);

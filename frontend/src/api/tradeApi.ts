@@ -51,7 +51,7 @@ export const sellStock = async (assetId: number, quantity: number): Promise<Trad
 export interface TradeHistory {
     id: number;
     assetName: string;
-    type: 'BUY' | 'SELL';
+    type: 'BUY' | 'SELL' | 'REWARD';
     price: number;
     quantity: number;
     totalAmount: number;

@@ -2,6 +2,7 @@
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import axiosClient from '../api/axiosConfig';
+import { lotteryApi } from '../api/lotteryApi';
 import { useUser } from '../context/UserContext';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -117,31 +118,85 @@ export function AdminDashboard() {
         };
     }, []);
 
-    // Fetch System Settings
     const fetchSystemSettings = async () => {
         try {
             const res = await axiosClient.get('/admin/system/settings');
             if (res.data) {
                 setInitialCapital(res.data.initialCapital);
-                setLotteryPrice(res.data.lotteryTicketPrice);
+                // setLotteryPrice used to be here, now fetch real-time price
                 setNoticeEnabled(res.data.noticeEnabled ?? true);
                 if (res.data.scheduledLotteryTicketPrice) setScheduledPrice(res.data.scheduledLotteryTicketPrice);
                 if (res.data.scheduledLotteryRound) setScheduledRound(res.data.scheduledLotteryRound);
             }
+            // Fetch Redis Price
+            const price = await lotteryApi.getTicketPrice();
+            setLotteryPrice(price.toString());
         } catch (e: any) {
             console.error("Failed to fetch system settings:", e);
         }
     };
 
     const toggleNoticeSystem = async () => {
+        const newState = !noticeEnabled;
+
         try {
+            // Update global notice system setting
             await axiosClient.put('/admin/system/settings', {
-                noticeEnabled: !noticeEnabled
+                noticeEnabled: newState
             });
-            setNoticeEnabled(!noticeEnabled);
-            toast.success(`공지 시스템 ${!noticeEnabled ? '활성화' : '비활성화'}됨`);
+
+            // Activate or deactivate all individual notices based on the new state
+            if (newState) {
+                // Get all inactive notices
+                const inactiveNotices = notices.filter(n => !n.isActive);
+
+                if (inactiveNotices.length > 0) {
+                    // Activate all notices in parallel
+                    await Promise.all(
+                        inactiveNotices.map(notice =>
+                            axiosClient.put(`/notices/${notice.id}`, {
+                                title: notice.title,
+                                content: notice.content,
+                                isActive: true
+                            })
+                        )
+                    );
+
+                    addLog(`📢 전체 공지 시스템 활성화: ${inactiveNotices.length}개 공지 활성화됨`);
+                    // Reload notices to reflect changes
+                    loadNotices();
+                } else {
+                    addLog(`📢 전체 공지 시스템 활성화 (이미 모든 공지가 활성 상태)`);
+                }
+            } else {
+                // Get all active notices
+                const activeNotices = notices.filter(n => n.isActive);
+
+                if (activeNotices.length > 0) {
+                    // Deactivate all notices in parallel
+                    await Promise.all(
+                        activeNotices.map(notice =>
+                            axiosClient.put(`/notices/${notice.id}`, {
+                                title: notice.title,
+                                content: notice.content,
+                                isActive: false
+                            })
+                        )
+                    );
+
+                    addLog(`📢 전체 공지 시스템 비활성화: ${activeNotices.length}개 공지 비활성화됨`);
+                    // Reload notices to reflect changes
+                    loadNotices();
+                } else {
+                    addLog(`📢 전체 공지 시스템 비활성화 (이미 모든 공지가 비활성 상태)`);
+                }
+            }
+
+            setNoticeEnabled(newState);
+            toast.success(`공지 시스템 ${newState ? '활성화' : '비활성화'}됨`);
         } catch (error: any) {
             toast.error('설정 변경 실패');
+            addLog(`❌ 공지 시스템 토글 실패: ${error.message}`);
         }
     };
 
@@ -342,12 +397,53 @@ export function AdminDashboard() {
         }
     };
 
+    const handleToggleNotice = async (noticeId: number, currentStatus: boolean) => {
+        try {
+            // Get the notice details first
+            const notice = notices.find(n => n.id === noticeId);
+            if (!notice) return;
+
+            await axiosClient.put(`/notices/${noticeId}`, {
+                title: notice.title,
+                content: notice.content,
+                isActive: !currentStatus
+            });
+
+            toast.success(`공지사항 ${!currentStatus ? '활성화' : '비활성화'} 완료`);
+            addLog(`📢 공지사항 상태 변경 (ID:${noticeId}): ${!currentStatus ? '활성화' : '비활성화'}`);
+            
+            // Reload notices to get the latest state
+            const res = await axiosClient.get(`/notices`);
+            const updatedNotices: Notice[] = res.data;
+            setNotices(updatedNotices);
+
+            // Auto-sync global toggle
+            const allActive = updatedNotices.every(n => n.isActive);
+            const allInactive = updatedNotices.every(n => !n.isActive);
+
+            if (allActive && !noticeEnabled) {
+                setNoticeEnabled(true);
+                await axiosClient.put('/admin/system/settings', { noticeEnabled: true });
+                addLog('📢 모든 공지가 활성화되어 전체 시스템이 활성화되었습니다.');
+            } else if (allInactive && noticeEnabled) {
+                setNoticeEnabled(false);
+                await axiosClient.put('/admin/system/settings', { noticeEnabled: false });
+                addLog('📢 모든 공지가 비활성화되어 전체 시스템이 비활성화되었습니다.');
+            }
+
+        } catch (e: any) {
+            toast.error("공지사항 상태 변경 실패");
+            addLog(`❌ 공지사항 상태 변경 실패: ${e.message}`);
+        }
+    };
+
     // --- System Settings Management ---
     const handleSaveSystemSettings = async () => {
         try {
+            // 1. Legacy Settings (Capital, etc.)
             const payload: any = {
                 initialCapital: parseFloat(initialCapital),
-                lotteryTicketPrice: parseFloat(lotteryPrice)
+                // lotteryTicketPrice is removed from here if backend ignores it, or keep it for legacy record
             };
 
             if (scheduledPrice && scheduledRound) {
@@ -356,6 +452,12 @@ export function AdminDashboard() {
             }
 
             await axiosClient.put('/admin/system/settings', payload);
+
+            // 2. Real-time Price Update (Redis)
+            if (lotteryPrice) {
+                await lotteryApi.updateTicketPrice(parseFloat(lotteryPrice));
+            }
+
             toast.success("시스템 설정 저장 완료");
 
             let logMsg = `⚙️ 시스템 설정 변경: 자본금(${initialCapital}), 로또(${lotteryPrice})`;
@@ -384,11 +486,19 @@ export function AdminDashboard() {
 
             {/* Dashboard Content */}
             <Tabs defaultValue="overview" className="w-full">
-                <TabsList className="grid w-full grid-cols-4 mb-4">
-                    <TabsTrigger value="overview">개요 & 제어 (Overview)</TabsTrigger>
-                    <TabsTrigger value="users">유저 관리 (Users)</TabsTrigger>
-                    <TabsTrigger value="notices">공지사항 (Notices)</TabsTrigger>
-                    <TabsTrigger value="settings">시스템 설정 (Settings)</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-2 mb-4 h-auto gap-2">
+                    <TabsTrigger value="overview" className="text-sm px-4 py-3">
+                        개요 & 제어 (Overview)
+                    </TabsTrigger>
+                    <TabsTrigger value="users" className="text-sm px-4 py-3">
+                        유저 관리 (Users)
+                    </TabsTrigger>
+                    <TabsTrigger value="notices" className="text-sm px-4 py-3">
+                        공지사항 (Notices)
+                    </TabsTrigger>
+                    <TabsTrigger value="settings" className="text-sm px-4 py-3">
+                        시스템 설정 (Settings)
+                    </TabsTrigger>
                 </TabsList>
 
                 {/* 1. Overview Tab */}
@@ -510,28 +620,28 @@ export function AdminDashboard() {
                                             })
                                             .slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
                                             .map(u => {
-                                            const roi = u.roi ?? 0; // Use backend-calculated ROI
-                                            
-                                            // ROI 색상 (한국 주식 시장 컨벤션): 수익(양수)=빨간색, 손실(음수)=파란색, 변동없음(0)=회색
-                                            const roiColor = roi > 0 ? "text-red-500" : roi < 0 ? "text-blue-500" : "text-gray-500";
-                                            
-                                            return (
-                                                <TableRow key={u.id}>
-                                                    <TableCell>{u.id}</TableCell>
-                                                    <TableCell className="font-bold">{u.nickname}</TableCell>
-                                                    <TableCell>{Number(u.totalBalance).toLocaleString()}원</TableCell>
-                                                    <TableCell className={roiColor}>{Number(roi).toFixed(2)}%</TableCell>
-                                                    <TableCell className="flex justify-end gap-2">
-                                                        <Button size="icon" variant="ghost" className="h-8 w-8 text-blue-600" onClick={() => openBalanceModal(u)}>
-                                                            <Coins className="w-4 h-4" />
-                                                        </Button>
-                                                        <Button size="icon" variant="ghost" className="h-8 w-8 text-red-600" onClick={() => openDeleteModal(u.id, u.nickname)}>
-                                                            <Trash2 className="w-4 h-4" />
-                                                        </Button>
-                                                    </TableCell>
-                                                </TableRow>
-                                            );
-                                        })}
+                                                const roi = u.roi ?? 0; // Use backend-calculated ROI
+
+                                                // ROI 색상 (한국 주식 시장 컨벤션): 수익(양수)=빨간색, 손실(음수)=파란색, 변동없음(0)=회색
+                                                const roiColor = roi > 0 ? "text-red-500" : roi < 0 ? "text-blue-500" : "text-gray-500";
+
+                                                return (
+                                                    <TableRow key={u.id}>
+                                                        <TableCell>{u.id}</TableCell>
+                                                        <TableCell className="font-bold">{u.nickname}</TableCell>
+                                                        <TableCell>{Number(u.totalBalance).toLocaleString()}원</TableCell>
+                                                        <TableCell className={roiColor}>{Number(roi).toFixed(2)}%</TableCell>
+                                                        <TableCell className="flex justify-end gap-2">
+                                                            <Button size="icon" variant="ghost" className="h-8 w-8 text-blue-600" onClick={() => openBalanceModal(u)}>
+                                                                <Coins className="w-4 h-4" />
+                                                            </Button>
+                                                            <Button size="icon" variant="ghost" className="h-8 w-8 text-red-600" onClick={() => openDeleteModal(u.id, u.nickname)}>
+                                                                <Trash2 className="w-4 h-4" />
+                                                            </Button>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                );
+                                            })}
                                     </TableBody>
                                 </Table>
                             </div>
@@ -550,24 +660,24 @@ export function AdminDashboard() {
                                     <div className="py-4 flex items-center justify-center gap-2">
                                         <div className="flex items-center gap-1">
                                             <Button
-                                            variant="outline"
-                                            size="icon"
-                                            onClick={() => setCurrentPage(p => Math.max(1, p - 10))}
-                                            disabled={currentPage === 1}
-                                            title="10페이지 이전"
-                                        >
-                                            <ChevronsLeft className="h-4 w-4" />
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            size="icon"
-                                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                            disabled={currentPage === 1}
-                                            title="이전 페이지"
-                                        >
-                                            <ChevronLeft className="h-4 w-4" />
-                                        </Button>
-                                    </div>
+                                                variant="outline"
+                                                size="icon"
+                                                onClick={() => setCurrentPage(p => Math.max(1, p - 10))}
+                                                disabled={currentPage === 1}
+                                                title="10페이지 이전"
+                                            >
+                                                <ChevronsLeft className="h-4 w-4" />
+                                            </Button>
+                                            <Button
+                                                variant="outline"
+                                                size="icon"
+                                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                                disabled={currentPage === 1}
+                                                title="이전 페이지"
+                                            >
+                                                <ChevronLeft className="h-4 w-4" />
+                                            </Button>
+                                        </div>
 
                                         <span className="text-sm font-medium mx-4 min-w-[100px] text-center">
                                             Page {currentPage} of {Math.ceil(filteredUsers.length / itemsPerPage)}
@@ -579,18 +689,18 @@ export function AdminDashboard() {
                                                 size="icon"
                                                 onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredUsers.length / itemsPerPage), p + 1))}
                                                 disabled={currentPage === Math.ceil(filteredUsers.length / itemsPerPage)}
-                                            title="다음 페이지"
-                                        >
-                                            <ChevronRight className="h-4 w-4" />
-                                        </Button>
+                                                title="다음 페이지"
+                                            >
+                                                <ChevronRight className="h-4 w-4" />
+                                            </Button>
                                             <Button
                                                 variant="outline"
                                                 size="icon"
                                                 onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredUsers.length / itemsPerPage), p + 10))}
                                                 disabled={currentPage === Math.ceil(filteredUsers.length / itemsPerPage)}
-                                            title="10페이지 다음"
-                                        >
-                                            <ChevronsRight className="h-4 w-4" />
+                                                title="10페이지 다음"
+                                            >
+                                                <ChevronsRight className="h-4 w-4" />
                                             </Button>
                                         </div>
                                     </div>
@@ -603,28 +713,54 @@ export function AdminDashboard() {
                 {/* 3. Notices Tab */}
                 <TabsContent value="notices">
                     <Card className="shadow-md">
-                        <CardHeader className="flex flex-row items-center justify-between">
+                        <CardHeader className="flex-col sm:flex-row gap-4">
                             <CardTitle className="flex items-center gap-2"><Bell className="w-5 h-5" /> 공지사항 관리</CardTitle>
-                            <Button onClick={() => { setCurrentNotice({}); setIsNoticeModalOpen(true); }}>
-                                <Plus className="w-4 h-4 mr-2" /> 공지 등록
-                            </Button>
+                            <div className="flex items-center gap-3 sm:ml-auto flex-wrap">
+                                <div className="flex items-center gap-2 px-3 py-1.5 bg-white border rounded-lg shadow-sm">
+                                    <span className="text-sm font-medium text-gray-700">
+                                        {noticeEnabled ? "✅ 활성화" : "❌ 비활성화"}
+                                    </span>
+                                    <Switch
+                                        checked={noticeEnabled}
+                                        onCheckedChange={toggleNoticeSystem}
+                                    />
+                                </div>
+                                <Button onClick={() => { setCurrentNotice({}); setIsNoticeModalOpen(true); }}>
+                                    <Plus className="w-4 h-4 mr-2" /> 공지 등록
+                                </Button>
+                            </div>
                         </CardHeader>
                         <CardContent>
+                            <div className="mb-4 p-3 bg-blue-50 text-blue-800 text-sm rounded-lg border border-blue-200">
+                                ℹ️ <strong>참고:</strong> 관리자는 설정과 무관하게 모든 공지를 볼 수 있습니다. 토글은 일반 유저에게 공지를 표시할지 여부를 제어합니다.
+                            </div>
                             <Table>
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead className="w-[100px]">ID</TableHead>
                                         <TableHead>제목</TableHead>
                                         <TableHead>작성일</TableHead>
+                                        <TableHead className="w-[120px]">상태</TableHead>
                                         <TableHead className="text-right">관리</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {notices.map(notice => (
-                                        <TableRow key={notice.id}>
+                                        <TableRow key={notice.id} className={!notice.isActive ? "opacity-50" : ""}>
                                             <TableCell>{notice.id}</TableCell>
-                                            <TableCell>{notice.content}</TableCell>
-                                            <TableCell>{notice.createdAt}</TableCell>
+                                            <TableCell className={!notice.isActive ? "text-gray-400" : ""}>{notice.content}</TableCell>
+                                            <TableCell className={!notice.isActive ? "text-gray-400" : ""}>{notice.createdAt}</TableCell>
+                                            <TableCell>
+                                                <div className="flex items-center gap-2">
+                                                    <Switch
+                                                        checked={notice.isActive}
+                                                        onCheckedChange={() => handleToggleNotice(notice.id, notice.isActive)}
+                                                    />
+                                                    <span className="text-xs text-gray-500">
+                                                        {notice.isActive ? "활성" : "비활성"}
+                                                    </span>
+                                                </div>
+                                            </TableCell>
                                             <TableCell className="text-right space-x-2">
                                                 <Button variant="ghost" size="icon" onClick={() => { setCurrentNotice(notice); setIsNoticeModalOpen(true); }}>
                                                     <Pencil className="w-4 h-4 text-gray-500" />
@@ -648,7 +784,7 @@ export function AdminDashboard() {
                             <CardTitle className="flex items-center gap-2"><Settings className="w-5 h-5 text-slate-600" /> 시스템 환경 설정</CardTitle>
                         </CardHeader>
                         <CardContent className="p-6 space-y-6">
-                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                                 <div className="space-y-4">
                                     <div>
                                         <Label className="text-base font-bold text-slate-700">초기 지급 자본금 (Initial Capital)</Label>
@@ -687,59 +823,6 @@ export function AdminDashboard() {
                                     <div className="p-4 bg-red-50 text-red-800 text-sm rounded-lg border border-red-200">
                                         ⚠️ <strong>즉시 반영 확인</strong><br />
                                         다음 라운드부터 적용됩니다. (현재 라운드 가격은 유지될 수 있습니다.)
-                                    </div>
-
-                                </div>
-
-                                <div className="space-y-4">
-                                    {/* Scheduling Section */}
-                                    <div className="h-full bg-slate-50 p-4 rounded-lg border border-slate-200">
-                                        <Label className="text-sm font-bold text-gray-700">📅 가격 변경 예약 (Schedule Change)</Label>
-                                        <div className="grid grid-cols-2 gap-4 mt-2">
-                                            <div>
-                                                <Label className="text-xs text-gray-500">변경할 가격 (Target Price)</Label>
-                                                <div className="flex items-center gap-2">
-                                                    <Input
-                                                        type="number"
-                                                        value={scheduledPrice}
-                                                        onChange={(e) => setScheduledPrice(e.target.value)}
-                                                        placeholder="예: 2000"
-                                                    />
-                                                    <span className="text-xs text-gray-500">KRW</span>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <Label className="text-xs text-gray-500">적용 시작 회차 (Start Round)</Label>
-                                                <Input
-                                                    type="number"
-                                                    value={scheduledRound}
-                                                    onChange={(e) => setScheduledRound(e.target.value)}
-                                                    placeholder="예: 10"
-                                                />
-                                            </div>
-                                        </div>
-                                        <p className="text-xs text-gray-400 mt-1">입력 시 해당 회차부터 가격이 자동 변경됩니다.</p>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-4">
-                                    <div>
-                                        <Label className="text-base font-bold text-slate-700 flex items-center gap-2">
-                                            <Bell className="w-4 h-4" /> 공지사항 시스템
-                                        </Label>
-                                        <p className="text-xs text-gray-500 mb-2">전체 유저에게 공지 기능을 켜거나 끕니다.</p>
-                                        <div className="flex items-center justify-between p-3 bg-white border rounded-lg shadow-sm">
-                                            <span className="text-sm font-medium text-gray-700">
-                                                {noticeEnabled ? "✅ 활성화" : "❌ 비활성화"}
-                                            </span>
-                                            <Switch
-                                                checked={noticeEnabled}
-                                                onCheckedChange={toggleNoticeSystem}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="p-3 bg-blue-50 text-blue-800 text-xs rounded-lg border border-blue-200">
-                                        ℹ️ <strong>참고:</strong> 관리자는 설정과 무관하게 모든 공지를 볼 수 있습니다.
                                     </div>
                                 </div>
                             </div>

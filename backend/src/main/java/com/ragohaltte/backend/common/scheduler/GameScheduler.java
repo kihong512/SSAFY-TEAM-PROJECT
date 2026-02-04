@@ -39,12 +39,12 @@ public class GameScheduler {
     private final com.ragohaltte.backend.user.service.UserService userService;
     private final com.ragohaltte.backend.user.repository.UserRepository userRepository;
     private final com.ragohaltte.backend.user.service.RankingService rankingService; // Injected
+    private final com.ragohaltte.backend.common.socket.ActiveUserManager activeUserManager; // Injected
     private final org.springframework.scheduling.TaskScheduler taskScheduler; // Injected TaskScheduler
     private final GameStateService gameStateService;
 
     private static final String GAME_DATE_KEY = "GAME:CURRENT_DATE";
     private static final String ASSET_PRICE_KEY_PREFIX = "asset:price:";
-    private static final LocalDate START_DATE = LocalDate.of(2023, 1, 1); // Mock Start Date
 
     private java.util.concurrent.atomic.AtomicBoolean isRunning = new java.util.concurrent.atomic.AtomicBoolean(false);
     private LocalDate autoStopDate = null;
@@ -106,7 +106,7 @@ public class GameScheduler {
 
     public LocalDate getCurrentGameDate() {
         Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
-        String dateStr = dateObj != null ? dateObj.toString() : START_DATE.toString();
+        String dateStr = dateObj != null ? dateObj.toString() : gameStateService.getStartDate().toString();
         return LocalDate.parse(dateStr);
     }
 
@@ -423,8 +423,45 @@ public class GameScheduler {
         // }
         try {
             rankingService.updateRankingzSet();
+            broadcastPersonalUpdates(); // Broadcast to active users
         } catch (Exception e) {
             log.error("Failed to update rankings", e);
         }
+    }
+
+    /**
+     * Broadcast Personal Info (Balance, ROI, Rank) to Active Users
+     * Destination: /user/queue/info
+     */
+    private void broadcastPersonalUpdates() {
+        Map<String, Long> activeUsers = activeUserManager.getConnectedUsers();
+        if (activeUsers.isEmpty()) return;
+
+        // Bulk fetch could be optimized, but for now loop is fine for < 100 users
+        activeUsers.forEach((username, userId) -> {
+            try {
+                // 1. Get Rank & ROI from Redis (Fast)
+                Integer rank = rankingService.getUserRank(userId);
+                java.math.BigDecimal roi = rankingService.getUserROI(userId);
+
+                // 2. Get Balance from DB (Necessary for accuracy)
+                // If performance is an issue, consider caching balance in Redis too
+                com.ragohaltte.backend.user.entity.User user = userRepository.findById(userId).orElse(null);
+                if (user == null) return;
+
+                Map<String, Object> userInfo = new HashMap<>();
+                userInfo.put("userId", userId);
+                userInfo.put("totalBalance", user.getTotalBalance());
+                userInfo.put("roi", roi);
+                userInfo.put("rank", rank);
+                userInfo.put("canStream", user.getCanStream()); // [NEW] 실시간 권한 동기화
+                userInfo.put("isStreaming", user.getIsStreaming());
+
+                messagingTemplate.convertAndSendToUser(username, "/queue/info", userInfo);
+            } catch (Exception e) {
+                log.warn("Failed to send update to user {}", username);
+            }
+        });
+        // log.info("Sent personal updates to {} active users.", activeUsers.size());
     }
 }

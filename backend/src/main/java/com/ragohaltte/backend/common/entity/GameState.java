@@ -48,7 +48,10 @@ public class GameState {
     @Builder.Default
     private Boolean noticeEnabled = true;
 
-    public void update(Boolean isPlaying, LocalDate gameDate, Integer gameSpeed, LocalDate autoStopDate) {
+    @Column(name = "start_date")
+    private LocalDate startDate;
+
+    public void update(Boolean isPlaying, LocalDate gameDate, Integer gameSpeed, LocalDate autoStopDate, LocalDate startDate) {
         if (isPlaying != null)
             this.isPlaying = isPlaying;
         if (gameDate != null)
@@ -57,6 +60,8 @@ public class GameState {
             this.gameSpeed = gameSpeed;
         if (autoStopDate != null)
             this.autoStopDate = autoStopDate;
+        if (startDate != null)
+            this.startDate = startDate;
     }
 
     public void updateSettings(java.math.BigDecimal initialCapital, java.math.BigDecimal lotteryTicketPrice) {

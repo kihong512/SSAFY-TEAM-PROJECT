@@ -19,6 +19,7 @@ import java.util.Map;
 public class AdminController {
 
     private final com.ragohaltte.backend.common.scheduler.GameScheduler gameScheduler;
+    private final com.ragohaltte.backend.common.service.GameStateService gameStateService; // Injected
     private final AdminService adminService; // Keep for user management
 
     // --- Game Control ---
@@ -89,6 +90,25 @@ public class AdminController {
         
         gameScheduler.setGameSpeed(speed);
         return ResponseEntity.ok("Game Speed set to " + speed + " seconds");
+    }
+
+    @PutMapping("/game/settings")
+    @Operation(summary = "게임 설정 변경 (초기 자금, 복권 가격)", description = "초기 자금과 복권 가격을 변경합니다.")
+    public ResponseEntity<?> updateGameSettings(@RequestBody Map<String, java.math.BigDecimal> request) {
+        java.math.BigDecimal initialCapital = request.get("initialCapital");
+        java.math.BigDecimal ticketPrice = request.get("ticketPrice");
+
+        if (initialCapital == null && ticketPrice == null) {
+            return ResponseEntity.badRequest().body("At least one setting (initialCapital or ticketPrice) must be provided");
+        }
+
+        gameStateService.updateSettings(initialCapital, ticketPrice);
+
+        return ResponseEntity.ok(Map.of(
+            "message", "Game Settings Updated",
+            "initialCapital", initialCapital != null ? initialCapital : "Unchanged",
+            "ticketPrice", ticketPrice != null ? ticketPrice : "Unchanged"
+        ));
     }
 
     // --- User Management ---

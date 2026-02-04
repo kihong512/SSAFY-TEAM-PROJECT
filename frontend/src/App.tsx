@@ -1,5 +1,4 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { Header } from "./components/Header";
 import { Dashboard } from "./pages/Dashboard";
 import { StockDetail } from "./pages/StockDetail";
 import { StreamingPage } from "./pages/StreamingPage";
@@ -7,8 +6,6 @@ import { MyPage } from "./pages/MyPage";
 import { AdminDashboard } from "./pages/AdminDashboard";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { EntryScreen } from "./pages/EntryScreen";
-import { Marquee } from "./components/ui/Marquee";
-import { GameProgressBoard } from "./components/GameProgressBoard";
 
 
 import { Toaster } from "./components/ui/sonner";
@@ -19,74 +16,50 @@ import { UserProvider, useUser } from "./context/UserContext";
 import { BroadcastProvider } from "./context/BroadcastContext";
 
 // Wrapper to provide user context to components that still use props (or refactor them)
+import { AuthenticatedLayout } from "./components/AuthenticatedLayout";
+
 function AppRoutes() {
+  const { user, isLoggedIn, login, trade, bankruptcy, isAuthChecking } = useUser();
 
-  const { user, isLoggedIn, login, trade, bankruptcy } = useUser();
-
+  // 1. Initial Auth Check Loading State (Prevents Flicker)
+  if (isAuthChecking) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-slate-50">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+          <p className="text-slate-400 font-pixel text-sm animate-pulse">LOADING...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <BrowserRouter>
       <Toaster position="bottom-right" expand={false} richColors />
-      {!isLoggedIn ? (
-        <EntryScreen onLogin={login} />
-      ) : (
-        <div className="min-h-screen font-sans overflow-hidden flex flex-col relative select-none">
-          {/* Global Background - Warm Pastel */}
-          <div className="fixed inset-0 z-0 pointer-events-none bg-gradient-to-br from-[var(--color-bg-gradient-start)] via-[var(--color-bg-primary)] to-[var(--color-bg-gradient-end)]">
-            <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.5)_2px,transparent_2px),linear-gradient(90deg,rgba(255,255,255,0.5)_2px,transparent_2px)] bg-[size:60px_60px] opacity-40"></div>
-            <div className="absolute inset-0 bg-gradient-to-t from-white/20 to-transparent"></div>
-          </div>
+      <Routes>
+        {/* Public Route: Login */}
+        <Route
+          path="/login"
+          element={!isLoggedIn ? <EntryScreen onLogin={login} /> : <Navigate to="/" replace />}
+        />
 
-          <style>{`
-            .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
-            .custom-scrollbar::-webkit-scrollbar-track { background: #f5f5f5; border-left: 1px solid #fff; }
-            .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #d0d0d0ff; border: 1px solid rgba(243, 244, 246, 0.5); border-radius: 4px; }
-            .custom-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #d0d0d0ff; }
-            .font-pixel { font-family: 'VT323', monospace; }
-            .font-rounded { font-family: 'Quicksand', sans-serif; }
-          `}</style>
+        {/* Protected Routes: Main App */}
+        <Route element={isLoggedIn ? <AuthenticatedLayout /> : <Navigate to="/login" replace />}>
+          <Route path="/" element={<Dashboard />} />
 
-          {/* 메인 컨테이너 */}
-          <div className="relative z-10 flex flex-col h-screen max-w-[1400px] mx-auto w-full p-2 md:p-4 gap-0.5 pb-14">
+          {/* Admin Only Route */}
+          <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+            <Route path="/admin" element={<AdminDashboard />} />
+          </Route>
 
-            {/* 상단 헤더 */}
-            <Header />
+          <Route path="/stock/:id" element={<StockDetail user={user} onTrade={trade} />} />
+          <Route path="/stream/:userId" element={<StreamingPage />} />
+          <Route path="/mypage" element={<MyPage user={user} onBankruptcy={bankruptcy} />} />
+        </Route>
 
-            {/* Progress Bars Container */}
-            <div className="flex flex-col gap-0.5 shrink-0">
-              {/* Session Progress Bar */}
-
-
-              {/* Daily Cycle Progress */}
-              <GameProgressBoard />
-            </div>
-
-            {/* 메인 콘텐츠 영역 */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-2">
-              <Routes>
-                <Route path="/" element={<Dashboard />} />
-
-                {/* Admin Only Route */}
-                <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
-                  <Route path="/admin" element={<AdminDashboard />} />
-                </Route>
-
-                <Route path="/stock/:id" element={<StockDetail user={user} onTrade={trade} />} />
-                <Route path="/stream/:userId" element={<StreamingPage />} />
-                <Route path="/mypage" element={<MyPage user={user} onBankruptcy={bankruptcy} />} />
-
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </div>
-          </div>
-
-
-          {/* Fixed Bottom Marquee */}
-          <div className="fixed bottom-0 left-0 right-0 z-50">
-            <Marquee />
-          </div>
-        </div>
-      )}
+        {/* Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </BrowserRouter>
   );
 }

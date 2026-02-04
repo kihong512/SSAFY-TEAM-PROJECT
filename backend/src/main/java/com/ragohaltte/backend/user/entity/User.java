@@ -71,7 +71,9 @@ public class User extends BaseTimeEntity {
         this.role = (loginId != null) ? UserRole.USER : UserRole.GUEST;
         this.emailVerified = false;
         this.role = (loginId != null) ? UserRole.USER : UserRole.GUEST;
-        this.totalBalance = (initialBalance != null) ? initialBalance : new BigDecimal("10000000");
+        // [Fixed] No hardcoded default here. Use passed value.
+        // If null, it remains null (or handler should ensure not null)
+        this.totalBalance = (initialBalance != null) ? initialBalance : BigDecimal.ZERO; 
         this.initialBalance = this.totalBalance; // 초기 자금 기록
         this.commissionRate = new BigDecimal("0.0015");
         this.canStream = true; // 모든 사용자 방송 가능
@@ -108,8 +110,8 @@ public class User extends BaseTimeEntity {
     }
 
     public BigDecimal getInitialBalance() {
-        // Migration support: return default if null
-        return (this.initialBalance != null) ? this.initialBalance : new BigDecimal("10000000");
+        // [Fixed] Return actual value. If null, return 0 or handle upstream.
+        return (this.initialBalance != null) ? this.initialBalance : BigDecimal.ZERO; 
     }
 
     public void setEmail(String email) {
@@ -117,11 +119,12 @@ public class User extends BaseTimeEntity {
     }
 
     public void verifyEmail(String email) {
-        this.email = email;
+        // [Ghost Account Prevention] Do NOT set email here to avoid locking it before full signup
+        // this.email = email; 
         this.emailVerified = true;
     }
 
-    public void upgradeToRegularUser(String loginId, String encodedPassword, String nickname) {
+    public void upgradeToRegularUser(String loginId, String encodedPassword, String nickname, String email) {
         if (this.role != UserRole.GUEST) {
             throw new IllegalStateException("Only GUEST users can be upgraded");
         }
@@ -132,6 +135,7 @@ public class User extends BaseTimeEntity {
         this.loginId = loginId;
         this.password = encodedPassword;
         this.nickname = nickname;
+        this.email = email; // [Fixed] Set email only upon full upgrade
         this.role = UserRole.USER;
         this.guestIdentifier = null; // 게스트 식별자 제거
     }

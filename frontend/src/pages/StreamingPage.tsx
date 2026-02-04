@@ -38,6 +38,7 @@ export function StreamingPage() {
     const isBroadcaster = isOwner;
 
     const [showConfirm, setShowConfirm] = useState(false);
+    const [isStarting, setIsStarting] = useState(false); // [Added] Loading state
 
     // Viewer Only State
     // const [viewerClient, setViewerClient] = useState<IAgoraRTCClient | null>(null); // Removed: Client is now managed inside useEffect
@@ -131,10 +132,16 @@ export function StreamingPage() {
     }, [isGlobalBroadcasting, localVideoTrack]);
 
     const handleStartBroadcast = async () => {
+        // [UI Feedback] Close modal immediately and show loading state
+        setShowConfirm(false);
+        setIsStarting(true);
+
         try {
             await startGlobalBroadcast(`${user.nickname}'s Stream`);
-            setShowConfirm(false);
+            // Success: isStarting remains true until isGlobalBroadcasting becomes true (handled by useEffect or context)
+            setIsStarting(false);
         } catch (err: any) {
+            setIsStarting(false); // Reset loading on error
             if (err.name === 'NotAllowedError' || err.message?.includes('Permission denied')) {
 
                 return;
@@ -222,16 +229,39 @@ export function StreamingPage() {
                                                     </div>
                                                 </div>
                                             ) : (
-                                                <button
-                                                    onClick={() => setShowConfirm(true)}
-                                                    className="group relative"
-                                                >
-                                                    <div className="absolute inset-0 bg-red-600 blur-xl opacity-50 group-hover:opacity-100 transition-opacity animate-pulse"></div>
-                                                    <div className="relative bg-red-500 hover:bg-red-600 text-white text-3xl px-8 py-4 border-[4px] border-white shadow-[0_0_20px_rgba(239,68,68,0.6)] active:scale-95 transition-all flex items-center gap-3">
-                                                        <div className="w-4 h-4 bg-white rounded-lg animate-bounce"></div>
-                                                        START BROADCAST
-                                                    </div>
-                                                </button>
+                                                <div className="flex flex-col items-center gap-2">
+                                                    {!user.emailVerified && (
+                                                        <div className="bg-yellow-500/90 text-black px-4 py-2 rounded font-bold text-sm animate-pulse">
+                                                            ⚠️ 방송을 시작하려면 이메일 인증이 필요합니다.
+                                                        </div>
+                                                    )}
+                                                    <button
+                                                        onClick={() => {
+                                                            if (!user.emailVerified) {
+                                                                alert("방송을 시작하려면 이메일 인증이 필요합니다.\n마이페이지 또는 로그인 화면에서 인증을 완료해주세요.");
+                                                                return;
+                                                            }
+                                                            setShowConfirm(true);
+                                                        }}
+                                                        disabled={!user.emailVerified || isStarting}
+                                                        className={`group relative ${(!user.emailVerified || isStarting) ? 'opacity-50 cursor-not-allowed grayscale' : ''}`}
+                                                    >
+                                                        <div className={`absolute inset-0 bg-red-600 blur-xl opacity-50 group-hover:opacity-100 transition-opacity animate-pulse ${!user.emailVerified ? 'hidden' : ''}`}></div>
+                                                        <div className="relative bg-red-500 hover:bg-red-600 text-white text-3xl px-8 py-4 border-[4px] border-white shadow-[0_0_20px_rgba(239,68,68,0.6)] active:scale-95 transition-all flex items-center gap-3">
+                                                            {isStarting ? (
+                                                                <>
+                                                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                                                    STARTING...
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <div className="w-4 h-4 bg-white rounded-lg animate-bounce"></div>
+                                                                    START BROADCAST
+                                                                </>
+                                                            )}
+                                                        </div>
+                                                    </button>
+                                                </div>
                                             )}
                                         </div>
                                     ) : (
@@ -239,8 +269,13 @@ export function StreamingPage() {
                                             {/* Local Preview Container (Changed to DIV for Agora) */}
                                             <div ref={localVideoRef} className="absolute inset-0 w-full h-full bg-black" />
 
-                                            <div className="absolute top-4 left-4 bg-red-600 text-white px-2 py-1 text-sm rounded animate-pulse z-20 shadow-lg">
-                                                ● ON AIR
+                                            <div className="absolute top-4 left-4 bg-red-600 text-white px-2 py-1 text-sm rounded animate-pulse z-20 shadow-lg font-bold flex items-center gap-2">
+                                                <span>● ON AIR</span>
+                                            </div>
+
+                                            {/* [Warning Banner] Persistent refresh warning for broadcasters */}
+                                            <div className="absolute top-14 left-4 right-4 bg-yellow-400/90 text-black px-3 py-2 text-sm rounded-lg z-20 shadow-[0_4px_0_rgba(0,0,0,0.2)] font-bold text-center animate-pulse border-2 border-black">
+                                                🚨 주의: 새로고침(F5) 시 방송이 즉시 종료됩니다! 절대 새로고침 금지! 🚨
                                             </div>
                                             {/* Stop Button */}
                                             <button

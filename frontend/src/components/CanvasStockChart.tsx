@@ -134,8 +134,17 @@ export const CanvasStockChart = memo(({
             localization: {
                 priceFormatter: valueFormatter || ((price: number) => '₩' + Math.round(price).toLocaleString()),
             },
-            handleScroll: false,
-            handleScale: false,
+            handleScroll: {
+                mouseWheel: true,
+                pressedMouseMove: true,
+                horzTouchDrag: true,
+                vertTouchDrag: true,
+            },
+            handleScale: {
+                axisPressedMouseMove: true,
+                mouseWheel: true,
+                pinch: true,
+            },
         });
 
         chartRef.current = chart;

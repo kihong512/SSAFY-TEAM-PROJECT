@@ -21,6 +21,8 @@ export interface User {
     transactions: Transaction[];
     bankruptcyCount: number;
     isStreaming?: boolean;
+    emailVerified?: boolean;
+    canStream?: boolean;
 }
 
 export interface PortfolioItem {
@@ -33,7 +35,7 @@ export interface Transaction {
     id: string;
     stockId: string;
     stockName: string;
-    type: 'buy' | 'sell';
+    type: 'BUY' | 'SELL' | 'REWARD';
     quantity: number;
     price: number;
     timestamp: string;

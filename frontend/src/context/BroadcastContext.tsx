@@ -57,7 +57,7 @@ export function BroadcastProvider({ children }: { children: ReactNode }) {
             if (isBroadcasting) {
                 // Standard way to trigger browser's confirmation dialog
                 e.preventDefault();
-                e.returnValue = '';
+                e.returnValue = '절대 새로고침 금지! 새로고침 시 방송이 종료될 수 있습니다.';
             }
         };
 

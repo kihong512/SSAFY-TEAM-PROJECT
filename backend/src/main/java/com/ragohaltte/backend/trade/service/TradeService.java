@@ -157,7 +157,57 @@ public class TradeService {
                 .totalAmount(totalEarned)
                 .balanceAfter(user.getTotalBalance())
                 .message("매도 성공")
+                .message("매도 성공")
                 .build();
+    }
+
+    /**
+     * 주식 선물 (잔액 차감 없음)
+     */
+    public void giftStock(User user, Asset asset, int quantity) {
+        if (quantity <= 0) return;
+
+        BigDecimal currentPrice = assetService.getCurrentPriceValue(asset.getId());
+        BigDecimal marketValue = currentPrice.multiply(BigDecimal.valueOf(quantity));
+
+        // 1. Update/Create Holding
+        Optional<Holding> holdingOpt = holdingRepository.findByUserAndAsset(user, asset);
+        Holding holding;
+        if (holdingOpt.isPresent()) {
+            holding = holdingOpt.get();
+            // Average Price Calculation: Mix with current price (User requested)
+            // Treat reward as if bought at Current Price for ROI tracking purposes.
+            BigDecimal oldTotalCost = holding.getAveragePrice().multiply(holding.getQuantity());
+            BigDecimal giftValue = currentPrice.multiply(BigDecimal.valueOf(quantity));
+            
+            BigDecimal newQuantity = holding.getQuantity().add(BigDecimal.valueOf(quantity));
+            BigDecimal newTotalCost = oldTotalCost.add(giftValue);
+            
+            holding.updateQuantity(newQuantity);
+            holding.updateAveragePrice(newTotalCost.divide(newQuantity, 2, java.math.RoundingMode.HALF_UP));
+        } else {
+            holding = Holding.builder()
+                    .user(user)
+                    .userId(user.getId())
+                    .asset(asset)
+                    .assetId(asset.getId())
+                    .quantity(BigDecimal.valueOf(quantity))
+                    .averagePrice(currentPrice) // Set initial avg price to current market price
+                    .build();
+        }
+        holdingRepository.save(holding);
+
+        // 2. Save Trade History (Type: REWARD)
+        com.ragohaltte.backend.trade.entity.Trade trade = com.ragohaltte.backend.trade.entity.Trade.builder()
+                .user(user)
+                .asset(asset)
+                .type(com.ragohaltte.backend.trade.enums.TradeType.REWARD)
+                .price(currentPrice) // Record the market value at time of gift
+                .quantity(BigDecimal.valueOf(quantity))
+                .fee(BigDecimal.ZERO)
+                .balanceAfter(user.getTotalBalance())
+                .build();
+        tradeRepository.save(trade);
     }
 
     /**
