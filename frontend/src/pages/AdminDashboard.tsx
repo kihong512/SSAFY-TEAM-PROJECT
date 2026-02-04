@@ -605,11 +605,25 @@ export function AdminDashboard() {
                     <Card className="shadow-md">
                         <CardHeader className="flex flex-row items-center justify-between">
                             <CardTitle className="flex items-center gap-2"><Bell className="w-5 h-5" /> 공지사항 관리</CardTitle>
-                            <Button onClick={() => { setCurrentNotice({}); setIsNoticeModalOpen(true); }}>
-                                <Plus className="w-4 h-4 mr-2" /> 공지 등록
-                            </Button>
+                            <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-2 px-3 py-1.5 bg-white border rounded-lg shadow-sm">
+                                    <span className="text-sm font-medium text-gray-700">
+                                        {noticeEnabled ? "✅ 활성화" : "❌ 비활성화"}
+                                    </span>
+                                    <Switch
+                                        checked={noticeEnabled}
+                                        onCheckedChange={toggleNoticeSystem}
+                                    />
+                                </div>
+                                <Button onClick={() => { setCurrentNotice({}); setIsNoticeModalOpen(true); }}>
+                                    <Plus className="w-4 h-4 mr-2" /> 공지 등록
+                                </Button>
+                            </div>
                         </CardHeader>
                         <CardContent>
+                            <div className="mb-4 p-3 bg-blue-50 text-blue-800 text-sm rounded-lg border border-blue-200">
+                                ℹ️ <strong>참고:</strong> 관리자는 설정과 무관하게 모든 공지를 볼 수 있습니다. 토글은 일반 유저에게 공지를 표시할지 여부를 제어합니다.
+                            </div>
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -719,27 +733,6 @@ export function AdminDashboard() {
                                             </div>
                                         </div>
                                         <p className="text-xs text-gray-400 mt-1">입력 시 해당 회차부터 가격이 자동 변경됩니다.</p>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-4">
-                                    <div>
-                                        <Label className="text-base font-bold text-slate-700 flex items-center gap-2">
-                                            <Bell className="w-4 h-4" /> 공지사항 시스템
-                                        </Label>
-                                        <p className="text-xs text-gray-500 mb-2">전체 유저에게 공지 기능을 켜거나 끕니다.</p>
-                                        <div className="flex items-center justify-between p-3 bg-white border rounded-lg shadow-sm">
-                                            <span className="text-sm font-medium text-gray-700">
-                                                {noticeEnabled ? "✅ 활성화" : "❌ 비활성화"}
-                                            </span>
-                                            <Switch
-                                                checked={noticeEnabled}
-                                                onCheckedChange={toggleNoticeSystem}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="p-3 bg-blue-50 text-blue-800 text-xs rounded-lg border border-blue-200">
-                                        ℹ️ <strong>참고:</strong> 관리자는 설정과 무관하게 모든 공지를 볼 수 있습니다.
                                     </div>
                                 </div>
                             </div>
