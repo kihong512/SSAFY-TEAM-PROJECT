@@ -29,10 +29,14 @@ public class EmailVerification {
 
     private Boolean verified;
 
+    @Column(nullable = false)
+    private Long userId; // 요청한 유저 ID (Guest)
+
     @Builder
-    public EmailVerification(String email, String code) {
+    public EmailVerification(String email, String code, Long userId) {
         this.email = email;
         this.code = code;
+        this.userId = userId;
         this.expiresAt = LocalDateTime.now().plusMinutes(10); // 10분 유효
         this.verified = false;
     }

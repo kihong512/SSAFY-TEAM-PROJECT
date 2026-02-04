@@ -23,6 +23,11 @@ public class ChatController {
 
     @MessageMapping("/chat/send")
     public void sendMessage(@Payload ChatMessage.Request message) {
+        // Limit content to 50 characters
+        if (message.getContent() != null && message.getContent().length() > 50) {
+            throw new IllegalArgumentException("메시지는 50자를 초과할 수 없습니다.");
+        }
+
         // Save to Redis
         chatService.saveMessage(message.getAssetId(), message);
         
@@ -61,5 +66,19 @@ public class ChatController {
         }
         chatService.triggerAiBot(assetId);
         return ResponseEntity.ok("AI Bot Triggered");
+    }
+    @org.springframework.messaging.handler.annotation.MessageExceptionHandler
+    public void handleException(IllegalArgumentException e, java.security.Principal principal) {
+        if (principal != null) {
+            // Send error message to the specific user who caused the error
+            messagingTemplate.convertAndSendToUser(
+                principal.getName(), 
+                "/queue/errors", 
+                java.util.Map.of(
+                    "message", e.getMessage(),
+                    "timestamp", java.time.LocalDateTime.now()
+                )
+            );
+        }
     }
 }

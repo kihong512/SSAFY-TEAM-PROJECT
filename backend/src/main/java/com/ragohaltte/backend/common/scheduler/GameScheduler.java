@@ -455,6 +455,8 @@ public class GameScheduler {
                 userInfo.put("totalBalance", user.getTotalBalance());
                 userInfo.put("roi", roi);
                 userInfo.put("rank", rank);
+                userInfo.put("canStream", user.getCanStream()); // [NEW] 실시간 권한 동기화
+                userInfo.put("isStreaming", user.getIsStreaming());
 
                 messagingTemplate.convertAndSendToUser(username, "/queue/info", userInfo);
             } catch (Exception e) {
