@@ -113,6 +113,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 roi: fetchedUser.roi,
                 rank: fetchedUser.rank,
                 isStreaming: fetchedUser.isStreaming,
+                emailVerified: fetchedUser.emailVerified,
+                canStream: fetchedUser.canStream,
                 token: "", // [HttpOnly] 클라이언트는 토큰을 모름
 
                 // [Restored] 포트폴리오 업데이트

@@ -115,10 +115,14 @@ public class AuthService {
             throw new IllegalStateException("Verification code has expired");
         }
 
-        // 인증 완료 처리 (DB에는 아직 반영 안 함 - upgrade 시점에 반영)
+        // 인증 완료 처리
         verification.verify();
+        
+        // [Fix] User Entity에도 즉시 반영 (방송 권한 등 즉시 활성화)
+        user.verifyEmail(request.getEmail());
+        userRepository.save(user);
 
-        log.info("✅ Email verified in temp table: {} (User: {})", request.getEmail(), user.getId());
+        log.info("✅ Email verified: {} (User: {})", request.getEmail(), user.getId());
     }
 
     /**
@@ -170,7 +174,7 @@ public class AuthService {
         user.verifyEmail(email);
 
         // 계정 업그레이드
-        user.upgradeToRegularUser(request.getLoginId(), encodedPassword, request.getNickname());
+        user.upgradeToRegularUser(request.getLoginId(), encodedPassword, request.getNickname(), email);
         userRepository.save(user);
 
         // 새 JWT 토큰 발급 - loginId 사용
