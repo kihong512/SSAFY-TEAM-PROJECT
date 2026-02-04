@@ -179,8 +179,8 @@ export function Header() {
                 }
             `}</style>
 
-            <header className="w-auto z-50">
-                <div className="flex flex-grow pl-4 pr-8 items-center w-screen justify-between transition-all duration-500 ease-in-out">
+            <header className="w-full z-50 flex justify-center">
+                <div className="flex items-center w-full max-w-[1440px] px-4 lg:px-8 justify-between transition-all duration-500 ease-in-out">
                     {/* Logo */}
                     <div className="shrink-0 flex items-center justify-center h-14 lg:h-24 w-auto lg:w-[200px] transition-all duration-500 ease-in-out">
                         <div className="cursor-pointer hover:scale-105 transition-transform origin-center h-full flex items-center" onClick={() => navigate("/")}>
@@ -188,9 +188,8 @@ export function Header() {
                         </div>
                     </div>
 
-                    {/* User Info Capsule */}
-                    <div className="order-3 lg:order-2 flex flex-1 min-w-0 justify-center items-center h-16 lg:h-24 transition-all duration-500 ease-in-out">
-                        <div onClick={() => navigate("/mypage")} className="w-full max-w-[800px] h-full flex items-center px-3 lg:px-6 gap-2 lg:gap-6 bg-white/90 backdrop-blur-xl border border-gray-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] hover:border-[var(--color-primary)]/50 hover:bg-white hover:shadow-[0_8px_30px_var(--shadow-primary)] hover:-translate-y-0.5 active:scale-[0.98] rounded-2xl cursor-pointer transition-all duration-300 group relative">
+                    <div className="order-3 lg:order-2 flex flex-1 min-w-0 justify-center items-center h-16 lg:h-24 px-2 lg:px-4 transition-all duration-500 ease-in-out">
+                        <div onClick={() => navigate("/mypage")} className="w-full max-w-[800px] h-full flex items-center px-3 lg:px-6 gap-2 lg:gap-4 bg-white/90 backdrop-blur-xl border border-gray-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] hover:border-[var(--color-primary)]/50 hover:bg-white hover:shadow-[0_8px_30px_var(--shadow-primary)] hover:-translate-y-0.5 active:scale-[0.98] rounded-2xl cursor-pointer transition-all duration-300 group relative">
                             <div className="absolute inset-0 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 opacity-0 group-hover:opacity-50 transition-opacity duration-300"></div>
 
                             {/* Day Tracker */}
@@ -260,7 +259,7 @@ export function Header() {
                             </Tooltip>
 
                             {/* Info Grid */}
-                            <div className="flex-1 flex items-center justify-between gap-[clamp(12px,5vw,80px)] min-w-0 relative z-10">
+                            <div className="flex-1 flex items-center justify-between gap-2 lg:gap-6 min-w-0 relative z-10">
                                 <div className="flex flex-col items-start justify-center min-w-0 flex-[1] lg:flex-[1.2]">
                                     <span className="text-[clamp(7px,1.1vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors whitespace-nowrap">닉네임</span>
                                     <span className="text-[clamp(12px,1.1vw,20px)] font-bold text-gray-900 w-[clamp(120px,20vw,240px)] truncate group-hover:!text-[#1E40AF] transition-colors">{user.nickname}</span>
