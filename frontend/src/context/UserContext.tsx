@@ -42,7 +42,7 @@ interface UserContextType {
     verifyEmail: (email: string, code: string) => Promise<boolean>;
     trade: (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => Promise<void>;
     bankruptcy: () => void;
-    buyLottery: (numbers: number[], price: number) => Promise<boolean>;
+    buyLottery: (numbers: number[]) => Promise<boolean>;
     claimPrize: () => void;
     news: NewsItem[];
     stompClient: Client | null;

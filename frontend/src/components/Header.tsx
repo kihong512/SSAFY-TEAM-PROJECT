@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import { Minus, ChevronRight, TrendingUp, TrendingDown, Clock, Sparkles, Dices } from "lucide-react";
+import { Minus, ChevronRight, TrendingUp, TrendingDown, Clock, Dices } from "lucide-react";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip";
 import logoImage from "../assets/images/logo.png";
 import { SlotReel } from './ui/SlotReel';
+import { lotteryApi } from "../api/lotteryApi";
 
 interface ReelData {
     prev: number;
@@ -40,6 +41,11 @@ export function Header() {
         { prev: 21, current: 11, next: 6 },
     ]);
     const [isSpinning, setIsSpinning] = useState(false);
+    const [ticketPrice, setTicketPrice] = useState(1000); // Default
+
+    useEffect(() => {
+        lotteryApi.getTicketPrice().then(setTicketPrice).catch(console.error);
+    }, []);
 
     // Calculate Financials for ROI Display
     const userInitialBalance = user.initialBalance ?? initialCapital;
@@ -320,9 +326,8 @@ export function Header() {
                                 <div className="relative flex flex-col items-center p-2 rounded-lg bg-gradient-to-br from-indigo-900 to-purple-950 border-2 border-yellow-400 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.5)] group-hover:shadow-[6px_6px_0px_0px_rgba(253,224,71,0.6)] transition-all duration-300">
                                     {/* 상단 타이틀 */}
                                     <div className="flex items-center gap-1 mb-1 w-full px-1">
-                                        <Sparkles className="w-2 h-2 text-yellow-300 animate-pulse" />
                                         <span className="text-base font-bold text-yellow-300 uppercase tracking-wider drop-shadow-sm flex-1 text-center">
-                                            Jackpot
+                                            Jackpot <span className="text-[10px] text-yellow-100 opacity-80">(₩{ticketPrice.toLocaleString()})</span>
                                         </span>
                                         <span className="flex h-1.5 w-1.5 rounded-full bg-red-500 animate-ping"></span>
                                     </div>

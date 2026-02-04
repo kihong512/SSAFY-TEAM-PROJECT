@@ -25,8 +25,10 @@ public class LotteryServiceImpl implements LotteryService {
 
     private final LotteryTicketRepository ticketRepository;
     private final UserRepository userRepository;
+    private final org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
 
-    private static final BigDecimal TICKET_PRICE = BigDecimal.valueOf(1000); // 1,000 KRW
+    private static final String PRICE_KEY = "lottery:ticket-price";
+    private static final BigDecimal DEFAULT_PRICE = BigDecimal.valueOf(1000);
     private static final int MAX_NUMBER = 30;
     private static final int SELECTION_COUNT = 5;
 
@@ -52,8 +54,8 @@ public class LotteryServiceImpl implements LotteryService {
         }
 
         // 2. Deduct Balance
-        // User entity must have withdraw method
-        user.withdraw(TICKET_PRICE);
+        BigDecimal currentPrice = getTicketPrice();
+        user.withdraw(currentPrice);
 
         // 3. Generate Winning Numbers
         Set<Integer> winningSet = new HashSet<>();
@@ -120,7 +122,8 @@ public class LotteryServiceImpl implements LotteryService {
                 .winningNumbers(winningNumbers)
                 .rank(rank)
                 .prizeAmount(prize)
-                .cost(TICKET_PRICE)
+                .prizeAmount(prize)
+                .cost(currentPrice)
                 .balanceAfterPurchase(user.getTotalBalance())
                 .purchasedAt(ticket.getCreatedAt() != null ? ticket.getCreatedAt() : java.time.LocalDateTime.now())
                 .build();
@@ -195,4 +198,26 @@ public class LotteryServiceImpl implements LotteryService {
 
 
 
+    @Override
+    public BigDecimal getTicketPrice() {
+        String priceStr = stringRedisTemplate.opsForValue().get(PRICE_KEY);
+        if (priceStr != null) {
+            try {
+                return new BigDecimal(priceStr);
+            } catch (NumberFormatException e) {
+                log.error("Invalid price format in Redis: {}", priceStr);
+            }
+        }
+        return DEFAULT_PRICE;
+    }
+
+    @Override
+    @Transactional
+    public void updateTicketPrice(BigDecimal price) {
+        if (price.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Price cannot be negative");
+        }
+        stringRedisTemplate.opsForValue().set(PRICE_KEY, price.toString());
+        log.info("Lottery ticket price updated to: {}", price);
+    }
 }

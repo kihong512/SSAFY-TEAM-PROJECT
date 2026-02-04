@@ -50,5 +50,16 @@ export const lotteryApi = {
     claimPrizes: async () => {
         const response = await axiosClient.post<LotteryClaimResponse>(`${BASE_PATH}/claim`);
         return response.data;
+    },
+
+    // 현재 가격 조회
+    getTicketPrice: async () => {
+        const response = await axiosClient.get<number>(`${BASE_PATH}/price`);
+        return response.data;
+    },
+
+    // 가격 변경 (Admin)
+    updateTicketPrice: async (price: number) => {
+        await axiosClient.post(`${BASE_PATH}/admin/price`, { price });
     }
 };

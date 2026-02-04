@@ -27,5 +27,16 @@ public interface LotteryService {
     LotteryClaimResponse claimPrizes(Long userId);
     
 
+
+    /**
+     * Get current lottery ticket price.
+     */
+    java.math.BigDecimal getTicketPrice();
+
+    /**
+     * Update lottery ticket price (Admin).
+     */
+    void updateTicketPrice(java.math.BigDecimal price);
+
 }
 
