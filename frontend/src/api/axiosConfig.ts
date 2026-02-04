@@ -5,18 +5,18 @@ const apiBaseUrl = '/api';
 const axiosClient = axios.create({
     baseURL: apiBaseUrl,
     timeout: 30000,
+    withCredentials: true, // [HttpOnly Cookie Migration] 쿠키 자동 전송 활성화
     headers: {
         'Content-Type': 'application/json',
     }
 });
 
-// Request Interceptor: Add Token
+// Request Interceptor: Add Token (REMOVED - Use Cookie)
 axiosClient.interceptors.request.use(
     (config) => {
-        const token = localStorage.getItem('auth_token');
-        if (token && config.headers.Authorization === undefined) {
-            config.headers.Authorization = `Bearer ${token}`;
-        }
+        // [HttpOnly Cookie Migration]
+        // localStorage에서 토큰을 꺼내 헤더에 넣는 로직 삭제
+        // 브라우저가 자동으로 쿠키를 전송함.
         return config;
     },
     (error) => {
@@ -28,14 +28,15 @@ axiosClient.interceptors.request.use(
 axiosClient.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response?.status === 401 || error.response?.status === 403) {
-            // Token expired, invalid, or forbidden
-            console.warn("⚠️ Unauthorized! Clearing token...");
-            // Clear token
-            localStorage.removeItem('auth_token');
-            localStorage.removeItem('token'); // Legacy key
+        // [Fix] 403 Forbidden means "Insufficient Permission", NOT "Invalid Token".
+        // Only clear token on 401 Unauthorized (Expired/Invalid).
+        if (error.response?.status === 401) {
+            // Token expired or invalid
+            console.warn("⚠️ Unauthorized (401)! Session might be expired.");
 
-            // Do NOT force reload. React keys/state will handle UI updates.
+            // [HttpOnly Cookie Migration]
+            // 로컬스토리지 삭제 불필요 (쿠키는 서버가 만료시킴)
+            // 필요한 경우 로그인 페이지로 리다이렉트
             // window.location.href = '/'; 
         }
         return Promise.reject(error);

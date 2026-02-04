@@ -25,3 +25,8 @@ export const upgradeAccount = async (loginId: string, password: string, nickname
     const response = await axiosClient.post('/auth/upgrade', { loginId, password, nickname });
     return response.data;
 };
+
+// 로그아웃 (쿠키 삭제 요청)
+export const logout = async () => {
+    await axiosClient.post('/auth/logout');
+};

@@ -19,11 +19,13 @@ export const guestLogin = async (): Promise<User> => {
     return mapUserResponse(response.data);
 };
 
-export const getMyInfo = async (token: string): Promise<User> => {
+export const getMyInfo = async (token?: string): Promise<User> => {
     const response = await axiosClient.get<UserResponse>('/users/me');
     // Ensure token is preserved if not returned
     const user = mapUserResponse(response.data);
-    user.token = token;
+    if (token) {
+        user.token = token;
+    }
     return user;
 };
 

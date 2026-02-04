@@ -17,11 +17,21 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
 
     private final UserService userService;
+    private final com.ragohaltte.backend.common.security.JwtTokenProvider jwtTokenProvider;
 
     @PostMapping("/guest")
     @Operation(summary = "게스트 로그인", description = "새로운 게스트 계정을 생성하고 JWT 토큰을 발급합니다.")
     public ResponseEntity<UserResponse> guestLogin() {
-        return ResponseEntity.ok(userService.guestLogin());
+        UserResponse response = userService.guestLogin();
+        
+        // [HttpOnly Cookie Migration]
+        // Response Body에 있는 토큰을 꺼내서 쿠키로 구움
+        String token = response.getToken();
+        org.springframework.http.ResponseCookie cookie = jwtTokenProvider.createGuestCookie(token);
+
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(response);
     }
 
     @GetMapping("/me")

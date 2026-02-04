@@ -1,60 +1,44 @@
 package com.ragohaltte.backend.lottery.dto.response;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@Schema(description = "복권 구매 결과 응답")
 public class LotteryBuyResponse {
+    
+    @Schema(description = "생성된 티켓 ID", example = "1052")
+    private Long ticketId;
 
-    private List<PurchasedTicket> purchasedTickets;
-    private Integer ticketCount;
-    private BigDecimal totalCost;
-    private BigDecimal balance;
-    private CurrentRound currentRound;
-    private Boolean drawingTriggered;
+    @Schema(description = "사용자가 선택한 번호", example = "[3, 7, 12, 25, 30]")
+    private List<Integer> userNumbers;
 
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    private DrawingResult drawingResult;
+    @Schema(description = "시스템이 생성한 당첨 번호", example = "[3, 7, 10, 15, 29]")
+    private List<Integer> winningNumbers;
 
-    @Getter
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
-    public static class PurchasedTicket {
-        private Long ticketId;
-        private Integer roundNumber;
-        private Integer ticketNumber;
-    }
+    @Schema(description = "당첨 등수 (1=1등, 0=낙첨)", example = "4")
+    private Integer rank;
 
-    @Getter
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
-    public static class CurrentRound {
-        private Integer roundNumber;
-        private Integer soldTickets;
-        private Integer totalTickets;
-        private Integer ticketsRemaining;
-        private BigDecimal currentPool;
-        private BigDecimal prizeAmount;
-    }
+    @Schema(description = "당첨 금액", example = "5000")
+    private BigDecimal prizeAmount;
 
-    @Getter
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
-    public static class DrawingResult {
-        private Integer winningTicketNumber;
-        private String winnerNickname;
-        private Boolean isMyWin;
-    }
+    @Schema(description = "티켓 구매 비용", example = "1000")
+    private BigDecimal cost;
+
+    @Schema(description = "구매 후 포인트 잔액", example = "95000")
+    private BigDecimal balanceAfterPurchase;
+
+    @Schema(description = "구매 시각", example = "2026-02-04T12:30:45")
+    private LocalDateTime purchasedAt;
 }
+

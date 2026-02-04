@@ -13,7 +13,7 @@ import java.math.BigDecimal;
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@Table(name = "lottery_tickets", uniqueConstraints = @UniqueConstraint(columnNames = { "round_id", "ticket_number" }))
+@Table(name = "lottery_tickets")
 public class LotteryTicket extends BaseTimeEntity {
 
     @Id
@@ -24,36 +24,33 @@ public class LotteryTicket extends BaseTimeEntity {
     @JoinColumn(name = "user_id")
     private User user;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "round_id")
-    private LotteryRound round;
-
-    @Column(name = "round_number") // Keep for legacy/redundancy if needed, or mapping
-    private Integer roundNumber;
+    @Column(nullable = false)
+    private String userNumbers; // "1,2,3,4,5"
 
     @Column(nullable = false)
-    private Integer ticketNumber;
+    private String winningNumbers; // "10,11,12,13,14"
+
+    @Column(name = "ranking", nullable = false)
+    private Integer rank; // 1, 2, 3, 4, 0(None)
 
     @Column(nullable = false, precision = 20, scale = 2)
-    private BigDecimal purchasePrice;
+    private BigDecimal prizeAmount;
 
-    private Boolean isWinner;
+    @Column(nullable = false)
+    private Boolean isClaimed; // Winner: false -> true, Loser: true by default
 
     @Builder
-    public LotteryTicket(User user, LotteryRound round, Integer roundNumber,
-            Integer ticketNumber, BigDecimal purchasePrice, Boolean isWinner) {
+    public LotteryTicket(User user, String userNumbers, String winningNumbers, 
+                         Integer rank, BigDecimal prizeAmount, Boolean isClaimed) {
         this.user = user;
-        this.round = round;
-        this.roundNumber = roundNumber;
-        this.ticketNumber = ticketNumber;
-        this.purchasePrice = purchasePrice;
-        this.isWinner = isWinner;
+        this.userNumbers = userNumbers;
+        this.winningNumbers = winningNumbers;
+        this.rank = rank;
+        this.prizeAmount = prizeAmount;
+        this.isClaimed = isClaimed;
     }
 
-    /**
-     * Mark this ticket as winner
-     */
-    public void setWinner() {
-        this.isWinner = true;
+    public void claim() {
+        this.isClaimed = true;
     }
 }

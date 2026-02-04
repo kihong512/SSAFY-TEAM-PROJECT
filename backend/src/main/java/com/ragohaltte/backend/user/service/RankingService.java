@@ -115,6 +115,17 @@ public class RankingService {
     }
 
     /**
+     * Get Specific User's ROI (O(1) from Redis)
+     */
+    public BigDecimal getUserROI(Long userId) {
+        Double score = stringRedisTemplate.opsForZSet().score(RANKING_KEY, userId.toString());
+        if (score == null) {
+            return BigDecimal.ZERO;
+        }
+        return BigDecimal.valueOf(score);
+    }
+
+    /**
      * Scheduled Job: Calculate ROI for ALL Users & Update Redis ZSet
      */
     @Transactional
