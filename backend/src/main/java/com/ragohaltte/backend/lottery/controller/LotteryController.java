@@ -12,6 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import com.ragohaltte.backend.user.enums.UserRole;
+import java.math.BigDecimal;
+import java.util.Map;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -45,6 +48,39 @@ public class LotteryController {
         Long userId = getCurrentUserId();
         LotteryClaimResponse response = lotteryService.claimPrizes(userId);
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/price")
+    @Operation(summary = "현재 로또 가격 조회", description = "현재 설정된 로또 티켓 가격을 조회합니다.")
+    public ResponseEntity<BigDecimal> getTicketPrice() {
+        return ResponseEntity.ok(lotteryService.getTicketPrice());
+    }
+
+    @PostMapping("/admin/price")
+    @Operation(summary = "로또 가격 변경 (관리자 전용)", description = "로또 티켓 가격을 변경합니다.")
+    public ResponseEntity<Void> updateTicketPrice(
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "변경할 가격 정보 (예: 2000원)",
+                    required = true,
+                    content = @io.swagger.v3.oas.annotations.media.Content(
+                            schema = @io.swagger.v3.oas.annotations.media.Schema(example = "{\"price\": 2000}")
+                    )
+            )
+            @RequestBody Map<String, BigDecimal> request) {
+        // Simple security check (Should rely on SecurityConfig, but adding manual check for safety)
+        Long userId = getCurrentUserId();
+        User user = userRepository.findById(userId).orElseThrow();
+        if (user.getRole() != UserRole.ADMIN) {
+             throw new IllegalStateException("Only ADMIN can change lottery price.");
+        }
+
+        BigDecimal newPrice = request.get("price");
+        if (newPrice == null) {
+            throw new IllegalArgumentException("Price is required");
+        }
+        
+        lotteryService.updateTicketPrice(newPrice);
+        return ResponseEntity.ok().build();
     }
 
 

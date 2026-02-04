@@ -2,6 +2,7 @@
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import axiosClient from '../api/axiosConfig';
+import { lotteryApi } from '../api/lotteryApi';
 import { useUser } from '../context/UserContext';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -117,17 +118,19 @@ export function AdminDashboard() {
         };
     }, []);
 
-    // Fetch System Settings
     const fetchSystemSettings = async () => {
         try {
             const res = await axiosClient.get('/admin/system/settings');
             if (res.data) {
                 setInitialCapital(res.data.initialCapital);
-                setLotteryPrice(res.data.lotteryTicketPrice);
+                // setLotteryPrice used to be here, now fetch real-time price
                 setNoticeEnabled(res.data.noticeEnabled ?? true);
                 if (res.data.scheduledLotteryTicketPrice) setScheduledPrice(res.data.scheduledLotteryTicketPrice);
                 if (res.data.scheduledLotteryRound) setScheduledRound(res.data.scheduledLotteryRound);
             }
+            // Fetch Redis Price
+            const price = await lotteryApi.getTicketPrice();
+            setLotteryPrice(price.toString());
         } catch (e: any) {
             console.error("Failed to fetch system settings:", e);
         }
@@ -135,18 +138,18 @@ export function AdminDashboard() {
 
     const toggleNoticeSystem = async () => {
         const newState = !noticeEnabled;
-        
+
         try {
             // Update global notice system setting
             await axiosClient.put('/admin/system/settings', {
                 noticeEnabled: newState
             });
-            
+
             // Activate or deactivate all individual notices based on the new state
             if (newState) {
                 // Get all inactive notices
                 const inactiveNotices = notices.filter(n => !n.isActive);
-                
+
                 if (inactiveNotices.length > 0) {
                     // Activate all notices in parallel
                     await Promise.all(
@@ -158,7 +161,7 @@ export function AdminDashboard() {
                             })
                         )
                     );
-                    
+
                     addLog(`📢 전체 공지 시스템 활성화: ${inactiveNotices.length}개 공지 활성화됨`);
                     // Reload notices to reflect changes
                     loadNotices();
@@ -168,7 +171,7 @@ export function AdminDashboard() {
             } else {
                 // Get all active notices
                 const activeNotices = notices.filter(n => n.isActive);
-                
+
                 if (activeNotices.length > 0) {
                     // Deactivate all notices in parallel
                     await Promise.all(
@@ -180,7 +183,7 @@ export function AdminDashboard() {
                             })
                         )
                     );
-                    
+
                     addLog(`📢 전체 공지 시스템 비활성화: ${activeNotices.length}개 공지 비활성화됨`);
                     // Reload notices to reflect changes
                     loadNotices();
@@ -188,7 +191,7 @@ export function AdminDashboard() {
                     addLog(`📢 전체 공지 시스템 비활성화 (이미 모든 공지가 비활성 상태)`);
                 }
             }
-            
+
             setNoticeEnabled(newState);
             toast.success(`공지 시스템 ${newState ? '활성화' : '비활성화'}됨`);
         } catch (error: any) {
@@ -405,7 +408,7 @@ export function AdminDashboard() {
                 content: notice.content,
                 isActive: !currentStatus
             });
-            
+
             toast.success(`공지사항 ${!currentStatus ? '활성화' : '비활성화'} 완료`);
             addLog(`📢 공지사항 상태 변경 (ID:${noticeId}): ${!currentStatus ? '활성화' : '비활성화'}`);
             loadNotices();
@@ -418,9 +421,10 @@ export function AdminDashboard() {
     // --- System Settings Management ---
     const handleSaveSystemSettings = async () => {
         try {
+            // 1. Legacy Settings (Capital, etc.)
             const payload: any = {
                 initialCapital: parseFloat(initialCapital),
-                lotteryTicketPrice: parseFloat(lotteryPrice)
+                // lotteryTicketPrice is removed from here if backend ignores it, or keep it for legacy record
             };
 
             if (scheduledPrice && scheduledRound) {
@@ -429,6 +433,12 @@ export function AdminDashboard() {
             }
 
             await axiosClient.put('/admin/system/settings', payload);
+
+            // 2. Real-time Price Update (Redis)
+            if (lotteryPrice) {
+                await lotteryApi.updateTicketPrice(parseFloat(lotteryPrice));
+            }
+
             toast.success("시스템 설정 저장 완료");
 
             let logMsg = `⚙️ 시스템 설정 변경: 자본금(${initialCapital}), 로또(${lotteryPrice})`;
@@ -583,28 +593,28 @@ export function AdminDashboard() {
                                             })
                                             .slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
                                             .map(u => {
-                                            const roi = u.roi ?? 0; // Use backend-calculated ROI
-                                            
-                                            // ROI 색상 (한국 주식 시장 컨벤션): 수익(양수)=빨간색, 손실(음수)=파란색, 변동없음(0)=회색
-                                            const roiColor = roi > 0 ? "text-red-500" : roi < 0 ? "text-blue-500" : "text-gray-500";
-                                            
-                                            return (
-                                                <TableRow key={u.id}>
-                                                    <TableCell>{u.id}</TableCell>
-                                                    <TableCell className="font-bold">{u.nickname}</TableCell>
-                                                    <TableCell>{Number(u.totalBalance).toLocaleString()}원</TableCell>
-                                                    <TableCell className={roiColor}>{Number(roi).toFixed(2)}%</TableCell>
-                                                    <TableCell className="flex justify-end gap-2">
-                                                        <Button size="icon" variant="ghost" className="h-8 w-8 text-blue-600" onClick={() => openBalanceModal(u)}>
-                                                            <Coins className="w-4 h-4" />
-                                                        </Button>
-                                                        <Button size="icon" variant="ghost" className="h-8 w-8 text-red-600" onClick={() => openDeleteModal(u.id, u.nickname)}>
-                                                            <Trash2 className="w-4 h-4" />
-                                                        </Button>
-                                                    </TableCell>
-                                                </TableRow>
-                                            );
-                                        })}
+                                                const roi = u.roi ?? 0; // Use backend-calculated ROI
+
+                                                // ROI 색상 (한국 주식 시장 컨벤션): 수익(양수)=빨간색, 손실(음수)=파란색, 변동없음(0)=회색
+                                                const roiColor = roi > 0 ? "text-red-500" : roi < 0 ? "text-blue-500" : "text-gray-500";
+
+                                                return (
+                                                    <TableRow key={u.id}>
+                                                        <TableCell>{u.id}</TableCell>
+                                                        <TableCell className="font-bold">{u.nickname}</TableCell>
+                                                        <TableCell>{Number(u.totalBalance).toLocaleString()}원</TableCell>
+                                                        <TableCell className={roiColor}>{Number(roi).toFixed(2)}%</TableCell>
+                                                        <TableCell className="flex justify-end gap-2">
+                                                            <Button size="icon" variant="ghost" className="h-8 w-8 text-blue-600" onClick={() => openBalanceModal(u)}>
+                                                                <Coins className="w-4 h-4" />
+                                                            </Button>
+                                                            <Button size="icon" variant="ghost" className="h-8 w-8 text-red-600" onClick={() => openDeleteModal(u.id, u.nickname)}>
+                                                                <Trash2 className="w-4 h-4" />
+                                                            </Button>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                );
+                                            })}
                                     </TableBody>
                                 </Table>
                             </div>
@@ -623,24 +633,24 @@ export function AdminDashboard() {
                                     <div className="py-4 flex items-center justify-center gap-2">
                                         <div className="flex items-center gap-1">
                                             <Button
-                                            variant="outline"
-                                            size="icon"
-                                            onClick={() => setCurrentPage(p => Math.max(1, p - 10))}
-                                            disabled={currentPage === 1}
-                                            title="10페이지 이전"
-                                        >
-                                            <ChevronsLeft className="h-4 w-4" />
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            size="icon"
-                                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                            disabled={currentPage === 1}
-                                            title="이전 페이지"
-                                        >
-                                            <ChevronLeft className="h-4 w-4" />
-                                        </Button>
-                                    </div>
+                                                variant="outline"
+                                                size="icon"
+                                                onClick={() => setCurrentPage(p => Math.max(1, p - 10))}
+                                                disabled={currentPage === 1}
+                                                title="10페이지 이전"
+                                            >
+                                                <ChevronsLeft className="h-4 w-4" />
+                                            </Button>
+                                            <Button
+                                                variant="outline"
+                                                size="icon"
+                                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                                disabled={currentPage === 1}
+                                                title="이전 페이지"
+                                            >
+                                                <ChevronLeft className="h-4 w-4" />
+                                            </Button>
+                                        </div>
 
                                         <span className="text-sm font-medium mx-4 min-w-[100px] text-center">
                                             Page {currentPage} of {Math.ceil(filteredUsers.length / itemsPerPage)}
@@ -652,18 +662,18 @@ export function AdminDashboard() {
                                                 size="icon"
                                                 onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredUsers.length / itemsPerPage), p + 1))}
                                                 disabled={currentPage === Math.ceil(filteredUsers.length / itemsPerPage)}
-                                            title="다음 페이지"
-                                        >
-                                            <ChevronRight className="h-4 w-4" />
-                                        </Button>
+                                                title="다음 페이지"
+                                            >
+                                                <ChevronRight className="h-4 w-4" />
+                                            </Button>
                                             <Button
                                                 variant="outline"
                                                 size="icon"
                                                 onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredUsers.length / itemsPerPage), p + 10))}
                                                 disabled={currentPage === Math.ceil(filteredUsers.length / itemsPerPage)}
-                                            title="10페이지 다음"
-                                        >
-                                            <ChevronsRight className="h-4 w-4" />
+                                                title="10페이지 다음"
+                                            >
+                                                <ChevronsRight className="h-4 w-4" />
                                             </Button>
                                         </div>
                                     </div>
