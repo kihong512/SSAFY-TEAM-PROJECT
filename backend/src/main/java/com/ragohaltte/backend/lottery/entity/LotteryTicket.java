@@ -7,6 +7,7 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+// import com.ragohaltte.backend.lottery.entity.LotteryRound; // Assuming class maps to this package
 
 import java.math.BigDecimal;
 
