@@ -158,6 +158,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 alert("Please fill in all fields");
                 return;
             }
+            if (linkNickname.length < 2 || linkNickname.length > 10) {
+                alert("닉네임은 2자 이상 10자 이하여야 합니다.");
+                return;
+            }
             const success = await linkAccount({
                 loginId: linkEmail,
                 password: linkPassword,
@@ -203,6 +207,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     };
 
     const handleSaveProfile = async () => {
+        if (editNickname.length < 2 || editNickname.length > 10) {
+            alert("닉네임은 2자 이상 10자 이하여야 합니다.");
+            return;
+        }
         const success = await updateUserInfo({
             nickname: editNickname,
             password: editNewPassword
@@ -649,8 +657,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                             </td>
                                                             <td className="py-2 text-center">
                                                                 <span className={`text-[10px] px-2 py-0.5 rounded font-semibold ${tx.type === 'BUY' ? 'bg-blue-100 text-blue-700' :
-                                                                        tx.type === 'REWARD' ? 'bg-purple-100 text-purple-700' :
-                                                                            'bg-red-100 text-red-700'
+                                                                    tx.type === 'REWARD' ? 'bg-purple-100 text-purple-700' :
+                                                                        'bg-red-100 text-red-700'
                                                                     }`}>
                                                                     {tx.type === 'BUY' ? '매수' : tx.type === 'REWARD' ? '보상' : '매도'}
                                                                 </span>
