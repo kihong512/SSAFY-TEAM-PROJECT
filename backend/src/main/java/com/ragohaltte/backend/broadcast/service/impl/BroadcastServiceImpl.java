@@ -521,19 +521,27 @@ public class BroadcastServiceImpl implements BroadcastService {
                 return BigDecimal.ZERO;
             }
 
-            // Pick Random Asset from Listed Assets
-            int randomIndex = (int) (Math.random() * listedAssets.size());
-            com.ragohaltte.backend.asset.entity.Asset randomAsset = listedAssets.get(randomIndex);
+            long rewardCount = durationSeconds / 60;
+            BigDecimal totalValue = BigDecimal.ZERO;
 
-            // Gift 1 Stock
-            tradeService.giftStock(user, randomAsset, 1);
+            log.info("🎁 Processing Streaming Rewards: User={}, Duration={}s, Count={}", user.getNickname(), durationSeconds, rewardCount);
 
-            // Calculate Value for Logging/Record
-            BigDecimal currentPrice = assetService.getCurrentPriceValue(randomAsset.getId());
+            for (int i = 0; i < rewardCount; i++) {
+                // Pick Random Asset from Listed Assets
+                int randomIndex = (int) (Math.random() * listedAssets.size());
+                com.ragohaltte.backend.asset.entity.Asset randomAsset = listedAssets.get(randomIndex);
+
+                // Gift 1 Stock
+                tradeService.giftStock(user, randomAsset, 1);
+
+                // Calculate Value
+                BigDecimal currentPrice = assetService.getCurrentPriceValue(randomAsset.getId());
+                totalValue = totalValue.add(currentPrice);
+            }
             
-            log.info("🎁 Streaming Reward Gifted: User={}, Asset={}, Value={}", user.getNickname(), randomAsset.getName(), currentPrice);
+            log.info("🎁 Reward Summary: User={}, Total Items={}, Total Value={}", user.getNickname(), rewardCount, totalValue);
             
-            return currentPrice;
+            return totalValue;
 
         } catch (Exception e) {
             log.error("Failed to give streaming reward stock", e);
