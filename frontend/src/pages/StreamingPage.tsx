@@ -269,8 +269,13 @@ export function StreamingPage() {
                                             {/* Local Preview Container (Changed to DIV for Agora) */}
                                             <div ref={localVideoRef} className="absolute inset-0 w-full h-full bg-black" />
 
-                                            <div className="absolute top-4 left-4 bg-red-600 text-white px-2 py-1 text-sm rounded animate-pulse z-20 shadow-lg">
-                                                ● ON AIR
+                                            <div className="absolute top-4 left-4 bg-red-600 text-white px-2 py-1 text-sm rounded animate-pulse z-20 shadow-lg font-bold flex items-center gap-2">
+                                                <span>● ON AIR</span>
+                                            </div>
+
+                                            {/* [Warning Banner] Persistent refresh warning for broadcasters */}
+                                            <div className="absolute top-14 left-4 right-4 bg-yellow-400/90 text-black px-3 py-2 text-sm rounded-lg z-20 shadow-[0_4px_0_rgba(0,0,0,0.2)] font-bold text-center animate-pulse border-2 border-black">
+                                                🚨 주의: 새로고침(F5) 시 방송이 즉시 종료됩니다! 절대 새로고침 금지! 🚨
                                             </div>
                                             {/* Stop Button */}
                                             <button
