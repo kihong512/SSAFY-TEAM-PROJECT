@@ -23,8 +23,8 @@ deploy-job:
     - ssh-keyscan $EC2_HOST >> ~/.ssh/known_hosts
   script:
     # 1. 소스 코드 및 설정 파일 전송 (빌드 결과물이 아닌 '원재료'를 보냄)
-    - rsync -avz --exclude='.git' --exclude='node_modules' --exclude='.gradle' ./backend ubuntu@$EC2_HOST:/home/ubuntu/app/
-    - rsync -avz --exclude='.git' --exclude='node_modules' ./frontend ubuntu@$EC2_HOST:/home/ubuntu/app/
+    - rsync -avz --delete --exclude='.git' --exclude='node_modules' --exclude='.gradle' --exclude='build' ./backend ubuntu@$EC2_HOST:/home/ubuntu/app/
+    - rsync -avz --delete --exclude='.git' --exclude='node_modules' --exclude='dist' ./frontend ubuntu@$EC2_HOST:/home/ubuntu/app/
 
     # 2. 공통 설정 파일 및 스크립트 전송
     - scp ./docker-compose.yml ubuntu@$EC2_HOST:/home/ubuntu/app/docker-compose.yml
