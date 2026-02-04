@@ -508,7 +508,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             </div>
 
             {/* Mobile Navigation Tabs */}
-            < div className="lg:hidden flex p-2 gap-2 bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-30 shrink-0" >
+            <div className="lg:hidden flex p-2 gap-2 bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-30 shrink-0" >
                 <button
                     onClick={() => setActiveTab("assets")}
                     className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-xs transition-all ${activeTab === "assets"
@@ -536,13 +536,13 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 >
                     <Coins size={16} /> 복권 센터
                 </button>
-            </div >
+            </div>
 
             {/* Main Content Grid */}
-            < div className="flex flex-col lg:flex-row gap-4 px-4 w-full max-w-[1440px] mx-auto" >
+            <div className="flex flex-col lg:flex-row gap-4 px-4 w-full max-w-[1440px] mx-auto" >
 
                 {/* Left Column: Asset Allocation & History */}
-                < div className={`flex-1 w-full min-w-0 ${activeTab !== "assets" ? "hidden lg:block" : ""}`
+                <div className={`flex-1 w-full min-w-0 ${activeTab !== "assets" ? "hidden lg:block" : ""}`
                 }>
                     <div className="bg-white rounded-xl border border-slate-200 flex flex-col h-[600px] lg:h-[690px]">
                         {/* Header with Tabs */}
@@ -693,12 +693,12 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 </div >
 
                 {/* Right Column: Analytics & Lottery */}
-                < div className="w-full lg:w-[450px] space-y-4 flex flex-col" >
+                <div className="w-full lg:w-[450px] space-y-4 flex flex-col" >
 
                     {/* 1. Account Analytics */}
-                    < div className={`bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[315px] ${activeTab !== "analytics" ? "hidden lg:flex" : ""}`}>
+                    <div className={`bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[315px] ${activeTab !== "analytics" ? "hidden lg:flex" : ""}`}>
                         {/* Header with Tabs */}
-                        < div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 bg-slate-50" >
+                        <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 bg-slate-50" >
                             <div className="flex items-center gap-2">
                                 <TrendingUp size={18} className="text-slate-600" />
                                 <span className="text-sm font-semibold text-slate-700">계정 분석</span>
@@ -757,9 +757,9 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     </div >
 
                     {/* 2. Lottery Center */}
-                    < div className={`bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[360px] ${activeTab !== "lottery" ? "hidden lg:flex" : ""}`}>
+                    <div className={`bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[360px] ${activeTab !== "lottery" ? "hidden lg:flex" : ""}`}>
                         {/* Tab Header */}
-                        < div className="flex items-center px-4 pt-3 border-b border-slate-100 gap-4" >
+                        <div className="flex items-center px-4 pt-3 border-b border-slate-100 gap-4" >
                             <button
                                 onClick={() => setLotteryTab('center')}
                                 className={`pb-2 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5 ${lotteryTab === 'center'
@@ -1024,11 +1024,11 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     </div>
 
                 </DialogContent>
-            </Dialog >
+            </Dialog>
 
 
             {/* Link Account Wizard Dialog */}
-            < Dialog open={isLinkAccountOpen} onOpenChange={(open) => {
+            <Dialog open={isLinkAccountOpen} onOpenChange={(open) => {
                 // 닫으려고 할 때 (open === false)
                 if (!open) {
                     // 2단계 또는 3단계 진행 중이면 경고창 띄우기
@@ -1359,8 +1359,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         </div>
                     )}
                 </DialogContent>
-            </Dialog >
+            </Dialog>
 
-        </div >
+        </div>
     );
 }
