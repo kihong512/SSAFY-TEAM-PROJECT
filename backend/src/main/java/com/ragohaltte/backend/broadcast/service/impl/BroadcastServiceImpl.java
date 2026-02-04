@@ -218,6 +218,22 @@ public class BroadcastServiceImpl implements BroadcastService {
 
         String redisKey = REDIS_KEY_PREFIX + nickname;
         BroadcastState state = redisTemplate.opsForValue().get(redisKey);
+        
+        // [Real-time Check] Verify if the broadcast is actually alive (Heartbeat check)
+        if (state != null && "LIVE".equals(state.getStatus())) {
+            long currentTime = System.currentTimeMillis();
+            long timeSinceLastHeartbeat = currentTime - state.getLastHeartbeatTime();
+            long timeoutThreshold = 90_000; // 90 seconds
+            
+            if (timeSinceLastHeartbeat > timeoutThreshold) {
+                log.warn("⏰ On-demand zombie check detected dead stream: {} (Last heartbeat: {}s ago)", nickname, timeSinceLastHeartbeat/1000);
+                // Treat as offline
+                state = null; 
+                // Optionally: Trigger cleanup async or delete key? 
+                // For safety, we just return offline status here so the user sees "Not Live".
+                // The scheduler will handle the DB/Reward cleanup.
+            }
+        }
 
         boolean isLive = state != null && "LIVE".equals(state.getStatus());
 
