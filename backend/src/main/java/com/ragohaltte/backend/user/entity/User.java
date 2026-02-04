@@ -117,11 +117,12 @@ public class User extends BaseTimeEntity {
     }
 
     public void verifyEmail(String email) {
-        this.email = email;
+        // [Ghost Account Prevention] Do NOT set email here to avoid locking it before full signup
+        // this.email = email; 
         this.emailVerified = true;
     }
 
-    public void upgradeToRegularUser(String loginId, String encodedPassword, String nickname) {
+    public void upgradeToRegularUser(String loginId, String encodedPassword, String nickname, String email) {
         if (this.role != UserRole.GUEST) {
             throw new IllegalStateException("Only GUEST users can be upgraded");
         }
@@ -132,6 +133,7 @@ public class User extends BaseTimeEntity {
         this.loginId = loginId;
         this.password = encodedPassword;
         this.nickname = nickname;
+        this.email = email; // [Fixed] Set email only upon full upgrade
         this.role = UserRole.USER;
         this.guestIdentifier = null; // 게스트 식별자 제거
     }

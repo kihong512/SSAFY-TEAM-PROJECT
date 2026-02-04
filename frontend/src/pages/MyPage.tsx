@@ -41,7 +41,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     // Lottery State
     const [localUnclaimedAmount, setLocalUnclaimedAmount] = useState(0);
     const [myTickets, setMyTickets] = useState<LotteryMyTicket[]>([]);
-    const [currentLotteryRound, setCurrentLotteryRound] = useState<number | null>(null);
+    const [lotteryTab, setLotteryTab] = useState<'center' | 'history'>('center');
+
 
     const [linkEmail, setLinkEmail] = useState("");
     const [emailLocal, setEmailLocal] = useState("");
@@ -49,7 +50,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     const [linkCode, setLinkCode] = useState("");
     const [linkNickname, setLinkNickname] = useState("");
     const [linkPassword, setLinkPassword] = useState("");
-    const [linkStep, setLinkStep] = useState<"email" | "verify" | "setup">("email");
+    const [linkStep, setLinkStep] = useState<"privacy" | "email" | "verify" | "setup">("privacy");
+    const [privacyAgreed, setPrivacyAgreed] = useState(false);
 
     const [editNickname, setEditNickname] = useState("");
     const [editCurrentPassword, setEditCurrentPassword] = useState("");
@@ -69,9 +71,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         }
     }, [verificationCooldown]);
 
-    // Pagination for lottery tickets
-    const [ticketPage, setTicketPage] = useState(0);
-    const TICKETS_PER_PAGE = 5;
+
 
     // Mobile Section Tabs
     const [activeTab, setActiveTab] = useState<"assets" | "analytics" | "lottery">("assets");
@@ -95,20 +95,16 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
         const loadLotteryData = async () => {
             try {
-                // Winnings
-                const winningsData = await lotteryApi.getUnclaimedPrizes();
-                setLocalUnclaimedAmount(winningsData.totalUnclaimedAmount);
-
-                // History
+                // History & Unclaimed Calculation
                 const ticketsData = await lotteryApi.getMyTickets();
                 setMyTickets(ticketsData.tickets);
 
-                // Get current round
-                const currentRoundData = await lotteryApi.getCurrentRound();
-                setCurrentLotteryRound(currentRoundData.roundNumber);
+                // Calculate unclaimed amount from tickets
+                const unclaimedTotal = ticketsData.tickets
+                    .filter(t => t.rank > 0 && !t.isClaimed)
+                    .reduce((sum, t) => sum + t.prizeAmount, 0);
 
-
-
+                setLocalUnclaimedAmount(unclaimedTotal);
             } catch (error) {
                 console.error("Failed to load lottery data", error);
             }
@@ -128,7 +124,13 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     };
 
     const handleLinkAccount = async () => {
-        if (linkStep === "email") {
+        if (linkStep === "privacy") {
+            if (!privacyAgreed) {
+                alert("개인정보처리방침에 동의해주세요.");
+                return;
+            }
+            setLinkStep("email");
+        } else if (linkStep === "email") {
             const fullEmail = `${emailLocal}@${emailDomain}`;
             if (!emailLocal || !emailDomain) {
                 alert("이메일을 모두 입력해주세요.");
@@ -159,14 +161,16 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             const success = await linkAccount({
                 loginId: linkEmail,
                 password: linkPassword,
-                nickname: linkNickname
+                nickname: linkNickname,
+                email: linkEmail
             });
             if (success) setIsLinkAccountOpen(false);
         }
     };
 
     const openLinkAccount = () => {
-        setLinkStep("email");
+        setLinkStep("privacy");
+        setPrivacyAgreed(false);
         setLinkEmail("");
         setEmailLocal("");
         setEmailDomain("");
@@ -735,180 +739,138 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
                     {/* 2. Lottery Center */}
                     <div className={`bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[360px] ${activeTab !== "lottery" ? "hidden lg:flex" : ""}`}>
-                        {/* Header */}
-                        <div className="flex items-center gap-2 px-4 py-2 border-b border-slate-100">
-                            <Coins size={18} className="text-amber-600" />
-                            <span className="text-sm font-semibold text-slate-700">복권 센터</span>
+                        {/* Tab Header */}
+                        <div className="flex items-center px-4 pt-3 border-b border-slate-100 gap-4">
+                            <button
+                                onClick={() => setLotteryTab('center')}
+                                className={`pb-2 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5 ${lotteryTab === 'center'
+                                    ? "border-amber-500 text-slate-800"
+                                    : "border-transparent text-slate-400 hover:text-slate-600"
+                                    }`}
+                            >
+                                <Coins size={16} className={lotteryTab === 'center' ? "text-amber-500" : "text-slate-400"} />
+                                복권 센터
+                            </button>
+                            <button
+                                onClick={() => setLotteryTab('history')}
+                                className={`pb-2 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5 ${lotteryTab === 'history'
+                                    ? "border-amber-500 text-slate-800"
+                                    : "border-transparent text-slate-400 hover:text-slate-600"
+                                    }`}
+                            >
+                                <Wallet size={16} className={lotteryTab === 'history' ? "text-amber-500" : "text-slate-400"} />
+                                복권 기록
+                            </button>
                         </div>
 
-                        <div className="h-full flex flex-col p-2">
-                            {/* Winnings Section */}
-                            <div className={`rounded-xl mb-2 overflow-hidden transition-all duration-300 ${localUnclaimedAmount > 0
-                                ? 'bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 shadow-[0_8px_20px_rgba(251,191,36,0.6)] border-2 border-amber-300'
-                                : 'bg-slate-100 border border-slate-200'}`}>
-                                <div className="px-4 py-1 flex flex-col gap-2">
-                                    {/* Prize Label */}
-                                    <div className="flex items-center justify-center gap-2">
-                                        <Coins size={18} className={localUnclaimedAmount > 0 ? "text-white" : "text-slate-400"} />
-                                        <span className={`text-xs font-bold uppercase tracking-wide ${localUnclaimedAmount > 0 ? 'text-white' : 'text-slate-500'}`}>
-                                            미수령 상금
-                                        </span>
+                        <div className="flex-1 min-h-0 flex flex-col p-4">
+                            {/* Winnings Section (Tab: center) */}
+                            {lotteryTab === 'center' && (
+                                <div className="flex flex-col h-full items-center justify-center animate-in fade-in duration-300">
+                                    <div className={`w-full max-w-sm rounded-xl overflow-hidden transition-all duration-300 ${localUnclaimedAmount > 0
+                                        ? 'bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 shadow-[0_8px_20px_rgba(251,191,36,0.6)] border-2 border-amber-300'
+                                        : 'bg-slate-100 border border-slate-200'}`}>
+                                        <div className="px-6 py-6 flex flex-col gap-4">
+                                            {/* Prize Label */}
+                                            <div className="flex items-center justify-center gap-2">
+                                                <Coins size={24} className={localUnclaimedAmount > 0 ? "text-white" : "text-slate-400"} />
+                                                <span className={`text-sm font-bold uppercase tracking-wide ${localUnclaimedAmount > 0 ? 'text-white' : 'text-slate-500'}`}>
+                                                    미수령 상금
+                                                </span>
+                                            </div>
+
+                                            {/* Prize Amount - Centered */}
+                                            <div className={`text-center text-3xl font-bold tabular-nums py-2 ${localUnclaimedAmount > 0 ? 'text-white drop-shadow-lg' : 'text-slate-600'}`}>
+                                                ₩{localUnclaimedAmount.toLocaleString()}
+                                            </div>
+
+                                            {/* Claim Button */}
+                                            <button
+                                                disabled={localUnclaimedAmount === 0}
+                                                onClick={handleClaim}
+                                                className={`w-full py-3 px-4 rounded-lg font-bold text-sm uppercase tracking-wide transition-all ${localUnclaimedAmount > 0
+                                                    ? 'bg-white text-amber-600 hover:bg-amber-50 shadow-md hover:shadow-xl hover:scale-105 active:scale-95 cursor-pointer'
+                                                    : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                                                    }`}
+                                            >
+                                                {localUnclaimedAmount > 0 ? '💰 지금 수령하기' : '수령할 상금 없음'}
+                                            </button>
+                                        </div>
                                     </div>
-
-                                    {/* Prize Amount - Centered */}
-                                    <div className={`text-center text-2xl font-bold tabular-nums ${localUnclaimedAmount > 0 ? 'text-white drop-shadow-lg' : 'text-slate-600'}`}>
-                                        ₩{localUnclaimedAmount.toLocaleString()}
-                                    </div>
-
-                                    {/* Claim Button */}
-                                    <button
-                                        disabled={localUnclaimedAmount === 0}
-                                        onClick={handleClaim}
-                                        className={`w-full py-2 px-4 rounded-lg font-bold text-xs uppercase tracking-wide transition-all ${localUnclaimedAmount > 0
-                                            ? 'bg-white text-amber-600 hover:bg-amber-50 shadow-md hover:shadow-xl hover:scale-105 active:scale-95 cursor-pointer'
-                                            : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                                            }`}
-                                    >
-                                        {localUnclaimedAmount > 0 ? '💰 지금 수령하기' : '수령할 상금 없음'}
-                                    </button>
+                                    {localUnclaimedAmount === 0 && (
+                                        <p className="mt-4 text-xs text-slate-400">당첨된 복권이 있으면 여기에 표시됩니다.</p>
+                                    )}
                                 </div>
-                            </div>
+                            )}
 
-                            {/* Ticket History Archive */}
-                            <div className="flex-1 min-h-0 flex flex-col">
-                                <div className="flex items-center gap-2 mb-2 pb-2 border-b border-slate-100">
-                                    <Wallet size={16} className="text-slate-500" />
-                                    <span className="text-sm font-semibold text-slate-600">티켓 기록</span>
-                                </div>
-
-                                <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-2">
-                                    {myTickets.length === 0 ? (
-                                        <div className="text-center text-slate-400 font-medium py-2">티켓 기록이 없습니다</div>
-                                    ) : (() => {
-                                        // Group tickets by round
-                                        const roundGroups = Object.entries(
-                                            myTickets.reduce((acc, ticket) => {
-                                                const roundKey = ticket.roundNumber;
-                                                if (!acc[roundKey]) {
-                                                    acc[roundKey] = {
-                                                        roundNumber: ticket.roundNumber,
-                                                        count: 0,
-                                                        winners: 0,
-                                                        latestTime: ticket.purchaseTime
-                                                    };
-                                                }
-                                                acc[roundKey].count += 1;
-                                                if (ticket.isWinner) acc[roundKey].winners += 1;
-                                                if (new Date(ticket.purchaseTime) > new Date(acc[roundKey].latestTime)) {
-                                                    acc[roundKey].latestTime = ticket.purchaseTime;
-                                                }
-                                                return acc;
-                                            }, {} as Record<number, { roundNumber: number; count: number; winners: number; latestTime: string }>)
-                                        ).sort((a, b) => b[1].roundNumber - a[1].roundNumber).map(([_, data]) => data);
-
-                                        // Separate current round and winning rounds
-                                        const currentRoundData = roundGroups.find(r => r.roundNumber === currentLotteryRound);
-                                        const winningRounds = roundGroups.filter(r => r.winners > 0);
-
-                                        const totalPages = Math.ceil(winningRounds.length / TICKETS_PER_PAGE);
-                                        const startIdx = ticketPage * TICKETS_PER_PAGE;
-                                        const endIdx = startIdx + TICKETS_PER_PAGE;
-                                        const currentPageWinners = winningRounds.slice(startIdx, endIdx);
-
-                                        return (
-                                            <>
-                                                {/* Current Round (if exists) */}
-                                                {currentRoundData && (
-                                                    <div className="p-1.5 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200 rounded-lg">
-                                                        <div className="flex items-center justify-between">
-                                                            <div className="flex items-center gap-3">
-                                                                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white font-bold text-sm shadow-sm">
-                                                                    #{currentRoundData.roundNumber}
-                                                                </div>
-                                                                <div className="flex flex-col">
-                                                                    <span className="text-xs text-amber-700 font-bold uppercase">진행중</span>
-                                                                    <span className="text-base font-bold text-amber-900">{currentRoundData.count}장 구매</span>
-                                                                </div>
-                                                            </div>
-                                                            <div className="px-3 py-1 bg-amber-500 text-white text-xs font-bold rounded-full shadow-sm">
-                                                                LIVE
-                                                            </div>
+                            {/* Ticket History Archive (Tab: history) */}
+                            {lotteryTab === 'history' && (
+                                <div className="flex-1 min-h-0 flex flex-col animate-in fade-in duration-300">
+                                    <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-2">
+                                        {myTickets.length === 0 ? (
+                                            <div className="h-full flex items-center justify-center text-slate-400 text-sm font-medium">
+                                                구매한 티켓 기록이 없습니다
+                                            </div>
+                                        ) : (
+                                            myTickets.map((ticket) => (
+                                                <div key={ticket.ticketId} className="bg-slate-50 rounded-lg p-3 border border-slate-100 flex items-center justify-between hover:border-amber-200 transition-colors">
+                                                    <div className="flex flex-1 gap-1 flex-col">
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="text-xs font-bold text-slate-500">
+                                                                {new Date(ticket.purchaseTime).toLocaleString(undefined, {
+                                                                    year: 'numeric',
+                                                                    month: 'numeric',
+                                                                    day: 'numeric',
+                                                                    hour: '2-digit',
+                                                                    minute: '2-digit',
+                                                                    second: '2-digit'
+                                                                })}
+                                                            </span>
+                                                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${ticket.rank > 0
+                                                                ? "bg-amber-100 text-amber-600"
+                                                                : "bg-slate-200 text-slate-500"
+                                                                }`}>
+                                                                {ticket.rank > 0 ? `${ticket.rank}등` : "낙첨"}
+                                                            </span>
                                                         </div>
-                                                    </div>
-                                                )}
-
-                                                {/* Winning Rounds Only */}
-                                                {winningRounds.length > 0 && (
-                                                    <>
-                                                        <div className="border-t border-slate-200 pt-2 mt-1">
-                                                            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">당첨 기록</span>
-                                                        </div>
-                                                        {currentPageWinners.map((roundData) => (
-                                                            <div key={roundData.roundNumber} className="flex items-center justify-between p-2 bg-green-50 border border-green-200 rounded-lg hover:bg-green-100 transition-colors">
-                                                                <div className="flex items-center gap-3">
-                                                                    <div className="w-8 h-8 rounded bg-white flex items-center justify-center text-green-700 font-bold text-xs border border-green-300 shadow-sm">
-                                                                        #{roundData.roundNumber}
-                                                                    </div>
-                                                                    <div className="flex flex-col">
-                                                                        <span className="text-xs text-green-600 font-medium">구매 매수</span>
-                                                                        <span className="text-sm font-bold text-green-900">{roundData.count}장</span>
-                                                                    </div>
-                                                                </div>
-                                                                <div className="flex flex-col items-end gap-1">
-                                                                    <span className="text-xs font-bold text-green-700 bg-green-200 px-2 py-0.5 rounded">
-                                                                        🎉 당첨 {roundData.winners}건
-                                                                    </span>
-                                                                    <span className="text-[10px] text-green-600">{new Date(roundData.latestTime).toLocaleDateString()}</span>
-                                                                </div>
-                                                            </div>
-                                                        ))}
-                                                        {totalPages > 1 && (
-                                                            <div className="flex items-center justify-center gap-2 pt-2">
-                                                                <button
-                                                                    onClick={() => setTicketPage(Math.max(0, ticketPage - 1))}
-                                                                    disabled={ticketPage === 0}
-                                                                    className="px-3 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700"
-                                                                >
-                                                                    이전
-                                                                </button>
-                                                                <span className="text-xs text-slate-500">
-                                                                    {ticketPage + 1} / {totalPages}
+                                                        <div className="flex gap-1.5 mt-1">
+                                                            {ticket.userNumbers.map((num, idx) => (
+                                                                <span key={idx} className={`w-6 h-6 flex items-center justify-center rounded-full text-[11px] font-bold shadow-sm ${ticket.winningNumbers.includes(num)
+                                                                    ? "bg-amber-500 text-white"
+                                                                    : "bg-white border border-slate-200 text-slate-600"
+                                                                    }`}>
+                                                                    {num}
                                                                 </span>
-                                                                <button
-                                                                    onClick={() => setTicketPage(Math.min(totalPages - 1, ticketPage + 1))}
-                                                                    disabled={ticketPage >= totalPages - 1}
-                                                                    className="px-3 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700"
-                                                                >
-                                                                    다음
-                                                                </button>
-                                                            </div>
-                                                        )}
-                                                    </>
-                                                )}
-
-                                                {/* Empty State for No Wins */}
-                                                {winningRounds.length === 0 && !currentRoundData && (
-                                                    <div className="text-center text-slate-400 font-medium py-4 text-xs">
-                                                        당첨 기록이 없습니다
+                                                            ))}
+                                                        </div>
                                                     </div>
-                                                )}
-                                            </>
-                                        );
-                                    })()}
+                                                    {ticket.rank > 0 && (
+                                                        <div className="text-right pl-2">
+                                                            <span className="block text-[10px] text-slate-400">당첨금</span>
+                                                            <span className="text-sm font-bold text-amber-600">₩{ticket.prizeAmount.toLocaleString()}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ))
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
+                            )}
                         </div>
                     </div>
                 </div>
-
-
-
             </div>
 
 
 
+
+
+
+
+
+
             {/* Bankruptcy Dialog */}
-            <Dialog open={isBankruptcyOpen} onOpenChange={setIsBankruptcyOpen}>
+            < Dialog open={isBankruptcyOpen} onOpenChange={setIsBankruptcyOpen} >
                 <DialogContent className="border-red-300 bg-white text-slate-900">
                     <DialogHeader>
                         <DialogTitle className="text-2xl text-red-600 font-bold text-center">경고: 회원 탈퇴 (파산 선언)</DialogTitle>
@@ -923,10 +885,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         <Button variant="destructive" onClick={onBankruptcy} className="bg-red-600 hover:bg-red-700 text-white font-semibold">파산 신고 및 탈퇴</Button>
                     </DialogFooter>
                 </DialogContent>
-            </Dialog>
+            </Dialog >
 
             {/* Settings Dialog (Link Account & Edit Profile) */}
-            <Dialog open={isEditProfileOpen} onOpenChange={(open) => {
+            < Dialog open={isEditProfileOpen} onOpenChange={(open) => {
                 setIsEditProfileOpen(open);
                 if (!open) {
                     // Reset state when dialog closes
@@ -935,7 +897,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     setEditNewPassword("");
                     setEditNickname(user.nickname); // Reset nickname to current user nickname
                 }
-            }}>
+            }
+            }>
                 <DialogContent className="bg-white border-slate-200 text-slate-900">
                     <DialogHeader>
                         <DialogTitle className="text-xl font-bold text-slate-900">사용자 설정</DialogTitle>
@@ -1020,11 +983,11 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     </div>
 
                 </DialogContent>
-            </Dialog>
+            </Dialog >
 
 
             {/* Link Account Wizard Dialog */}
-            <Dialog open={isLinkAccountOpen} onOpenChange={(open) => {
+            < Dialog open={isLinkAccountOpen} onOpenChange={(open) => {
                 // 닫으려고 할 때 (open === false)
                 if (!open) {
                     // 2단계 또는 3단계 진행 중이면 경고창 띄우기
@@ -1044,7 +1007,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     }
 
                     // Reset state when dialog closes
-                    setLinkStep("email");
+                    setLinkStep("privacy");
+                    setPrivacyAgreed(false);
                     setLinkEmail("");
                     setEmailLocal("");
                     setEmailDomain("");
@@ -1059,10 +1023,196 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     <DialogHeader>
                         <DialogTitle className="text-xl font-bold text-[#333d4b]">계정 연동</DialogTitle>
                         <DialogDescription className="text-slate-500">
-                            {linkStep === "email" ? "1/3 단계" : linkStep === "verify" ? "2/3 단계" : "3/3 단계"}
+                            {linkStep === "privacy" ? "1/4 단계" : linkStep === "email" ? "2/4 단계" : linkStep === "verify" ? "3/4 단계" : "4/4 단계"}
                         </DialogDescription>
                     </DialogHeader>
 
+                    {linkStep === "privacy" && (
+                        <div className="space-y-4">
+                            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
+                                <details className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+                                    <summary className="px-4 py-3 cursor-pointer hover:bg-slate-50 font-bold text-slate-900 text-center">
+                                        📋 개인정보처리방침 전문 보기
+                                    </summary>
+                                    <div className="px-4 py-4 border-t border-slate-100 text-slate-700 leading-relaxed max-h-[400px] overflow-y-auto custom-scrollbar text-xs space-y-3">
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제1조 (목적)</h4>
+                                            <p>라고할때살걸(이하 '회사'라고 함)는 회사가 제공하고자 하는 서비스(이하 '회사 서비스')를 이용하는 개인(이하 '이용자' 또는 '개인')의 정보(이하 '개인정보')를 보호하기 위해, 개인정보보호법, 정보통신망 이용촉진 및 정보보호 등에 관한 법률(이하 '정보통신망법') 등 관련 법령을 준수하고, 서비스 이용자의 개인정보 보호 관련한 고충을 신속하고 원활하게 처리할 수 있도록 하기 위하여 다음과 같이 개인정보처리방침(이하 '본 방침')을 수립합니다.</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제2조 (개인정보 처리의 원칙)</h4>
+                                            <p>개인정보 관련 법령 및 본 방침에 따라 회사는 이용자의 개인정보를 수집할 수 있으며 수집된 개인정보는 개인의 동의가 있는 경우에 한해 제3자에게 제공될 수 있습니다. 단, 법령의 규정 등에 의해 적법하게 강제되는 경우 회사는 수집한 이용자의 개인정보를 사전에 개인의 동의 없이 제3자에게 제공할 수도 있습니다.</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제3조 (본 방침의 공개)</h4>
+                                            <p>1. 회사는 이용자가 언제든지 쉽게 본 방침을 확인할 수 있도록 회사 홈페이지 첫 화면 또는 첫 화면과의 연결 화면을 통해 본 방침을 공개하고 있습니다.</p>
+                                            <p>2. 회사는 제1항에 따라 본 방침을 공개하는 경우 글자 크기, 색상 등을 활용하여 이용자가 본 방침을 쉽게 확인할 수 있도록 합니다.</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제4조 (본 방침의 변경)</h4>
+                                            <p>1. 본 방침은 개인정보 관련 법령, 지침, 고시 또는 정부나 회사 서비스의 정책이나 내용의 변경에 따라 개정될 수 있습니다.</p>
+                                            <p>2. 회사는 제1항에 따라 본 방침을 개정하는 경우 다음 각 호 하나 이상의 방법으로 공지합니다.</p>
+                                            <p className="ml-4">가. 회사가 운영하는 인터넷 홈페이지의 첫 화면의 공지사항란 또는 별도의 창을 통하여 공지하는 방법</p>
+                                            <p className="ml-4">나. 서면·모사전송·전자우편 또는 이와 비슷한 방법으로 이용자에게 공지하는 방법</p>
+                                            <p>3. 회사는 제2항의 공지는 본 방침 개정의 시행일로부터 최소 7일 이전에 공지합니다. 다만, 이용자 권리의 중요한 변경이 있을 경우에는 최소 30일 전에 공지합니다.</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제5조 (회원가입을 위한 정보)</h4>
+                                            <p>회사는 이용자의 회사 서비스에 대한 회원가입을 위하여 다음과 같은 정보를 수집합니다.</p>
+                                            <p>1. 필수 수집 정보: 이메일 주소</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제6조 (개인정보 수집 방법)</h4>
+                                            <p>회사는 다음과 같은 방법으로 이용자의 개인정보를 수집합니다.</p>
+                                            <p>1. 이용자가 회사의 홈페이지에 자신의 개인정보를 입력하는 방식</p>
+                                            <p>2. 어플리케이션 등 회사가 제공하는 홈페이지 외의 서비스를 통해 이용자가 자신의 개인정보를 입력하는 방식</p>
+                                            <p>3. 이용자가 회사가 발송한 이메일을 수신받아 이메일 인증을 받는 방식</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제7조 (개인정보의 이용)</h4>
+                                            <p>회사는 개인정보를 다음 각 호의 경우에 이용합니다.</p>
+                                            <p>1. 공지사항의 전달 등 회사 운영에 필요한 경우</p>
+                                            <p>2. 이용 문의에 대한 회신, 불만의 처리 등 이용자에 대한 서비스 개선을 위한 경우</p>
+                                            <p>3. 회사의 서비스를 제공하기 위한 경우</p>
+                                            <p>4. 법령 및 회사 약관을 위반하는 회원에 대한 이용 제한 조치, 부정 이용 행위를 포함하여 서비스의 원활한 운영에 지장을 주는 행위에 대한 방지 및 제재를 위한 경우</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제8조 (개인정보의 보유 및 이용 기간)</h4>
+                                            <p>1. 회사는 이용자의 개인정보에 대해 개인정보의 수집·이용 목적 달성을 위한 기간 동안 개인정보를 보유 및 이용합니다.</p>
+                                            <p>2. 전항에도 불구하고 회사는 내부 방침에 의해 서비스 부정 이용 기록은 부정 가입 및 이용 방지를 위하여 회원 탈퇴 시점으로부터 최대 1년간 보관합니다.</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제9조 (법령에 따른 개인정보의 보유 및 이용 기간)</h4>
+                                            <p>회사는 관계 법령에 따라 다음과 같이 개인정보를 보유 및 이용합니다.</p>
+                                            <p>1. 전자상거래 등에서의 소비자 보호에 관한 법률에 따른 보유정보 및 보유기간</p>
+                                            <p className="ml-4">가. 계약 또는 청약철회 등에 관한 기록: 5년</p>
+                                            <p className="ml-4">나. 대금 결제 및 재화 등의 공급에 관한 기록: 5년</p>
+                                            <p className="ml-4">다. 소비자의 불만 또는 분쟁 처리에 관한 기록: 3년</p>
+                                            <p className="ml-4">라. 표시•광고에 관한 기록: 6개월</p>
+                                            <p>2. 통신비밀보호법에 따른 보유정보 및 보유기간</p>
+                                            <p className="ml-4">가. 웹사이트 로그 기록 자료: 3개월</p>
+                                            <p>3. 전자금융거래법에 따른 보유정보 및 보유기간</p>
+                                            <p className="ml-4">가. 전자금융 거래에 관한 기록: 5년</p>
+                                            <p>4. 위치정보의 보호 및 이용 등에 관한 법률</p>
+                                            <p className="ml-4">가. 개인위치정보에 관한 기록: 6개월</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제10조 (개인정보의 파기 원칙)</h4>
+                                            <p>회사는 원칙적으로 이용자의 개인정보 처리 목적의 달성, 보유·이용 기간의 경과 등 개인정보가 필요하지 않을 경우에는 해당 정보를 지체 없이 파기합니다.</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제11조 (개인정보 파기 절차)</h4>
+                                            <p>1. 이용자가 회원가입 등을 위해 입력한 정보는 개인정보 처리 목적이 달성된 후 별도의 DB로 옮겨져(종이의 경우 별도의 서류함) 내부 방침 및 기타 관련 법령에 의한 정보보호 사유에 따라(보유 및 이용 기간 참조) 일정 기간 저장된 후 파기되어집니다.</p>
+                                            <p>2. 회사는 파기 사유가 발생한 개인정보를 개인정보보호 책임자의 승인 절차를 거쳐 파기합니다.</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제12조 (개인정보 파기 방법)</h4>
+                                            <p>회사는 전자적 파일 형태로 저장된 개인정보는 기록을 재생할 수 없는 기술적 방법을 사용하여 삭제하며, 종이로 출력된 개인정보는 분쇄기로 분쇄하거나 소각 등을 통하여 파기합니다.</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제13조 (광고성 정보의 전송 조치)</h4>
+                                            <p>1. 회사는 전자적 전송매체를 이용하여 영리목적의 광고성 정보를 전송하는 경우 이용자의 명시적인 사전 동의를 받습니다. 다만, 다음 각 호 어느 하나에 해당하는 경우에는 사전 동의를 받지 않습니다</p>
+                                            <p className="ml-4">가. 회사가 재화 등의 거래관계를 통하여 수신자로부터 직접 연락처를 수집한 경우, 거래가 종료된 날로부터 6개월 이내에 회사가 처리하고 수신자와 거래한 것과 동종의 재화 등에 대한 영리목적의 광고성 정보를 전송하려는 경우</p>
+                                            <p className="ml-4">나. 「방문판매 등에 관한 법률」에 따른 전화권유판매자가 육성으로 수신자에게 개인정보의 수집출처를 고지하고 전화권유를 하는 경우</p>
+                                            <p>2. 회사는 전항에도 불구하고 수신자가 수신거부의사를 표시하거나 사전 동의를 철회한 경우에는 영리목적의 광고성 정보를 전송하지 않으며 수신거부 및 수신동의 철회에 대한 처리 결과를 알립니다.</p>
+                                            <p>3. 회사는 오후 9시부터 그다음 날 오전 8시까지의 시간에 전자적 전송매체를 이용하여 영리목적의 광고성 정보를 전송하는 경우에는 제1항에도 불구하고 그 수신자로부터 별도의 사전 동의를 받습니다.</p>
+                                            <p>4. 회사는 전자적 전송매체를 이용하여 영리목적의 광고성 정보를 전송하는 경우 다음의 사항 등을 광고성 정보에 구체적으로 밝힙니다.</p>
+                                            <p className="ml-4">가. 회사명 및 연락처</p>
+                                            <p className="ml-4">나. 수신거부 또는 수신동의의 철회 의사표시에 관한 사항의 표시</p>
+                                            <p>5. 회사는 전자적 전송매체를 이용하여 영리목적의 광고성 정보를 전송하는 경우 다음 각 호의 어느 하나에 해당하는 조치를 하지 않습니다.</p>
+                                            <p className="ml-4">가. 광고성 정보 수신자의 수신거부 또는 수신동의의 철회를 회피·방해하는 조치</p>
+                                            <p className="ml-4">나. 숫자·부호 또는 문자를 조합하여 전화번호·전자우편주소 등 수신자의 연락처를 자동으로 만들어내는 조치</p>
+                                            <p className="ml-4">다. 영리목적의 광고성 정보를 전송할 목적으로 전화번호 또는 전자우편주소를 자동으로 등록하는 조치</p>
+                                            <p className="ml-4">라. 광고성 정보 전송자의 신원이나 광고 전송 출처를 감추기 위한 각종 조치</p>
+                                            <p className="ml-4">마. 영리목적의 광고성 정보를 전송할 목적으로 수신자를 기망하여 회신을 유도하는 각종 조치</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제14조 (아동의 개인정보 보호)</h4>
+                                            <p>1. 회사는 만 14세 미만 아동의 개인정보 보호를 위하여 만 14세 이상의 이용자에 한하여 회원가입을 허용합니다.</p>
+                                            <p>2. 제1항에도 불구하고 회사는 이용자가 만 14세 미만의 아동일 경우에는, 그 아동의 법정대리인으로부터 그 아동의 개인정보 수집, 이용, 제공 등의 동의를 그 아동의 법정대리인으로부터 받습니다.</p>
+                                            <p>3. 제2항의 경우 회사는 그 법정대리인의 이름, 생년월일, 성별, 중복가입 확인정보(ID), 휴대폰 번호 등을 추가로 수집합니다.</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제15조 (이용자의 의무)</h4>
+                                            <p>1. 이용자는 자신의 개인정보를 최신의 상태로 유지해야 하며, 이용자의 부정확한 정보 입력으로 발생하는 문제의 책임은 이용자 자신에게 있습니다.</p>
+                                            <p>2. 타인의 개인정보를 도용한 회원가입의 경우 이용자 자격을 상실하거나 관련 개인정보보호 법령에 의해 처벌받을 수 있습니다.</p>
+                                            <p>3. 이용자는 전자우편주소, 비밀번호 등에 대한 보안을 유지할 책임이 있으며 제3자에게 이를 양도하거나 대여할 수 없습니다.</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제16조 (개인정보 자동 수집 장치의 설치·운영 및 거부에 관한 사항)</h4>
+                                            <p>1. 회사는 이용자에게 개별적인 맞춤서비스를 제공하기 위해 이용 정보를 저장하고 수시로 불러오는 개인정보 자동 수집장치(이하 '쿠키')를 사용합니다. 쿠키는 웹사이트를 운영하는데 이용되는 서버(http)가 이용자의 웹브라우저(PC 및 모바일을 포함)에게 보내는 소량의 정보이며 이용자의 저장공간에 저장되기도 합니다.</p>
+                                            <p>2. 이용자는 쿠키 설치에 대한 선택권을 가지고 있습니다. 따라서 이용자는 웹브라우저에서 옵션을 설정함으로써 모든 쿠키를 허용하거나, 쿠키가 저장될 때마다 확인을 거치거나, 아니면 모든 쿠키의 저장을 거부할 수도 있습니다.</p>
+                                            <p>3. 다만, 쿠키의 저장을 거부할 경우에는 로그인이 필요한 회사의 일부 서비스는 이용에 어려움이 있을 수 있습니다.</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제17조 (쿠키 설치 허용 지정 방법)</h4>
+                                            <p>웹브라우저 옵션 설정을 통해 쿠키 허용, 쿠키 차단 등의 설정을 할 수 있습니다.</p>
+                                            <p>1. Edge: 웹브라우저 우측 상단의 설정 메뉴 &gt; 쿠키 및 사이트 권한 &gt; 쿠키 및 사이트 데이터 관리 및 삭제</p>
+                                            <p>2. Chrome: 웹브라우저 우측 상단의 설정 메뉴 &gt; 개인정보 및 보안 &gt; 쿠키 및 기타 사이트 데이터</p>
+                                            <p>3. Whale: 웹브라우저 우측 상단의 설정 메뉴 &gt; 개인정보 보호 &gt; 쿠키 및 기타 사이트 데이터</p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="font-bold text-slate-900 mb-2">제18조 (권익 침해에 대한 구제 방법)</h4>
+                                            <p>1. 정보주체는 개인정보 침해로 인한 구제를 받기 위하여 개인정보분쟁조정위원회, 한국인터넷진흥원 개인정보침해신고센터 등에 분쟁해결이나 상담 등을 신청할 수 있습니다. 이 밖에 기타 개인정보침해의 신고, 상담에 대하여는 아래의 기관에 문의하시기 바랍니다.</p>
+                                            <p className="ml-4">가. 개인정보분쟁조정위원회: (국번없이) 1833-6972 (www.kopico.go.kr)</p>
+                                            <p className="ml-4">나. 개인정보침해신고센터: (국번없이) 118 (privacy.kisa.or.kr)</p>
+                                            <p className="ml-4">다. 대검찰청: (국번없이) 1301 (www.spo.go.kr)</p>
+                                            <p className="ml-4">라. 경찰청: (국번없이) 182 (ecrm.cyber.go.kr)</p>
+                                            <p>2. 회사는 정보주체의 개인정보 자기결정권을 보장하고, 개인정보 침해로 인한 상담 및 피해 구제를 위해 노력하고 있으며, 신고나 상담이 필요한 경우 제1항의 담당부서로 연락해주시기 바랍니다.</p>
+                                            <p>3. 개인정보 보호법 제35조(개인정보의 열람), 제36조(개인정보의 정정·삭제), 제37조(개인정보의 처리정지 등)의 규정에 의한 요구에 대하여 공공기관의 장이 행한 처분 또는 부작위로 인하여 권리 또는 이익의 침해를 받은 자는 행정심판법이 정하는 바에 따라 행정심판을 청구할 수 있습니다.</p>
+                                            <p className="ml-4">가. 중앙행정심판위원회: (국번없이) 110 (www.simpan.go.kr)</p>
+                                        </div>
+
+                                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mt-4">
+                                            <h4 className="font-bold text-blue-900 mb-1">부칙</h4>
+                                            <p className="text-blue-800">제1조 본 방침은 2026.02.04.부터 시행됩니다</p>
+                                        </div>
+                                    </div>
+                                </details>
+                            </div>
+
+                            <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                                <input
+                                    type="checkbox"
+                                    id="privacy-agree"
+                                    checked={privacyAgreed}
+                                    onChange={(e) => setPrivacyAgreed(e.target.checked)}
+                                    className="mt-1 w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                                />
+                                <label htmlFor="privacy-agree" className="text-sm text-slate-700 cursor-pointer select-none">
+                                    <span className="font-bold text-slate-900">개인정보처리방침</span>을 읽었으며, 이에 동의합니다.
+                                </label>
+                            </div>
+
+                            <Button
+                                onClick={handleLinkAccount}
+                                disabled={!privacyAgreed}
+                                className={`w-full font-semibold transition-all ${privacyAgreed
+                                    ? 'bg-blue-600 hover:bg-blue-500 text-white cursor-pointer'
+                                    : 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                                    }`}
+                            >
+                                다음 단계로
+                            </Button>
+                        </div>
+                    )}
                     {linkStep === "email" && (
                         <div className="space-y-4">
                             <Label className="text-sm font-semibold text-slate-700">이메일 주소</Label>
@@ -1168,7 +1318,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         </div>
                     )}
                 </DialogContent>
-            </Dialog>
+            </Dialog >
 
         </div >
     );

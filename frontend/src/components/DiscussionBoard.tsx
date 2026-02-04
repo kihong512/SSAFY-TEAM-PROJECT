@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
+
 import { Hash, Send } from "lucide-react";
 import type { ChatMessage } from "../types";
 import { useUser } from "../context/UserContext";
@@ -29,7 +30,7 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
 
         if (!stompClient || !stockId || !isWsConnected) return;
 
-        // Subscribe
+        // Subscribe to Chat
         const subscription = stompClient.subscribe(`/topic/chat/${stockId}`, (message) => {
             try {
                 const body = JSON.parse(message.body);
@@ -178,6 +179,7 @@ export function DiscussionBoard({ stockName, stockId }: DiscussionBoardProps) {
                         onKeyDown={handleKeyDown}
                         placeholder={user.nickname ? `메시지 보내기` : "로그인 후 메시지 보내기"}
                         disabled={!user.nickname}
+                        maxLength={50}
                         className="flex-1 bg-slate-50 border-2 border-slate-200 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:border-blue-400 focus:bg-white transition-all disabled:opacity-50"
                     />
                     <button

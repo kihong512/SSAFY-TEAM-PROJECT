@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../context/UserContext";
+import { requestPasswordReset, confirmPasswordReset } from "../api/authApi";
+import { toast } from "sonner";
 import logoImage from "../assets/logo.png";
 
 interface EntryScreenProps {
@@ -17,6 +19,16 @@ export function EntryScreen({ onLogin }: EntryScreenProps) {
   const [password, setPassword] = useState("");
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
+  // Password Reset State
+  const [showReset, setShowReset] = useState(false);
+  const [resetStep, setResetStep] = useState(1); // 1: Request Code, 2: Verify & Change
+
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetCode, setResetCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [isSendingCode, setIsSendingCode] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+
   const handleGuestLogin = () => {
     onLogin("게스트");
     navigate("/");
@@ -27,6 +39,56 @@ export function EntryScreen({ onLogin }: EntryScreenProps) {
     setIsLoggingIn(true);
     await loginWithEmail(email, password);
     setIsLoggingIn(false);
+    setIsLoggingIn(false);
+  };
+
+  const handleRequestReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetEmail) {
+      toast.error("이메일을 입력해주세요.");
+      return;
+    }
+    setIsSendingCode(true);
+    try {
+      const success = await requestPasswordReset(resetEmail);
+      if (success) {
+        toast.success("인증 코드가 이메일로 발송되었습니다.");
+        setResetStep(2);
+      }
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "인증 코드 전송 실패");
+    } finally {
+      setIsSendingCode(false);
+    }
+  };
+
+  const handleConfirmReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetCode || !newPassword) {
+      toast.error("인증 코드와 새 비밀번호를 입력해주세요.");
+      return;
+    }
+    setIsResetting(true);
+    try {
+      const success = await confirmPasswordReset({
+        email: resetEmail,
+        code: resetCode,
+        newPassword
+      });
+      if (success) {
+        toast.success("비밀번호가 성공적으로 변경되었습니다.");
+        setShowReset(false);
+        setResetStep(1);
+        setResetCode("");
+        setNewPassword("");
+        // Close reset modal and maybe show login?
+        setShowLogin(true);
+      }
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "비밀번호 변경 실패");
+    } finally {
+      setIsResetting(false);
+    }
   };
 
   return (
@@ -164,9 +226,95 @@ export function EntryScreen({ onLogin }: EntryScreenProps) {
                     CANCEL
                   </button>
                 </div>
+                <div className="flex justify-center mt-2">
+                  <button
+                    type="button"
+                    onClick={() => { setShowLogin(false); setShowReset(true); }}
+                    className="text-xs text-slate-400 hover:text-blue-500 hover:underline transition-colors"
+                  >
+                    비밀번호를 잊으셨나요?
+                  </button>
+                </div>
               </form>
             </div>
           </div>
+
+          {/* Password Reset Modal (Inline) */}
+          {showReset && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+              <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm border border-slate-200">
+                <h3 className="text-lg font-bold text-slate-800 mb-4 text-center">비밀번호 찾기</h3>
+
+                {resetStep === 1 ? (
+                  <form onSubmit={handleRequestReset} className="flex flex-col gap-3">
+                    <p className="text-xs text-slate-500 mb-2 text-center">
+                      가입하신 이메일을 입력하시면<br />인증 코드를 발송해 드립니다.
+                    </p>
+                    <input
+                      type="email"
+                      placeholder="이메일 (Email)"
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                      className="font-pixel text-sm p-3 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-slate-50"
+                    />
+                    <div className="flex gap-2 mt-2">
+                      <button
+                        type="submit"
+                        disabled={isSendingCode}
+                        className="flex-[2] py-2.5 font-bold text-sm text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all disabled:opacity-50"
+                      >
+                        {isSendingCode ? "SENDING..." : "인증 코드 전송"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setShowReset(false); setResetStep(1); }}
+                        className="flex-1 py-2.5 font-bold text-sm text-slate-500 border border-slate-200 rounded-lg hover:bg-slate-50"
+                      >
+                        취소
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <form onSubmit={handleConfirmReset} className="flex flex-col gap-3">
+                    <p className="text-xs text-slate-500 mb-2 text-center">
+                      이메일로 전송된 인증 코드와<br />새로운 비밀번호를 입력해 주세요.
+                    </p>
+                    <input
+                      type="text"
+                      placeholder="인증 코드 (6자리)"
+                      value={resetCode}
+                      onChange={(e) => setResetCode(e.target.value)}
+                      maxLength={6}
+                      className="font-pixel text-sm p-3 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-slate-50 text-center tracking-widest"
+                    />
+                    <input
+                      type="password"
+                      placeholder="새 비밀번호"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="font-pixel text-sm p-3 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-slate-50"
+                    />
+                    <div className="flex gap-2 mt-2">
+                      <button
+                        type="submit"
+                        disabled={isResetting}
+                        className="flex-[2] py-2.5 font-bold text-sm text-white bg-green-600 rounded-lg hover:bg-green-700 shadow-lg shadow-green-200 transition-all disabled:opacity-50"
+                      >
+                        {isResetting ? "CHANGING..." : "비밀번호 변경"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setResetStep(1)}
+                        className="flex-1 py-2.5 font-bold text-sm text-slate-500 border border-slate-200 rounded-lg hover:bg-slate-50"
+                      >
+                        뒤로
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Caption */}
           {!showLogin && (

@@ -3,7 +3,7 @@ import type { User, NewsItem } from '../types';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { guestLogin, getMyInfo, updateProfile, withdrawUser } from '../api/userApi';
-import { sendVerificationCode, verifyEmail, upgradeAccount, login as loginWithCredentials } from '../api/authApi';
+import { sendVerificationCode, verifyEmail, upgradeAccount, login as loginWithCredentials, logout as logoutApi } from '../api/authApi';
 import { buyStock, sellStock } from '../api/tradeApi';
 import { fetchMyHoldings } from '../api/holdingApi';
 import { fetchRecentNews } from '../api/newsApi';
@@ -36,19 +36,20 @@ interface UserContextType {
     isLoggedIn: boolean;
     login: (nickname: string) => Promise<void>;
     loginWithEmail: (loginId: string, password: string) => Promise<boolean>;
-    linkAccount: (data: { loginId: string; password: string; nickname: string }) => Promise<boolean>;
+    linkAccount: (data: { loginId: string; password: string; nickname: string; email: string }) => Promise<boolean>;
     updateUserInfo: (data: { nickname?: string; password?: string }) => Promise<boolean>;
     sendVerificationCode: (email: string) => Promise<boolean>;
     verifyEmail: (email: string, code: string) => Promise<boolean>;
     trade: (stockId: string, stockName: string, quantity: number, isBuy: boolean, price: number) => Promise<void>;
     bankruptcy: () => void;
-    buyLottery: (count: number, price: number) => Promise<boolean>;
+    buyLottery: (numbers: number[]) => Promise<boolean>;
     claimPrize: () => void;
     news: NewsItem[];
     stompClient: Client | null;
     isWsConnected: boolean;
+    isAuthChecking: boolean; // [Added] 인증 로딩 상태
     refreshUser: () => Promise<void>;
-    logout: () => void;
+    logout: () => Promise<void>;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -60,26 +61,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
         const saved = localStorage.getItem('user_local');
         return saved ? JSON.parse(saved) : GUEST_USER;
     });
-    const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
-        // 토큰 유효성 검사 및 정리
-        const token = localStorage.getItem('auth_token');
-        const legacyToken = localStorage.getItem('token');
-
-        // Legacy token 정리
-        if (legacyToken) {
-            localStorage.removeItem('token');
-        }
-
-        // 토큰이 없으면 로그아웃 상태
-        if (!token) {
-            localStorage.removeItem('user_local');
-            return false;
-        }
-
-        return true;
-    });
-
-
+    // [HttpOnly Cookie Migration] 초기 상태는 false로 시작하고, useEffect에서 검증
+    const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
+    const [isAuthChecking, setIsAuthChecking] = useState<boolean>(true); // 로딩 상태 추가
 
     // News State (WebSocket)
     const [news, setNews] = useState<NewsItem[]>(() => {
@@ -99,102 +83,76 @@ export function UserProvider({ children }: { children: ReactNode }) {
     const [isWsConnected, setIsWsConnected] = useState(false);
     const isLoadingNewsRef = useRef(false); // 뉴스 로딩 중복 방지
 
-    // Persist local changes
+    // Lottery Participation State (Winner Notification)
+
+
+    // Persist local user data (UI 렌더링용, 보안정보 아님)
     useEffect(() => {
         if (isLoggedIn) {
             localStorage.setItem('user_local', JSON.stringify(user));
         }
     }, [user, isLoggedIn]);
 
-    // Refresh user data from backend
+    // Refresh user data from backend (쿠키 기반 인증)
     const refreshUser = async () => {
-        const token = localStorage.getItem('auth_token');
-        if (token) {
-            try {
-                const fetchedUser = await getMyInfo(token);
-                setUser(prev => ({
-                    ...prev,
-                    id: fetchedUser.id,
-                    nickname: fetchedUser.nickname,
-                    role: fetchedUser.role,
-                    totalBalance: fetchedUser.totalBalance || prev.totalBalance,
-                    balance: fetchedUser.totalBalance || prev.balance,
-                    initialBalance: fetchedUser.initialBalance ?? prev.initialBalance, // 유저별 초기 자금 유지
-                    roi: fetchedUser.roi,
-                    rank: fetchedUser.rank,
-                    isStreaming: fetchedUser.isStreaming,
-                    token: token
-                }));
+        try {
+            // 토큰 없이 호출 (브라우저가 쿠키 자동 전송)
+            const fetchedUser = await getMyInfo();
 
-                // Fetch holdings
-                const holdings = await fetchMyHoldings();
+            // [Restored] 보유 주식 정보 불러오기
+            const holdings = await fetchMyHoldings();
 
-                // Fetch trade history - DISABLED to preserve historical stock names
-                // Backend returns current stock names, not historical ones
-                // We manage transactions locally in the trade() function instead
-                // const trades = await fetchTradeHistory();
-                // const transactions = trades.map(t => ({
-                //     id: t.id.toString(),
-                //     stockId: '', // Backend history doesn't provide assetId currently, but we show stockName
-                //     stockName: t.assetName,
-                //     type: t.type.toLowerCase() as 'buy' | 'sell',
-                //     quantity: t.quantity,
-                //     price: t.price,
-                //     timestamp: t.createdAt
-                // })).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+            setUser(prev => ({
+                ...prev,
+                id: fetchedUser.id,
+                nickname: fetchedUser.nickname,
+                role: fetchedUser.role,
+                totalBalance: fetchedUser.totalBalance || prev.totalBalance,
+                balance: fetchedUser.totalBalance || prev.balance, // totalBalance가 곧 balance
+                initialBalance: fetchedUser.initialBalance ?? prev.initialBalance,
+                roi: fetchedUser.roi,
+                rank: fetchedUser.rank,
+                isStreaming: fetchedUser.isStreaming,
+                emailVerified: fetchedUser.emailVerified,
+                canStream: fetchedUser.canStream,
+                token: "", // [HttpOnly] 클라이언트는 토큰을 모름
 
-                setUser(prev => ({
-                    ...prev,
-                    portfolio: holdings.holdings.map(h => ({
-                        stockId: h.assetId.toString(),
-                        quantity: h.quantity,
-                        averagePrice: h.averagePrice
-                    }))
-                    // Keep existing transactions instead of overwriting with backend data
-                    // transactions: transactions
-                }));
-            } catch (err: any) {
-                console.error("유저 정보 업데이트 실패", err);
-
-                // ✅ Auto-logout on invalid token (401/403)
-                if (err.response && (err.response.status === 401 || err.response.status === 403)) {
-                    console.warn('⚠️ 토큰 검증 실패, 로그아웃...');
-                    localStorage.removeItem('auth_token');
-                    setUser(GUEST_USER);
-                    setIsLoggedIn(false);
-                }
-            }
+                // [Restored] 포트폴리오 업데이트
+                portfolio: holdings.holdings.map(h => ({
+                    stockId: h.assetId.toString(),
+                    quantity: h.quantity,
+                    averagePrice: h.averagePrice
+                }))
+            }));
+            setIsLoggedIn(true);
+        } catch (err: any) {
+            // 인증 실패 시 (401) 또는 API 에러
+            // console.warn("유저 정보 업데이트 실패 (비로그인 상태)", err);
+            setUser(GUEST_USER);
+            setIsLoggedIn(false);
+        } finally {
+            setIsAuthChecking(false);
         }
     };
 
-    // Initial Fetch (if token exists)
+    // Initial Fetch (Mount 시 무조건 실행하여 쿠키 유효성 검사)
     useEffect(() => {
-        if (isLoggedIn) {
-            refreshUser();
-        }
+        refreshUser();
+    }, []);
 
-        // Load initial recent news (for both logged in and guest users)
+    // Load initial recent news
+    useEffect(() => {
         const loadInitialNews = async () => {
-            if (isLoadingNewsRef.current) {
-
-                return;
-            }
+            if (isLoadingNewsRef.current) return;
 
             // 📰 If cached news exists, use it (already loaded in useState)
             const cached = localStorage.getItem('cached_news');
-            if (cached) {
-
-                return;
-            }
+            if (cached) return;
 
             isLoadingNewsRef.current = true;
-
-
             try {
                 const recentNews = await fetchRecentNews(7);
-
                 setNews(recentNews);
-                // 💾 Save to localStorage
                 localStorage.setItem('cached_news', JSON.stringify(recentNews));
             } catch (error) {
                 console.error("❌ 뉴스 로드 실패:", error);
@@ -203,7 +161,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             }
         };
         loadInitialNews();
-    }, [isLoggedIn]);
+    }, [isLoggedIn]); // 로그인 상태 변경 시 뉴스 다시 로드 시도
 
     // WebSocket Connection
     useEffect(() => {
@@ -221,6 +179,18 @@ export function UserProvider({ children }: { children: ReactNode }) {
             onConnect: () => {
 
                 setIsWsConnected(true);
+
+
+
+                // Subscribe to Global User Errors
+                client.subscribe('/user/queue/errors', (message) => {
+                    try {
+                        const body = JSON.parse(message.body);
+                        toast.error(`❌ ${body.message}`);
+                    } catch (e) {
+                        console.error("Error notification parse failed", e);
+                    }
+                });
 
                 // Subscribe to News (Public)
                 client.subscribe('/topic/news', (message) => {
@@ -290,7 +260,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
                     balance: updatedUser.totalBalance,
                     totalBalance: updatedUser.totalBalance,
                     roi: updatedUser.roi,
-                    rank: updatedUser.rank
+                    rank: updatedUser.rank,
+                    canStream: updatedUser.canStream, // [NEW]
+                    isStreaming: updatedUser.isStreaming // [NEW]
                 }));
             } catch (e) {
                 console.error("ROI 업데이트 실패:", e);
@@ -306,7 +278,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
         try {
             const fetchedUser = await guestLogin();
             if (fetchedUser.token) {
-                localStorage.setItem('auth_token', fetchedUser.token);
+                // [HttpOnly Cookie Migration] 로컬스토리지에 저장하지 않음 (보안)
+                // localStorage.setItem('auth_token', fetchedUser.token);
             }
             setUser(prev => ({
                 ...prev,
@@ -316,7 +289,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 totalBalance: fetchedUser.totalBalance ?? 10000000,
                 balance: fetchedUser.totalBalance ?? 10000000,
                 initialBalance: fetchedUser.initialBalance ?? 10000000, // 유저별 초기 자금
-                token: fetchedUser.token
+                token: "", // [HttpOnly] 클라이언트는 토큰을 저장하지 않음
             }));
             setIsLoggedIn(true);
         } catch (e) {
@@ -329,7 +302,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         try {
             const response = await loginWithCredentials(loginId, password);
             if (response.token) {
-                localStorage.setItem('auth_token', response.token);
+                // localStorage.setItem('auth_token', response.token); // [Removed]
                 setIsLoggedIn(true);
                 // Refresh user data
                 await refreshUser();
@@ -344,11 +317,11 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const linkAccount = async (data: { loginId: string; password: string; nickname: string }): Promise<boolean> => {
+    const linkAccount = async (data: { loginId: string; password: string; nickname: string; email: string }): Promise<boolean> => {
         try {
-            const response = await upgradeAccount(data.loginId, data.password, data.nickname);
-            if (response.token) {
-                localStorage.setItem('auth_token', response.token);
+            const responseToken = await upgradeAccount(data);
+            if (responseToken) {
+                // localStorage.setItem('auth_token', response.token); // [Removed]
                 // Refresh user data
                 await refreshUser();
                 toast.success("회원 정보 수정 완료!");
@@ -450,20 +423,44 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const buyLottery = async (count: number): Promise<boolean> => {
+    const buyLottery = async (numbers: number[]): Promise<boolean> => {
         try {
-            const data = await lotteryApi.buyTickets(count);
+            // BACKEND ALIGNMENT: Pass number array instead of quantity
+            const data = await lotteryApi.buyTicket(numbers);
+
             // Update User Balance from response
             setUser(prev => ({
                 ...prev,
-                balance: data.balance
+                balance: data.balanceAfterPurchase,
+                totalBalance: data.balanceAfterPurchase
             }));
 
-            // Optional: Show more detailed success message handled by caller or here
+            // Immediate Result Notification
+            const timeStr = new Date().toLocaleTimeString();
+            if (data.rank > 0) {
+                toast.success(`[${timeStr}] 🎉 당첨! ${data.rank}등! 당첨금: ${data.prizeAmount.toLocaleString()}원`);
+            } else {
+                toast.info(`[${timeStr}] 낙첨되었습니다. 다음 기회에!`);
+            }
+
             return true;
         } catch (error: any) {
             console.error("로또 구매 실패", error);
-            const errorMsg = error.response?.data?.message || '구매에 실패했습니다.';
+
+            let errorMsg = error.response?.data?.message || '구매에 실패했습니다.';
+
+            // [Handle 500 / Ghost Session]
+            if (error.response?.status === 500) {
+                if (errorMsg.includes("User not found") || errorMsg.includes("Authentication")) {
+                    errorMsg = "세션이 만료되었습니다. 새로고침 해주세요.";
+                    // Optional: force logout
+                    // setUser(GUEST_USER);
+                    // setIsLoggedIn(false);
+                } else {
+                    errorMsg = "서버 오류: 잠시 후 다시 시도해주세요.";
+                }
+            }
+
             toast.error(errorMsg);
             return false;
         }
@@ -496,7 +493,14 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const logout = () => {
+    const logout = async () => {
+        try {
+            // [HttpOnly Cookie Migration] 백엔드에 쿠키 삭제 요청
+            await logoutApi();
+        } catch (e) {
+            console.error("로그아웃 API 호출 실패 (무시됨)", e);
+        }
+
         localStorage.removeItem('auth_token');
         localStorage.removeItem('user_local');
         localStorage.removeItem('cached_news');
@@ -514,7 +518,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
             sendVerificationCode: sendVerification,
             verifyEmail: verifyEmailCode,
             trade, bankruptcy, buyLottery, claimPrize, news,
-            stompClient: stompClientRef.current, isWsConnected, refreshUser,
+            stompClient: stompClientRef.current, isWsConnected,
+            isAuthChecking, // [Exposed]
+            refreshUser,
             logout
         }}>
             {children}

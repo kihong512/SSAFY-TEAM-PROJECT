@@ -11,4 +11,5 @@ public class UpgradeAccountRequest {
     private String loginId;
     private String password;
     private String nickname;
+    private String email;
 }

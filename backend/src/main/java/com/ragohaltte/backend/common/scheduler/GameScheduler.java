@@ -39,6 +39,7 @@ public class GameScheduler {
     private final com.ragohaltte.backend.user.service.UserService userService;
     private final com.ragohaltte.backend.user.repository.UserRepository userRepository;
     private final com.ragohaltte.backend.user.service.RankingService rankingService; // Injected
+    private final com.ragohaltte.backend.common.socket.ActiveUserManager activeUserManager; // Injected
     private final org.springframework.scheduling.TaskScheduler taskScheduler; // Injected TaskScheduler
     private final GameStateService gameStateService;
 
@@ -423,8 +424,45 @@ public class GameScheduler {
         // }
         try {
             rankingService.updateRankingzSet();
+            broadcastPersonalUpdates(); // Broadcast to active users
         } catch (Exception e) {
             log.error("Failed to update rankings", e);
         }
+    }
+
+    /**
+     * Broadcast Personal Info (Balance, ROI, Rank) to Active Users
+     * Destination: /user/queue/info
+     */
+    private void broadcastPersonalUpdates() {
+        Map<String, Long> activeUsers = activeUserManager.getConnectedUsers();
+        if (activeUsers.isEmpty()) return;
+
+        // Bulk fetch could be optimized, but for now loop is fine for < 100 users
+        activeUsers.forEach((username, userId) -> {
+            try {
+                // 1. Get Rank & ROI from Redis (Fast)
+                Integer rank = rankingService.getUserRank(userId);
+                java.math.BigDecimal roi = rankingService.getUserROI(userId);
+
+                // 2. Get Balance from DB (Necessary for accuracy)
+                // If performance is an issue, consider caching balance in Redis too
+                com.ragohaltte.backend.user.entity.User user = userRepository.findById(userId).orElse(null);
+                if (user == null) return;
+
+                Map<String, Object> userInfo = new HashMap<>();
+                userInfo.put("userId", userId);
+                userInfo.put("totalBalance", user.getTotalBalance());
+                userInfo.put("roi", roi);
+                userInfo.put("rank", rank);
+                userInfo.put("canStream", user.getCanStream()); // [NEW] 실시간 권한 동기화
+                userInfo.put("isStreaming", user.getIsStreaming());
+
+                messagingTemplate.convertAndSendToUser(username, "/queue/info", userInfo);
+            } catch (Exception e) {
+                log.warn("Failed to send update to user {}", username);
+            }
+        });
+        // log.info("Sent personal updates to {} active users.", activeUsers.size());
     }
 }

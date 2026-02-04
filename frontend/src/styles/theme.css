@@ -1,37 +1,44 @@
 /* Import all theme files */
-@import './themes/warm-pastel.css';
-@import './themes/cool-blue.css';
-@import './themes/vibrant-pink.css';
-@import './themes/mint-green.css';
-@import './themes/blue-minimal.css';
-
 /* Set default theme if none specified */
 :root:not([data-theme]) {
-    /* Default to warm-pastel */
-    --color-primary: #E5989B;
-    --color-primary-light: #FFB4A2;
-    --color-primary-dark: #B5838D;
-    --color-secondary: #C9B6E4;
-    --color-secondary-light: #B8A4D4;
-    --color-accent: #FFD4C8;
-    --color-accent-soft: #FFE5DC;
-    --color-text-primary: #5D4E6D;
-    --color-text-secondary: #B5838D;
-    --color-text-muted: #9B8AA0;
-    --color-bg-primary: #FFF8F3;
-    --color-bg-secondary: #FFF0EB;
+    /* Default to blue-theme (matching TradingFloor) */
+    --color-primary: #60A5FA;
+    /* blue-400 */
+    --color-primary-light: #2563EB;
+    /* blue-600 */
+    --color-primary-dark: #1D4ED8;
+    /* blue-700 */
+    --color-secondary: #93C5FD;
+    /* blue-300 */
+    --color-secondary-light: #BFDBFE;
+    /* blue-200 */
+    --color-accent: #EFF6FF;
+    /* blue-50 */
+    --color-accent-soft: #DBEAFE;
+    /* blue-100 */
+    --color-text-primary: #1E3A8A;
+    /* blue-900 */
+    --color-text-secondary: #1E40AF;
+    /* blue-800 */
+    --color-text-muted: #64748B;
+    /* slate-500 */
+    --color-bg-primary: #F8FAFC;
+    /* slate-50 */
+    --color-bg-secondary: #F1F5F9;
+    /* slate-100 */
     --color-bg-card: #FFFFFF;
-    --color-bg-gradient-start: #FFF0EB;
-    --color-bg-gradient-end: #F7E7DC;
-    --color-border: #E5989B;
-    --color-border-light: #F7E7DC;
-    --color-positive: #FFB4A2;
-    --color-negative: #C9B6E4;
-    --color-hover-primary: #FFB4A2;
-    --color-hover-bg: #FFF0EB;
-    --shadow-primary: rgba(229, 152, 155, 0.2);
-    --shadow-light: rgba(229, 152, 155, 0.1);
-    --shadow-strong: rgba(229, 152, 155, 0.3);
+    --color-bg-gradient-start: #EFF6FF;
+    --color-bg-gradient-end: #DBEAFE;
+    --color-border: #60A5FA;
+    --color-border-light: #BFDBFE;
+    --color-positive: #34D399;
+    --color-negative: #F87171;
+    --color-hover-primary: #3B82F6;
+    /* blue-500 */
+    --color-hover-bg: #EFF6FF;
+    --shadow-primary: rgba(37, 99, 235, 0.2);
+    --shadow-light: rgba(37, 99, 235, 0.1);
+    --shadow-strong: rgba(37, 99, 235, 0.3);
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -39,79 +46,92 @@
 :root {
     --font-size: 16px;
     --background: #ffffff;
-    --foreground: oklch(0.145 0 0);
+    --foreground: #0f172a;
+    /* slate-900 */
     --card: #ffffff;
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: #030213;
-    --primary-foreground: oklch(1 0 0);
-    --secondary: oklch(0.95 0.0058 264.53);
-    --secondary-foreground: #030213;
-    --muted: #ececf0;
-    --muted-foreground: #717182;
-    --accent: #e9ebef;
-    --accent-foreground: #030213;
-    --destructive: #d4183d;
+    --card-foreground: #0f172a;
+    --popover: #ffffff;
+    --popover-foreground: #0f172a;
+    --primary: #2563EB;
+    /* blue-600 */
+    --primary-foreground: #ffffff;
+    --secondary: #eff6ff;
+    /* blue-50 */
+    --secondary-foreground: #1e40af;
+    /* blue-800 */
+    --muted: #f1f5f9;
+    /* slate-100 */
+    --muted-foreground: #64748b;
+    /* slate-500 */
+    --accent: #dbeafe;
+    /* blue-100 */
+    --accent-foreground: #1e3a8a;
+    /* blue-900 */
+    --destructive: #ef4444;
     --destructive-foreground: #ffffff;
-    --border: rgba(0, 0, 0, 0.1);
-    --input: transparent;
-    --input-background: #f3f3f5;
-    --switch-background: #cbced4;
+    --border: #e2e8f0;
+    --input: #e2e8f0;
+    --input-background: #f8fafc;
+    --switch-background: #cbd5e1;
     --font-weight-medium: 500;
     --font-weight-normal: 400;
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
+    --ring: #60A5FA;
+    /* blue-400 */
+    --chart-1: #60A5FA;
+    --chart-2: #2563EB;
+    --chart-3: #93C5FD;
+    --chart-4: #BFDBFE;
+    --chart-5: #1D4ED8;
     --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: #030213;
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar: #f8fafc;
+    --sidebar-foreground: #0f172a;
+    --sidebar-primary: #2563EB;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #eff6ff;
+    --sidebar-accent-foreground: #1e40af;
+    --sidebar-border: #e2e8f0;
+    --sidebar-ring: #60A5FA;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
+    --background: #020617;
+    /* slate-950 */
+    --foreground: #f8fafc;
+    /* slate-50 */
+    --card: #020617;
+    --card-foreground: #f8fafc;
+    --popover: #020617;
+    --popover-foreground: #f8fafc;
+    --primary: #60A5FA;
+    /* blue-400 for dark mode primary */
+    --primary-foreground: #0f172a;
+    --secondary: #1e293b;
+    /* slate-800 */
+    --secondary-foreground: #f8fafc;
+    --muted: #1e293b;
+    --muted-foreground: #94a3b8;
+    --accent: #1e293b;
+    --accent-foreground: #f8fafc;
+    --destructive: #7f1d1d;
+    --destructive-foreground: #f8fafc;
+    --border: #1e293b;
+    --input: #1e293b;
+    --ring: #2563EB;
     --font-weight-medium: 500;
     --font-weight-normal: 400;
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --chart-1: #60A5FA;
+    --chart-2: #2563EB;
+    --chart-3: #93C5FD;
+    --chart-4: #BFDBFE;
+    --chart-5: #1D4ED8;
+    --sidebar: #020617;
+    --sidebar-foreground: #f8fafc;
+    --sidebar-primary: #60A5FA;
+    --sidebar-primary-foreground: #0f172a;
+    --sidebar-accent: #1e293b;
+    --sidebar-accent-foreground: #f8fafc;
+    --sidebar-border: #1e293b;
+    --sidebar-ring: #2563EB;
 }
 
 @theme inline {
@@ -121,7 +141,10 @@
     --color-card-foreground: var(--card-foreground);
     --color-popover: var(--popover);
     --color-popover-foreground: var(--popover-foreground);
-    --color-primary: var(--primary);
+    /* Explicitly map primary to Blue 400 for Gradient Start */
+    --color-primary: #60A5FA;
+    --color-primary-light: #2563EB;
+    /* End Gradient */
     --color-primary-foreground: var(--primary-foreground);
     --color-secondary: var(--secondary);
     --color-secondary-foreground: var(--secondary-foreground);

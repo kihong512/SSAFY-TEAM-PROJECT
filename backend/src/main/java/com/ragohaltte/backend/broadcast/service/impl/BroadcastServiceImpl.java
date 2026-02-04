@@ -11,7 +11,7 @@ import com.ragohaltte.backend.broadcast.entity.BroadcastState;
 import com.ragohaltte.backend.broadcast.entity.StreamLog;
 import com.ragohaltte.backend.broadcast.repository.StreamLogRepository;
 import com.ragohaltte.backend.broadcast.service.BroadcastService;
-import com.ragohaltte.backend.lottery.service.LotteryService;
+import java.util.List;
 import com.ragohaltte.backend.user.entity.User;
 import com.ragohaltte.backend.user.repository.UserRepository;
 import io.agora.media.RtcTokenBuilder;
@@ -36,7 +36,9 @@ public class BroadcastServiceImpl implements BroadcastService {
     private final UserRepository userRepository;
     private final RedisTemplate<String, BroadcastState> redisTemplate;
     private final org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
-    private final LotteryService lotteryService;
+    private final com.ragohaltte.backend.trade.service.TradeService tradeService;
+    private final com.ragohaltte.backend.asset.repository.AssetRepository assetRepository;
+    private final com.ragohaltte.backend.asset.service.AssetService assetService;
 
     @Value("${agora.app-id}")
     private String appId;
@@ -59,6 +61,10 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + request.getUserId()));
 
         // 2. 방송 권한 체크
+        if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+             throw new IllegalStateException("이메일 인증이 완료되지 않았습니다. 방송을 시작하려면 이메일을 인증해주세요.");
+        }
+
         if (!user.getCanStream()) {
             throw new IllegalStateException("방송 권한이 없습니다. 관리자에게 문의하세요.");
         }
@@ -489,21 +495,34 @@ public class BroadcastServiceImpl implements BroadcastService {
      */
     /**
      * 방송 보상 계산 및 지급
-     * - 60초마다 복권 1장 구매 (무료 지급)
-     * - 0초~59초: 0장
+     * - 1분 이상 방송 시 랜덤 주식 1주 지급
      */
     private BigDecimal calculateAndGiveReward(User user, long durationSeconds) {
         if (user == null || durationSeconds < 60)
             return BigDecimal.ZERO;
 
-        int ticketCount = (int) (durationSeconds / 60);
+        try {
+            List<com.ragohaltte.backend.asset.entity.Asset> allAssets = assetRepository.findAll();
+            if (allAssets.isEmpty()) return BigDecimal.ZERO;
 
-        if (ticketCount > 0) {
-            lotteryService.issueRewardTickets(user.getId(), ticketCount);
+            // Pick Random Asset
+            int randomIndex = (int) (Math.random() * allAssets.size());
+            com.ragohaltte.backend.asset.entity.Asset randomAsset = allAssets.get(randomIndex);
+
+            // Gift 1 Stock
+            tradeService.giftStock(user, randomAsset, 1);
+
+            // Calculate Value for Logging/Record
+            BigDecimal currentPrice = assetService.getCurrentPriceValue(randomAsset.getId());
+            
+            log.info("🎁 Streaming Reward Gifted: User={}, Asset={}, Value={}", user.getNickname(), randomAsset.getName(), currentPrice);
+            
+            return currentPrice;
+
+        } catch (Exception e) {
+            log.error("Failed to give streaming reward stock", e);
+            return BigDecimal.ZERO;
         }
-
-        // Return number of tickets as BigDecimal for logging
-        return BigDecimal.valueOf(ticketCount);
     }
 
     private String generateChannelName(String nickname) {
