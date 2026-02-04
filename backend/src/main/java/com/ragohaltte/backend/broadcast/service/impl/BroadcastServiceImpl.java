@@ -39,6 +39,7 @@ public class BroadcastServiceImpl implements BroadcastService {
     private final com.ragohaltte.backend.trade.service.TradeService tradeService;
     private final com.ragohaltte.backend.asset.repository.AssetRepository assetRepository;
     private final com.ragohaltte.backend.asset.service.AssetService assetService;
+    private final com.ragohaltte.backend.common.service.GameStateService gameStateService;
 
     @Value("${agora.app-id}")
     private String appId;
@@ -505,9 +506,24 @@ public class BroadcastServiceImpl implements BroadcastService {
             List<com.ragohaltte.backend.asset.entity.Asset> allAssets = assetRepository.findAll();
             if (allAssets.isEmpty()) return BigDecimal.ZERO;
 
-            // Pick Random Asset
-            int randomIndex = (int) (Math.random() * allAssets.size());
-            com.ragohaltte.backend.asset.entity.Asset randomAsset = allAssets.get(randomIndex);
+            // [Fix] Filter for Listed Assets Only based on Game Date
+            Object dateObj = redisTemplate.opsForValue().get("GAME:CURRENT_DATE");
+            java.time.LocalDate currentDate = (dateObj != null) 
+                ? java.time.LocalDate.parse(dateObj.toString()) 
+                : gameStateService.getStartDate();
+
+            List<com.ragohaltte.backend.asset.entity.Asset> listedAssets = allAssets.stream()
+                .filter(asset -> asset.getListingDate() == null || !asset.getListingDate().isAfter(currentDate))
+                .toList();
+
+            if (listedAssets.isEmpty()) {
+                log.warn("No listed assets available for reward at date {}", currentDate);
+                return BigDecimal.ZERO;
+            }
+
+            // Pick Random Asset from Listed Assets
+            int randomIndex = (int) (Math.random() * listedAssets.size());
+            com.ragohaltte.backend.asset.entity.Asset randomAsset = listedAssets.get(randomIndex);
 
             // Gift 1 Stock
             tradeService.giftStock(user, randomAsset, 1);

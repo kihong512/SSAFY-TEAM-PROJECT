@@ -403,7 +403,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 id: Date.now().toString(),
                 stockId: stockId,
                 stockName: stockName, // Store the name at time of trade
-                type: isBuy ? 'buy' as const : 'sell' as const,
+                type: isBuy ? 'BUY' as const : 'SELL' as const,
                 quantity: quantity,
                 price: price,
                 timestamp: new Date().toISOString()

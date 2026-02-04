@@ -132,6 +132,8 @@ public class UserService {
                 .roi(BigDecimal.ZERO)
                 .rank(0) // Default rank for new guest (optimization)
                 .isStreaming(false)
+                .emailVerified(false)
+                .canStream(guestUser.getCanStream())
                 .token(token)
                 .build();
 
@@ -181,6 +183,8 @@ public class UserService {
                 .initialBalance(user.getInitialBalance()) // 유저별 초기 자금 전달
                 .roi(roi)
                 .rank((int) rank)
+                .emailVerified(user.getEmailVerified())
+                .canStream(user.getCanStream())
                 .isStreaming(user.getIsStreaming())
                 .token(token)
                 .build();
@@ -193,6 +197,11 @@ public class UserService {
     private BigDecimal calculateROI(User user, BigDecimal currentBalance) {
         BigDecimal initialBalance = user.getInitialBalance();
 
+        // [Fix] Fallback to global default if user's initial balance is missing (e.g. legacy data)
+        if (initialBalance == null || initialBalance.compareTo(BigDecimal.ZERO) == 0) {
+             initialBalance = gameStateService.getInitialCapital();
+        }
+        
         if (currentBalance == null || initialBalance.compareTo(BigDecimal.ZERO) == 0) {
             return BigDecimal.ZERO;
         }

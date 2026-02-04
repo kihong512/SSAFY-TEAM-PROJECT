@@ -71,7 +71,9 @@ public class User extends BaseTimeEntity {
         this.role = (loginId != null) ? UserRole.USER : UserRole.GUEST;
         this.emailVerified = false;
         this.role = (loginId != null) ? UserRole.USER : UserRole.GUEST;
-        this.totalBalance = (initialBalance != null) ? initialBalance : new BigDecimal("10000000");
+        // [Fixed] No hardcoded default here. Use passed value.
+        // If null, it remains null (or handler should ensure not null)
+        this.totalBalance = (initialBalance != null) ? initialBalance : BigDecimal.ZERO; 
         this.initialBalance = this.totalBalance; // 초기 자금 기록
         this.commissionRate = new BigDecimal("0.0015");
         this.canStream = true; // 모든 사용자 방송 가능
@@ -108,8 +110,8 @@ public class User extends BaseTimeEntity {
     }
 
     public BigDecimal getInitialBalance() {
-        // Migration support: return default if null
-        return (this.initialBalance != null) ? this.initialBalance : new BigDecimal("10000000");
+        // [Fixed] Return actual value. If null, return 0 or handle upstream.
+        return (this.initialBalance != null) ? this.initialBalance : BigDecimal.ZERO; 
     }
 
     public void setEmail(String email) {

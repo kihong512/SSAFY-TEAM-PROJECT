@@ -19,6 +19,7 @@ public class NewsService {
 
     private final NewsRepository newsRepository;
     private final RedisTemplate<String, Object> redisTemplate;
+    private final com.ragohaltte.backend.common.service.GameStateService gameStateService;
 
     private static final String GAME_DATE_KEY = "GAME:CURRENT_DATE";
 
@@ -27,7 +28,7 @@ public class NewsService {
         Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
         LocalDate currentDate = (dateObj != null)
                 ? LocalDate.parse(dateObj.toString())
-                : LocalDate.of(2023, 1, 1);
+                : gameStateService.getStartDate();
 
         // Calculate start date (N days before current game date)
         LocalDate startDate = currentDate.minusDays(days);
