@@ -1,11 +1,9 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import { Minus, ChevronRight, TrendingUp, TrendingDown, Clock } from "lucide-react";
+import { Minus, ChevronRight, TrendingUp, TrendingDown, Clock, Sparkles, Dices } from "lucide-react";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
-import { lotteryApi } from "../api/lotteryApi";
-import { Sparkles, Dices } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip";
 import logoImage from "../assets/images/logo.png";
 import { SlotReel } from './ui/SlotReel';
@@ -15,9 +13,10 @@ interface ReelData {
     current: number;
     next: number;
 }
+
 export function Header() {
     const navigate = useNavigate();
-    const { user, buyLottery, stompClient, refreshUser } = useUser();
+    const { user, buyLottery, refreshUser } = useUser();
     const { stocks, initialCapital } = useMarket();
 
     // Helper for responsive icon sizing
@@ -29,118 +28,9 @@ export function Header() {
         return min + (max - min) * ((width - 375) / (1024 - 375));
     };
 
-    const [showTooltip, setShowTooltip] = useState(false);
-    const [ticketQuantity, setTicketQuantity] = useState(1);
-    const [isBuying, setIsBuying] = useState(false);
-
-    // Constants - Converted to Dynamic
-    // const INITIAL_CAPITAL = 10000000;
 
 
     // Lottery State
-    const [currentRound, setCurrentRound] = useState<number>(0);
-    const [ticketPrice, setTicketPrice] = useState<number>(0);
-    const [soldCount, setSoldCount] = useState<number>(0);
-    const [totalTickets, setTotalTickets] = useState<number>(100);
-
-    // Real-time calculation
-    const stockPortfolioValue = user.portfolio.reduce((sum, item) => {
-        const stock = stocks.find(s => s.id === item.stockId);
-        return sum + (stock ? stock.price * item.quantity : 0);
-    }, 0);
-
-    const totalAssets = user.balance + stockPortfolioValue;
-    // Use user's individual initialBalance (fallback to initialCapital if not set)
-    const userInitialBalance = user.initialBalance ?? initialCapital;
-    const totalProfit = totalAssets - userInitialBalance;
-    const profitRate = userInitialBalance > 0 ? (totalProfit / userInitialBalance) * 100 : 0;
-
-    const fetchLotteryInfo = async () => {
-        try {
-            const data = await lotteryApi.getCurrentRound();
-            if (data) {
-                setCurrentRound(data.roundNumber);
-                setTicketPrice(data.ticketPrice);
-                setSoldCount(data.soldTickets || 0);
-                setTotalTickets(data.totalTickets || 100);
-            }
-        } catch (error) {
-            console.error("Lottery API load failed", error);
-        }
-    };
-
-    useEffect(() => {
-        fetchLotteryInfo();
-        refreshUser();
-    }, []);
-
-    useEffect(() => {
-        if (!stompClient || !stompClient.connected) return;
-        fetchLotteryInfo();
-        const subscription = stompClient.subscribe('/topic/lottery/updates', (message) => {
-            try {
-                const data = JSON.parse(message.body);
-                if (data.type === 'DRAWING_COMPLETED') {
-                    toast.success(`🎉 ${data.roundNumber}회차 추첨 완료! 당첨자: ${data.winnerNickname} `);
-                    setTimeout(() => {
-                        fetchLotteryInfo();
-                        refreshUser();
-                    }, 2000);
-                } else if (data.type === 'TICKET_PURCHASED' || data.soldTickets !== undefined) {
-                    setSoldCount(data.soldTickets);
-                    if (data.roundNumber) {
-                        setCurrentRound(data.roundNumber);
-                    }
-                    if (data.ticketPrice) setTicketPrice(data.ticketPrice);
-                    if (data.totalTickets) setTotalTickets(data.totalTickets);
-                }
-            } catch (e) {
-                console.error("Lottery update parse error:", e);
-            }
-        });
-        return () => subscription.unsubscribe();
-    }, [stompClient]);
-
-    const handleQuantityChange = (delta: number) => {
-        setTicketQuantity(prev => Math.max(1, Math.min(100, prev + delta)));
-    };
-
-    const handleBuyTicket = async (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (isBuying) return;
-
-        setIsBuying(true);
-
-        // Minimum 2 second cooldown to prevent rapid clicking
-        const cooldown = new Promise(resolve => setTimeout(resolve, 2000));
-
-        try {
-            // Backend only supports buying 1 ticket with specific numbers per request.
-            // So we must generate numbers for each ticket and make multiple requests.
-            let successCount = 0;
-            const promises = [];
-
-            for (let i = 0; i < ticketQuantity; i++) {
-                const luckyNumbers = generateUniqueRandomNumbers();
-                promises.push(buyLottery(luckyNumbers, ticketPrice));
-            }
-
-            const results = await Promise.all(promises);
-            successCount = results.filter(res => res).length;
-
-            if (successCount > 0) {
-                toast.success(`${successCount}장의 티켓 구매 완료! 🎟️`);
-                setTicketQuantity(1);
-                fetchLotteryInfo();
-                refreshUser();
-            }
-        } catch (error) {
-            console.error("Purchase failed", error);
-        } finally {
-            await cooldown;
-            setIsBuying(false);
-        }
-    };
 
     const [reels, setReels] = useState<ReelData[]>([
         { prev: 28, current: 5, next: 12 },
@@ -150,6 +40,23 @@ export function Header() {
         { prev: 21, current: 11, next: 6 },
     ]);
     const [isSpinning, setIsSpinning] = useState(false);
+
+    // Calculate Financials for ROI Display
+    const userInitialBalance = user.initialBalance ?? initialCapital;
+
+    // Calculate stock portfolio value
+    const stockPortfolioValue = user.portfolio.reduce((sum, item) => {
+        const stock = stocks.find(s => s.id === item.stockId);
+        return sum + (stock ? stock.price * item.quantity : 0);
+    }, 0);
+
+    const totalAssets = user.balance + stockPortfolioValue;
+    const totalProfit = totalAssets - userInitialBalance;
+    const profitRate = userInitialBalance > 0 ? (totalProfit / userInitialBalance) * 100 : 0;
+
+    useEffect(() => {
+        refreshUser();
+    }, []);
 
     // 1~30 사이의 중복되지 않는 랜덤 숫자 5개 생성
     const generateUniqueRandomNumbers = (): number[] => {
@@ -176,7 +83,7 @@ export function Header() {
             // 2. API Request & Min Animation Time (Parallel)
             // 최소 2초의 애니메이션을 보장하면서 백엔드 요청 진행
             const [success] = await Promise.all([
-                buyLottery(luckyNumbers, ticketPrice),
+                buyLottery(luckyNumbers),
                 new Promise(resolve => setTimeout(resolve, 2000))
             ]);
 
@@ -194,7 +101,6 @@ export function Header() {
 
                 setReels(finalReels);
                 toast.success(`🎰 Jackpot! 복권 1장 구매 완료!`);
-                fetchLotteryInfo();
                 refreshUser();
             }
         } catch (error) {
@@ -269,7 +175,6 @@ export function Header() {
 
             <header className="w-auto z-50">
                 <div className="flex flex-grow px-2 items-center w-screen justify-between transition-all duration-500 ease-in-out">
-
                     {/* Logo */}
                     <div className="shrink-0 flex items-center justify-center h-14 lg:h-24 w-auto lg:w-[200px] transition-all duration-500 ease-in-out">
                         <div className="cursor-pointer hover:scale-105 transition-transform origin-center h-full flex items-center" onClick={() => navigate("/")}>
@@ -277,8 +182,6 @@ export function Header() {
                         </div>
                     </div>
 
-                    {/* User Info Capsule */}
-                    {/* User Info Capsule + ROI Group Wrapper */}
                     {/* User Info Capsule */}
                     <div className="order-3 lg:order-2 flex flex-1 min-w-0 justify-center items-center h-16 lg:h-24 transition-all duration-500 ease-in-out">
                         <div onClick={() => navigate("/mypage")} className="w-full max-w-[800px] h-full flex items-center px-3 lg:px-6 gap-2 lg:gap-6 bg-white/90 backdrop-blur-xl border border-gray-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] hover:border-[var(--color-primary)]/50 hover:bg-white hover:shadow-[0_8px_30px_var(--shadow-primary)] hover:-translate-y-0.5 active:scale-[0.98] rounded-2xl cursor-pointer transition-all duration-300 group relative">
@@ -404,49 +307,46 @@ export function Header() {
                             </div>
                         </div>
                     </div>
-                </div>
 
+                    {/* Lottery Ticket - Fully Unified Fluid Scaling */}
+                    <div className="order-2 lg:order-3 shrink-0 flex items-center justify-center p-2">
+                        {/* Overall Scale Control */}
+                        <div className="relative flex flex-col items-center justify-center transform transition-transform duration-300 scale-90 origin-right">
+                            <div className="relative group">
+                                {/* 배경 글로우 */}
+                                <div className="absolute inset-0 bg-yellow-500/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
 
-                {/* Lottery Ticket - Fully Unified Fluid Scaling */}
-                < div className="order-2 lg:order-3 shrink-0 flex items-center justify-center p-2" >
-                    {/* Overall Scale Control */}
-                    < div className="relative flex flex-col items-center justify-center transform transition-transform duration-300 scale-90 origin-right" >
-                        <div className="relative group">
-                            {/* 배경 글로우 */}
-                            <div className="absolute inset-0 bg-yellow-500/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-
-                            {/* 슬롯머신 본체 컨테이너 */}
-                            <div className="relative flex flex-col items-center p-2 rounded-lg bg-gradient-to-br from-indigo-900 to-purple-950 border-2 border-yellow-400 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.5)] group-hover:shadow-[6px_6px_0px_0px_rgba(253,224,71,0.6)] transition-all duration-300">
-                                {/* 상단 타이틀 */}
-                                <div className="flex items-center gap-1 mb-1 w-full px-1">
-                                    <Sparkles className="w-2 h-2 text-yellow-300 animate-pulse" />
-                                    <span className="text-base font-bold text-yellow-300 uppercase tracking-wider drop-shadow-sm flex-1 text-center">
-                                        Jackpot
-                                    </span>
-                                    <span className="flex h-1.5 w-1.5 rounded-full bg-red-500 animate-ping"></span>
-                                </div>
-
-                                {/* 메인 컨텐츠 영역 (릴 + 버튼 가로 배치) */}
-                                <div className="flex items-center gap-1">
-                                    {/* 슬롯 화면 (릴 5개) */}
-                                    <div className="flex gap-1 p-1.5 bg-black rounded-lg border border-purple-700 shadow-inner relative overflow-hidden">
-                                        {reels.map((data, index) => (
-                                            <SlotReel
-                                                key={index}
-                                                prev={data.prev}
-                                                current={data.current}
-                                                next={data.next}
-                                                isSpinning={isSpinning}
-                                            />
-                                        ))}
-
+                                {/* 슬롯머신 본체 컨테이너 */}
+                                <div className="relative flex flex-col items-center p-2 rounded-lg bg-gradient-to-br from-indigo-900 to-purple-950 border-2 border-yellow-400 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.5)] group-hover:shadow-[6px_6px_0px_0px_rgba(253,224,71,0.6)] transition-all duration-300">
+                                    {/* 상단 타이틀 */}
+                                    <div className="flex items-center gap-1 mb-1 w-full px-1">
+                                        <Sparkles className="w-2 h-2 text-yellow-300 animate-pulse" />
+                                        <span className="text-base font-bold text-yellow-300 uppercase tracking-wider drop-shadow-sm flex-1 text-center">
+                                            Jackpot
+                                        </span>
+                                        <span className="flex h-1.5 w-1.5 rounded-full bg-red-500 animate-ping"></span>
                                     </div>
 
-                                    {/* 뽑기 버튼 (우측 배치) */}
-                                    <button
-                                        onClick={handleSpin}
-                                        disabled={isSpinning}
-                                        className={`
+                                    {/* 메인 컨텐츠 영역 (릴 + 버튼 가로 배치) */}
+                                    <div className="flex items-center gap-1">
+                                        {/* 슬롯 화면 (릴 5개) */}
+                                        <div className="flex gap-1 p-1.5 bg-black rounded-lg border border-purple-700 shadow-inner relative overflow-hidden">
+                                            {reels.map((data, index) => (
+                                                <SlotReel
+                                                    key={index}
+                                                    prev={data.prev}
+                                                    current={data.current}
+                                                    next={data.next}
+                                                    isSpinning={isSpinning}
+                                                />
+                                            ))}
+                                        </div>
+
+                                        {/* 뽑기 버튼 (우측 배치) */}
+                                        <button
+                                            onClick={handleSpin}
+                                            disabled={isSpinning}
+                                            className={`
                                                 flex flex-col items-center justify-center
                                                 bg-gradient-to-b from-yellow-400 to-orange-500 
                                                 hover:from-yellow-300 hover:to-orange-400
@@ -458,21 +358,22 @@ export function Header() {
                                                 transition-all duration-150
                                                 ${isSpinning ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110'}
                                             `}
-                                    >
-                                        <Dices className={`w-5 h-5 mb-0.5 ${isSpinning ? 'animate-spin' : ''}`} />
-                                        <span className="text-[9px] leading-none">{isSpinning ? '...' : 'GO'}</span>
-                                    </button>
-                                </div>
+                                        >
+                                            <Dices className={`w-5 h-5 mb-0.5 ${isSpinning ? 'animate-spin' : ''}`} />
+                                            <span className="text-[9px] leading-none">{isSpinning ? '...' : 'GO'}</span>
+                                        </button>
+                                    </div>
 
-                                {/* 하단 텍스트 (옵션, 공간 부족시 제거 가능) */}
-                                <div className="mt-1">
-                                    <span className="text-[9px] text-white/50 block">Today's Lucky Numbers</span>
+                                    {/* 하단 텍스트 (옵션, 공간 부족시 제거 가능) */}
+                                    <div className="mt-1">
+                                        <span className="text-[9px] text-white/50 block">Today's Lucky Numbers</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </header >
+            </header>
         </>
     );
 }

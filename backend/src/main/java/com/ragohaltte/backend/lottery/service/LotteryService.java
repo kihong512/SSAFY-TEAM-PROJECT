@@ -26,7 +26,6 @@ public interface LotteryService {
      */
     LotteryClaimResponse claimPrizes(Long userId);
     
-    // Broadcast Reward
-    void issueRewardTickets(Long userId, int count);
+
 }
 
