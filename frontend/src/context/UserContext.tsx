@@ -36,7 +36,7 @@ interface UserContextType {
     isLoggedIn: boolean;
     login: (nickname: string) => Promise<void>;
     loginWithEmail: (loginId: string, password: string) => Promise<boolean>;
-    linkAccount: (data: { loginId: string; password: string; nickname: string }) => Promise<boolean>;
+    linkAccount: (data: { loginId: string; password: string; nickname: string; email: string }) => Promise<boolean>;
     updateUserInfo: (data: { nickname?: string; password?: string }) => Promise<boolean>;
     sendVerificationCode: (email: string) => Promise<boolean>;
     verifyEmail: (email: string, code: string) => Promise<boolean>;
@@ -180,6 +180,16 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
 
 
+                // Subscribe to Global User Errors
+                client.subscribe('/user/queue/errors', (message) => {
+                    try {
+                        const body = JSON.parse(message.body);
+                        toast.error(`❌ ${body.message}`);
+                    } catch (e) {
+                        console.error("Error notification parse failed", e);
+                    }
+                });
+
                 // Subscribe to News (Public)
                 client.subscribe('/topic/news', (message) => {
                     try {
@@ -248,7 +258,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
                     balance: updatedUser.totalBalance,
                     totalBalance: updatedUser.totalBalance,
                     roi: updatedUser.roi,
-                    rank: updatedUser.rank
+                    rank: updatedUser.rank,
+                    canStream: updatedUser.canStream, // [NEW]
+                    isStreaming: updatedUser.isStreaming // [NEW]
                 }));
             } catch (e) {
                 console.error("ROI 업데이트 실패:", e);
@@ -303,10 +315,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const linkAccount = async (data: { loginId: string; password: string; nickname: string }): Promise<boolean> => {
+    const linkAccount = async (data: { loginId: string; password: string; nickname: string; email: string }): Promise<boolean> => {
         try {
-            const response = await upgradeAccount(data.loginId, data.password, data.nickname);
-            if (response.token) {
+            const responseToken = await upgradeAccount(data);
+            if (responseToken) {
                 // localStorage.setItem('auth_token', response.token); // [Removed]
                 // Refresh user data
                 await refreshUser();

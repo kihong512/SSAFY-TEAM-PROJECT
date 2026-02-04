@@ -153,7 +153,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             const success = await linkAccount({
                 loginId: linkEmail,
                 password: linkPassword,
-                nickname: linkNickname
+                nickname: linkNickname,
+                email: linkEmail
             });
             if (success) setIsLinkAccountOpen(false);
         }

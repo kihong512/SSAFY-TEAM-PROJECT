@@ -21,8 +21,8 @@ export const verifyEmail = async (email: string, authCode: string) => {
 };
 
 // 계정 업그레이드 (게스트 -> 정회원)
-export const upgradeAccount = async (loginId: string, password: string, nickname: string) => {
-    const response = await axiosClient.post('/auth/upgrade', { loginId, password, nickname });
+export const upgradeAccount = async (data: { loginId: string; password: string; nickname: string; email: string }) => {
+    const response = await axiosClient.post('/auth/upgrade', data);
     return response.data;
 };
 
