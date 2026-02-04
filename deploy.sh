@@ -25,16 +25,17 @@ docker compose up -d --build $TARGET
 
 # 3. Health Check
 echo "🏥 Health Checking $TARGET (Port: $TARGET_PORT)..."
-for i in {1..30}; do
+for i in {1..60}; do
   response=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:$TARGET_PORT/actuator/health)
   if [ "$response" = "200" ]; then
     echo "✅ Health Check Passed!"
     break
   fi
-  echo "⏳ Waiting for service... ($i/30)"
+  echo "⏳ Waiting for service... ($i/60) - Response Code: $response"
   sleep 3
-  if [ $i -eq 30 ]; then
+  if [ $i -eq 60 ]; then
     echo "❌ Health Check Failed. Aborting deployment."
+    echo "🔍 Check docker logs for $TARGET to see why it failed to start or why health check returned $response"
     docker compose stop $TARGET
     exit 1
   fi

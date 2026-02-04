@@ -56,6 +56,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     const [editNickname, setEditNickname] = useState("");
     const [editCurrentPassword, setEditCurrentPassword] = useState("");
     const [editNewPassword, setEditNewPassword] = useState("");
+    const [editNewPasswordConfirm, setEditNewPasswordConfirm] = useState(""); // [Added] State for password confirmation
     const [isEditUnlocked, setIsEditUnlocked] = useState(false);
     const [verificationCooldown, setVerificationCooldown] = useState(0);
 
@@ -211,6 +212,13 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             alert("닉네임은 2자 이상 10자 이하여야 합니다.");
             return;
         }
+
+        // [Validation] Check if passwords match
+        if (editNewPassword && editNewPassword !== editNewPasswordConfirm) {
+            alert("새 비밀번호가 일치하지 않습니다.");
+            return;
+        }
+
         const success = await updateUserInfo({
             nickname: editNickname,
             password: editNewPassword
@@ -220,6 +228,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             setIsEditUnlocked(false);
             setEditCurrentPassword("");
             setEditNewPassword("");
+            setEditNewPasswordConfirm(""); // [Reset]
+            setEditNickname(user.nickname);
         }
     };
 
@@ -498,7 +508,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
             </div>
 
             {/* Mobile Navigation Tabs */}
-            <div className="lg:hidden flex p-2 gap-2 bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-30 shrink-0">
+            < div className="lg:hidden flex p-2 gap-2 bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-30 shrink-0" >
                 <button
                     onClick={() => setActiveTab("assets")}
                     className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-xs transition-all ${activeTab === "assets"
@@ -526,13 +536,14 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                 >
                     <Coins size={16} /> 복권 센터
                 </button>
-            </div>
+            </div >
 
             {/* Main Content Grid */}
-            <div className="flex flex-col lg:flex-row gap-4 px-4 w-full max-w-[1440px] mx-auto">
+            < div className="flex flex-col lg:flex-row gap-4 px-4 w-full max-w-[1440px] mx-auto" >
 
                 {/* Left Column: Asset Allocation & History */}
-                <div className={`flex-1 w-full min-w-0 ${activeTab !== "assets" ? "hidden lg:block" : ""}`}>
+                < div className={`flex-1 w-full min-w-0 ${activeTab !== "assets" ? "hidden lg:block" : ""}`
+                }>
                     <div className="bg-white rounded-xl border border-slate-200 flex flex-col h-[600px] lg:h-[690px]">
                         {/* Header with Tabs */}
                         <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 bg-slate-50">
@@ -679,15 +690,15 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             </div>
                         </div>
                     </div>
-                </div>
+                </div >
 
                 {/* Right Column: Analytics & Lottery */}
-                <div className="w-full lg:w-[450px] space-y-4 flex flex-col">
+                < div className="w-full lg:w-[450px] space-y-4 flex flex-col" >
 
                     {/* 1. Account Analytics */}
-                    <div className={`bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[315px] ${activeTab !== "analytics" ? "hidden lg:flex" : ""}`}>
+                    < div className={`bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[315px] ${activeTab !== "analytics" ? "hidden lg:flex" : ""}`}>
                         {/* Header with Tabs */}
-                        <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 bg-slate-50">
+                        < div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 bg-slate-50" >
                             <div className="flex items-center gap-2">
                                 <TrendingUp size={18} className="text-slate-600" />
                                 <span className="text-sm font-semibold text-slate-700">계정 분석</span>
@@ -706,7 +717,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                     순위 기록
                                 </button>
                             </div>
-                        </div>
+                        </div >
 
                         <div className="p-4 h-full flex flex-col gap-4">
                             <div className="flex-1 bg-white border border-slate-200 rounded-lg min-h-[180px] overflow-hidden p-4 relative group">
@@ -743,12 +754,12 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                 )}
                             </div>
                         </div>
-                    </div>
+                    </div >
 
                     {/* 2. Lottery Center */}
-                    <div className={`bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[360px] ${activeTab !== "lottery" ? "hidden lg:flex" : ""}`}>
+                    < div className={`bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[360px] ${activeTab !== "lottery" ? "hidden lg:flex" : ""}`}>
                         {/* Tab Header */}
-                        <div className="flex items-center px-4 pt-3 border-b border-slate-100 gap-4">
+                        < div className="flex items-center px-4 pt-3 border-b border-slate-100 gap-4" >
                             <button
                                 onClick={() => setLotteryTab('center')}
                                 className={`pb-2 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5 ${lotteryTab === 'center'
@@ -769,7 +780,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                 <Wallet size={16} className={lotteryTab === 'history' ? "text-amber-500" : "text-slate-400"} />
                                 복권 기록
                             </button>
-                        </div>
+                        </div >
 
                         <div className="flex-1 min-h-0 flex flex-col p-4">
                             {/* Winnings Section (Tab: center) */}
@@ -865,9 +876,9 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                 </div>
                             )}
                         </div>
-                    </div>
-                </div>
-            </div>
+                    </div >
+                </div >
+            </div >
 
 
 
@@ -903,6 +914,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     setIsEditUnlocked(false);
                     setEditCurrentPassword("");
                     setEditNewPassword("");
+                    setEditNewPasswordConfirm(""); // [Reset]
                     setEditNickname(user.nickname); // Reset nickname to current user nickname
                 }
             }
@@ -919,21 +931,26 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         {/* Edit Profile Section - Hidden for GUESTS */}
                         {user.role !== 'GUEST' && (
                             <div className="space-y-4">
-                                <div className="space-y-2">
-                                    <Label>현재 비밀번호 (필수)</Label>
-                                    <Input
-                                        type="password"
-                                        value={editCurrentPassword}
-                                        onChange={(e) => setEditCurrentPassword(e.target.value)}
-                                        placeholder="현재 비밀번호를 입력하세요"
-                                        className="bg-white border-slate-300"
-                                    />
-                                </div>
                                 {!isEditUnlocked ? (
-                                    <Button onClick={handleUnlockEdit} className="w-full bg-slate-600 hover:bg-slate-700 text-white font-semibold">
-                                        수정 잠금 해제
-                                    </Button>
-                                ) : (
+                                    <>
+                                        <div className="space-y-2">
+                                            <Label>현재 비밀번호 (필수)</Label>
+                                            <Input
+                                                type="password"
+                                                value={editCurrentPassword}
+                                                onChange={(e) => setEditCurrentPassword(e.target.value)}
+                                                placeholder="현재 비밀번호를 입력하세요"
+                                                className="bg-white border-slate-300"
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter') handleUnlockEdit();
+                                                }}
+                                            />
+                                        </div>
+                                        <Button onClick={handleUnlockEdit} className="w-full bg-slate-600 hover:bg-slate-700 text-white font-semibold">
+                                            수정 잠금 해제
+                                        </Button>
+                                    </>
+                                ) : ( // Unlocked View
                                     <>
                                         <div className="space-y-2">
                                             <Label>새 닉네임</Label>
@@ -941,7 +958,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                 value={editNickname}
                                                 onChange={(e) => setEditNickname(e.target.value)}
                                                 className="bg-white border-slate-300"
+                                                maxLength={10} // [UI Restriction] 10 chars max
+                                                placeholder="최대 10자"
                                             />
+                                            <p className="text-xs text-slate-400 text-right">{editNickname.length}/10</p>
                                         </div>
                                         <div className="space-y-2">
                                             <Label>새 비밀번호</Label>
@@ -952,6 +972,19 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                 className="bg-white border-slate-300"
                                                 placeholder="비워두면 기존 비밀번호 유지"
                                             />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label>새 비밀번호 확인</Label>
+                                            <Input
+                                                type="password"
+                                                value={editNewPasswordConfirm}
+                                                onChange={(e) => setEditNewPasswordConfirm(e.target.value)}
+                                                className={`bg-white border-slate-300 ${editNewPassword && editNewPasswordConfirm && editNewPassword !== editNewPasswordConfirm ? 'border-red-500 focus-visible:ring-red-500' : ''}`}
+                                                placeholder="새 비밀번호를 다시 입력하세요"
+                                            />
+                                            {editNewPassword && editNewPasswordConfirm && editNewPassword !== editNewPasswordConfirm && (
+                                                <p className="text-xs text-red-500 font-bold">비밀번호가 일치하지 않습니다.</p>
+                                            )}
                                         </div>
                                         <Button onClick={handleSaveProfile} className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold">
                                             변경사항 저장

@@ -85,6 +85,7 @@ public class SecurityConfig {
                                                 .requestMatchers(HttpMethod.GET, "/api/notices/**").permitAll()
 
                                                 // Monitoring & Static Files
+                                                .requestMatchers("/actuator/health").permitAll()
                                                 .requestMatchers("/actuator/**", "/api/actuator/**").hasRole("ADMIN")
                                                 .requestMatchers("/ws/ragohaltte/**").permitAll()
                                                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
