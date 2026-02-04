@@ -134,14 +134,66 @@ export function AdminDashboard() {
     };
 
     const toggleNoticeSystem = async () => {
+        const newState = !noticeEnabled;
+        
         try {
+            // Update global notice system setting
             await axiosClient.put('/admin/system/settings', {
-                noticeEnabled: !noticeEnabled
+                noticeEnabled: newState
             });
-            setNoticeEnabled(!noticeEnabled);
-            toast.success(`공지 시스템 ${!noticeEnabled ? '활성화' : '비활성화'}됨`);
+            
+            // Activate or deactivate all individual notices based on the new state
+            if (newState) {
+                // Get all inactive notices
+                const inactiveNotices = notices.filter(n => !n.isActive);
+                
+                if (inactiveNotices.length > 0) {
+                    // Activate all notices in parallel
+                    await Promise.all(
+                        inactiveNotices.map(notice =>
+                            axiosClient.put(`/notices/${notice.id}`, {
+                                title: notice.title,
+                                content: notice.content,
+                                isActive: true
+                            })
+                        )
+                    );
+                    
+                    addLog(`📢 전체 공지 시스템 활성화: ${inactiveNotices.length}개 공지 활성화됨`);
+                    // Reload notices to reflect changes
+                    loadNotices();
+                } else {
+                    addLog(`📢 전체 공지 시스템 활성화 (이미 모든 공지가 활성 상태)`);
+                }
+            } else {
+                // Get all active notices
+                const activeNotices = notices.filter(n => n.isActive);
+                
+                if (activeNotices.length > 0) {
+                    // Deactivate all notices in parallel
+                    await Promise.all(
+                        activeNotices.map(notice =>
+                            axiosClient.put(`/notices/${notice.id}`, {
+                                title: notice.title,
+                                content: notice.content,
+                                isActive: false
+                            })
+                        )
+                    );
+                    
+                    addLog(`📢 전체 공지 시스템 비활성화: ${activeNotices.length}개 공지 비활성화됨`);
+                    // Reload notices to reflect changes
+                    loadNotices();
+                } else {
+                    addLog(`📢 전체 공지 시스템 비활성화 (이미 모든 공지가 비활성 상태)`);
+                }
+            }
+            
+            setNoticeEnabled(newState);
+            toast.success(`공지 시스템 ${newState ? '활성화' : '비활성화'}됨`);
         } catch (error: any) {
             toast.error('설정 변경 실패');
+            addLog(`❌ 공지 시스템 토글 실패: ${error.message}`);
         }
     };
 
@@ -339,6 +391,27 @@ export function AdminDashboard() {
         } catch (e: any) {
             toast.error("공지사항 삭제 실패");
             addLog(`❌ 삭제 실패: ${e.message}`);
+        }
+    };
+
+    const handleToggleNotice = async (noticeId: number, currentStatus: boolean) => {
+        try {
+            // Get the notice details first
+            const notice = notices.find(n => n.id === noticeId);
+            if (!notice) return;
+
+            await axiosClient.put(`/notices/${noticeId}`, {
+                title: notice.title,
+                content: notice.content,
+                isActive: !currentStatus
+            });
+            
+            toast.success(`공지사항 ${!currentStatus ? '활성화' : '비활성화'} 완료`);
+            addLog(`📢 공지사항 상태 변경 (ID:${noticeId}): ${!currentStatus ? '활성화' : '비활성화'}`);
+            loadNotices();
+        } catch (e: any) {
+            toast.error("공지사항 상태 변경 실패");
+            addLog(`❌ 공지사항 상태 변경 실패: ${e.message}`);
         }
     };
 
@@ -605,26 +678,52 @@ export function AdminDashboard() {
                     <Card className="shadow-md">
                         <CardHeader className="flex flex-row items-center justify-between">
                             <CardTitle className="flex items-center gap-2"><Bell className="w-5 h-5" /> 공지사항 관리</CardTitle>
-                            <Button onClick={() => { setCurrentNotice({}); setIsNoticeModalOpen(true); }}>
-                                <Plus className="w-4 h-4 mr-2" /> 공지 등록
-                            </Button>
+                            <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-2 px-3 py-1.5 bg-white border rounded-lg shadow-sm">
+                                    <span className="text-sm font-medium text-gray-700">
+                                        {noticeEnabled ? "✅ 활성화" : "❌ 비활성화"}
+                                    </span>
+                                    <Switch
+                                        checked={noticeEnabled}
+                                        onCheckedChange={toggleNoticeSystem}
+                                    />
+                                </div>
+                                <Button onClick={() => { setCurrentNotice({}); setIsNoticeModalOpen(true); }}>
+                                    <Plus className="w-4 h-4 mr-2" /> 공지 등록
+                                </Button>
+                            </div>
                         </CardHeader>
                         <CardContent>
+                            <div className="mb-4 p-3 bg-blue-50 text-blue-800 text-sm rounded-lg border border-blue-200">
+                                ℹ️ <strong>참고:</strong> 관리자는 설정과 무관하게 모든 공지를 볼 수 있습니다. 토글은 일반 유저에게 공지를 표시할지 여부를 제어합니다.
+                            </div>
                             <Table>
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead className="w-[100px]">ID</TableHead>
                                         <TableHead>제목</TableHead>
                                         <TableHead>작성일</TableHead>
+                                        <TableHead className="w-[120px]">상태</TableHead>
                                         <TableHead className="text-right">관리</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {notices.map(notice => (
-                                        <TableRow key={notice.id}>
+                                        <TableRow key={notice.id} className={!notice.isActive ? "opacity-50" : ""}>
                                             <TableCell>{notice.id}</TableCell>
-                                            <TableCell>{notice.content}</TableCell>
-                                            <TableCell>{notice.createdAt}</TableCell>
+                                            <TableCell className={!notice.isActive ? "text-gray-400" : ""}>{notice.content}</TableCell>
+                                            <TableCell className={!notice.isActive ? "text-gray-400" : ""}>{notice.createdAt}</TableCell>
+                                            <TableCell>
+                                                <div className="flex items-center gap-2">
+                                                    <Switch
+                                                        checked={notice.isActive}
+                                                        onCheckedChange={() => handleToggleNotice(notice.id, notice.isActive)}
+                                                    />
+                                                    <span className="text-xs text-gray-500">
+                                                        {notice.isActive ? "활성" : "비활성"}
+                                                    </span>
+                                                </div>
+                                            </TableCell>
                                             <TableCell className="text-right space-x-2">
                                                 <Button variant="ghost" size="icon" onClick={() => { setCurrentNotice(notice); setIsNoticeModalOpen(true); }}>
                                                     <Pencil className="w-4 h-4 text-gray-500" />
@@ -719,27 +818,6 @@ export function AdminDashboard() {
                                             </div>
                                         </div>
                                         <p className="text-xs text-gray-400 mt-1">입력 시 해당 회차부터 가격이 자동 변경됩니다.</p>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-4">
-                                    <div>
-                                        <Label className="text-base font-bold text-slate-700 flex items-center gap-2">
-                                            <Bell className="w-4 h-4" /> 공지사항 시스템
-                                        </Label>
-                                        <p className="text-xs text-gray-500 mb-2">전체 유저에게 공지 기능을 켜거나 끕니다.</p>
-                                        <div className="flex items-center justify-between p-3 bg-white border rounded-lg shadow-sm">
-                                            <span className="text-sm font-medium text-gray-700">
-                                                {noticeEnabled ? "✅ 활성화" : "❌ 비활성화"}
-                                            </span>
-                                            <Switch
-                                                checked={noticeEnabled}
-                                                onCheckedChange={toggleNoticeSystem}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="p-3 bg-blue-50 text-blue-800 text-xs rounded-lg border border-blue-200">
-                                        ℹ️ <strong>참고:</strong> 관리자는 설정과 무관하게 모든 공지를 볼 수 있습니다.
                                     </div>
                                 </div>
                             </div>
