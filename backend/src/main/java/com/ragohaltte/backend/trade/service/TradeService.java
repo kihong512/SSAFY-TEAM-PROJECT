@@ -157,7 +157,60 @@ public class TradeService {
                 .totalAmount(totalEarned)
                 .balanceAfter(user.getTotalBalance())
                 .message("매도 성공")
+                .message("매도 성공")
                 .build();
+    }
+
+    /**
+     * 주식 선물 (잔액 차감 없음)
+     */
+    public void giftStock(User user, Asset asset, int quantity) {
+        if (quantity <= 0) return;
+
+        BigDecimal currentPrice = assetService.getCurrentPriceValue(asset.getId());
+        BigDecimal marketValue = currentPrice.multiply(BigDecimal.valueOf(quantity));
+
+        // 1. Update/Create Holding
+        Optional<Holding> holdingOpt = holdingRepository.findByUserAndAsset(user, asset);
+        Holding holding;
+        if (holdingOpt.isPresent()) {
+            holding = holdingOpt.get();
+            // Average Price Calculation: Mix with current price?
+            // Usually gifts are considered 0 cost, lowering average price significantly.
+            // But for simplicity/valuation, let's treat it as if acquired at Current Price (0 cost for user, but value is added)
+            // Or strictly 0 cost:
+            // (OldTotalCost + 0) / NewQuantity
+            BigDecimal oldTotalCost = holding.getAveragePrice().multiply(holding.getQuantity());
+            // Cost is 0 for the user
+            BigDecimal newQuantity = holding.getQuantity().add(BigDecimal.valueOf(quantity));
+            
+            // New Avg Price = OldTotalCost / NewQuantity
+            // This lowers the average price, which is correct for a gift/bonus.
+            holding.updateQuantity(newQuantity);
+            holding.updateAveragePrice(oldTotalCost.divide(newQuantity, 2, java.math.RoundingMode.HALF_UP));
+        } else {
+            holding = Holding.builder()
+                    .user(user)
+                    .userId(user.getId())
+                    .asset(asset)
+                    .assetId(asset.getId())
+                    .quantity(BigDecimal.valueOf(quantity))
+                    .averagePrice(BigDecimal.ZERO) // Acquired for free
+                    .build();
+        }
+        holdingRepository.save(holding);
+
+        // 2. Save Trade History (Type: REWARD)
+        com.ragohaltte.backend.trade.entity.Trade trade = com.ragohaltte.backend.trade.entity.Trade.builder()
+                .user(user)
+                .asset(asset)
+                .type(com.ragohaltte.backend.trade.enums.TradeType.REWARD)
+                .price(currentPrice) // Record the market value at time of gift
+                .quantity(BigDecimal.valueOf(quantity))
+                .fee(BigDecimal.ZERO)
+                .balanceAfter(user.getTotalBalance())
+                .build();
+        tradeRepository.save(trade);
     }
 
     /**

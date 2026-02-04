@@ -41,7 +41,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     // Lottery State
     const [localUnclaimedAmount, setLocalUnclaimedAmount] = useState(0);
     const [myTickets, setMyTickets] = useState<LotteryMyTicket[]>([]);
-    const [currentLotteryRound, setCurrentLotteryRound] = useState<number | null>(null);
+
 
     const [linkEmail, setLinkEmail] = useState("");
     const [emailLocal, setEmailLocal] = useState("");
@@ -69,9 +69,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         }
     }, [verificationCooldown]);
 
-    // Pagination for lottery tickets
-    const [ticketPage, setTicketPage] = useState(0);
-    const TICKETS_PER_PAGE = 5;
+
 
     // Mobile Section Tabs
     const [activeTab, setActiveTab] = useState<"assets" | "analytics" | "lottery">("assets");
@@ -95,20 +93,16 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
         const loadLotteryData = async () => {
             try {
-                // Winnings
-                const winningsData = await lotteryApi.getUnclaimedPrizes();
-                setLocalUnclaimedAmount(winningsData.totalUnclaimedAmount);
-
-                // History
+                // History & Unclaimed Calculation
                 const ticketsData = await lotteryApi.getMyTickets();
                 setMyTickets(ticketsData.tickets);
 
-                // Get current round
-                const currentRoundData = await lotteryApi.getCurrentRound();
-                setCurrentLotteryRound(currentRoundData.roundNumber);
+                // Calculate unclaimed amount from tickets
+                const unclaimedTotal = ticketsData.tickets
+                    .filter(t => t.rank > 0 && !t.isClaimed)
+                    .reduce((sum, t) => sum + t.prizeAmount, 0);
 
-
-
+                setLocalUnclaimedAmount(unclaimedTotal);
             } catch (error) {
                 console.error("Failed to load lottery data", error);
             }
@@ -779,136 +773,61 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                 <div className="flex items-center gap-2 mb-2 pb-2 border-b border-slate-100">
                                     <Wallet size={16} className="text-slate-500" />
                                     <span className="text-sm font-semibold text-slate-600">티켓 기록</span>
-                                </div>
 
+                                </div>
                                 <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-2">
                                     {myTickets.length === 0 ? (
                                         <div className="text-center text-slate-400 font-medium py-2">티켓 기록이 없습니다</div>
-                                    ) : (() => {
-                                        // Group tickets by round
-                                        const roundGroups = Object.entries(
-                                            myTickets.reduce((acc, ticket) => {
-                                                const roundKey = ticket.roundNumber;
-                                                if (!acc[roundKey]) {
-                                                    acc[roundKey] = {
-                                                        roundNumber: ticket.roundNumber,
-                                                        count: 0,
-                                                        winners: 0,
-                                                        latestTime: ticket.purchaseTime
-                                                    };
-                                                }
-                                                acc[roundKey].count += 1;
-                                                if (ticket.isWinner) acc[roundKey].winners += 1;
-                                                if (new Date(ticket.purchaseTime) > new Date(acc[roundKey].latestTime)) {
-                                                    acc[roundKey].latestTime = ticket.purchaseTime;
-                                                }
-                                                return acc;
-                                            }, {} as Record<number, { roundNumber: number; count: number; winners: number; latestTime: string }>)
-                                        ).sort((a, b) => b[1].roundNumber - a[1].roundNumber).map(([_, data]) => data);
-
-                                        // Separate current round and winning rounds
-                                        const currentRoundData = roundGroups.find(r => r.roundNumber === currentLotteryRound);
-                                        const winningRounds = roundGroups.filter(r => r.winners > 0);
-
-                                        const totalPages = Math.ceil(winningRounds.length / TICKETS_PER_PAGE);
-                                        const startIdx = ticketPage * TICKETS_PER_PAGE;
-                                        const endIdx = startIdx + TICKETS_PER_PAGE;
-                                        const currentPageWinners = winningRounds.slice(startIdx, endIdx);
-
-                                        return (
-                                            <>
-                                                {/* Current Round (if exists) */}
-                                                {currentRoundData && (
-                                                    <div className="p-1.5 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200 rounded-lg">
-                                                        <div className="flex items-center justify-between">
-                                                            <div className="flex items-center gap-3">
-                                                                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white font-bold text-sm shadow-sm">
-                                                                    #{currentRoundData.roundNumber}
-                                                                </div>
-                                                                <div className="flex flex-col">
-                                                                    <span className="text-xs text-amber-700 font-bold uppercase">진행중</span>
-                                                                    <span className="text-base font-bold text-amber-900">{currentRoundData.count}장 구매</span>
-                                                                </div>
-                                                            </div>
-                                                            <div className="px-3 py-1 bg-amber-500 text-white text-xs font-bold rounded-full shadow-sm">
-                                                                LIVE
-                                                            </div>
-                                                        </div>
+                                    ) : (
+                                        myTickets.map((ticket) => (
+                                            <div key={ticket.ticketId} className="bg-slate-50 rounded-lg p-3 border border-slate-100 flex items-center justify-between">
+                                                <div className="flex flex-col gap-1">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-xs font-bold text-slate-500">
+                                                            {new Date(ticket.purchaseTime).toLocaleDateString()}
+                                                        </span>
+                                                        <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${ticket.rank > 0
+                                                            ? "bg-amber-100 text-amber-600"
+                                                            : "bg-slate-200 text-slate-500"
+                                                            }`}>
+                                                            {ticket.rank > 0 ? `${ticket.rank}등 당첨` : "낙첨"}
+                                                        </span>
                                                     </div>
-                                                )}
-
-                                                {/* Winning Rounds Only */}
-                                                {winningRounds.length > 0 && (
-                                                    <>
-                                                        <div className="border-t border-slate-200 pt-2 mt-1">
-                                                            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">당첨 기록</span>
-                                                        </div>
-                                                        {currentPageWinners.map((roundData) => (
-                                                            <div key={roundData.roundNumber} className="flex items-center justify-between p-2 bg-green-50 border border-green-200 rounded-lg hover:bg-green-100 transition-colors">
-                                                                <div className="flex items-center gap-3">
-                                                                    <div className="w-8 h-8 rounded bg-white flex items-center justify-center text-green-700 font-bold text-xs border border-green-300 shadow-sm">
-                                                                        #{roundData.roundNumber}
-                                                                    </div>
-                                                                    <div className="flex flex-col">
-                                                                        <span className="text-xs text-green-600 font-medium">구매 매수</span>
-                                                                        <span className="text-sm font-bold text-green-900">{roundData.count}장</span>
-                                                                    </div>
-                                                                </div>
-                                                                <div className="flex flex-col items-end gap-1">
-                                                                    <span className="text-xs font-bold text-green-700 bg-green-200 px-2 py-0.5 rounded">
-                                                                        🎉 당첨 {roundData.winners}건
-                                                                    </span>
-                                                                    <span className="text-[10px] text-green-600">{new Date(roundData.latestTime).toLocaleDateString()}</span>
-                                                                </div>
-                                                            </div>
+                                                    <div className="flex gap-1">
+                                                        {ticket.userNumbers.map((num, idx) => (
+                                                            <span key={idx} className={`w-5 h-5 flex items-center justify-center rounded-full text-[10px] font-bold ${ticket.winningNumbers.includes(num)
+                                                                ? "bg-amber-500 text-white"
+                                                                : "bg-white border border-slate-200 text-slate-600"
+                                                                }`}>
+                                                                {num}
+                                                            </span>
                                                         ))}
-                                                        {totalPages > 1 && (
-                                                            <div className="flex items-center justify-center gap-2 pt-2">
-                                                                <button
-                                                                    onClick={() => setTicketPage(Math.max(0, ticketPage - 1))}
-                                                                    disabled={ticketPage === 0}
-                                                                    className="px-3 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700"
-                                                                >
-                                                                    이전
-                                                                </button>
-                                                                <span className="text-xs text-slate-500">
-                                                                    {ticketPage + 1} / {totalPages}
-                                                                </span>
-                                                                <button
-                                                                    onClick={() => setTicketPage(Math.min(totalPages - 1, ticketPage + 1))}
-                                                                    disabled={ticketPage >= totalPages - 1}
-                                                                    className="px-3 py-1 text-xs font-semibold rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700"
-                                                                >
-                                                                    다음
-                                                                </button>
-                                                            </div>
-                                                        )}
-                                                    </>
-                                                )}
-
-                                                {/* Empty State for No Wins */}
-                                                {winningRounds.length === 0 && !currentRoundData && (
-                                                    <div className="text-center text-slate-400 font-medium py-4 text-xs">
-                                                        당첨 기록이 없습니다
+                                                    </div>
+                                                </div>
+                                                {ticket.rank > 0 && (
+                                                    <div className="text-right">
+                                                        <span className="block text-xs text-slate-400">당첨금</span>
+                                                        <span className="text-sm font-bold text-amber-600">₩{ticket.prizeAmount.toLocaleString()}</span>
                                                     </div>
                                                 )}
-                                            </>
-                                        );
-                                    })()}
+                                            </div>
+                                        ))
+                                    )}
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-
-
-
             </div>
 
 
 
+
+
+
+
             {/* Bankruptcy Dialog */}
-            <Dialog open={isBankruptcyOpen} onOpenChange={setIsBankruptcyOpen}>
+            < Dialog open={isBankruptcyOpen} onOpenChange={setIsBankruptcyOpen} >
                 <DialogContent className="border-red-300 bg-white text-slate-900">
                     <DialogHeader>
                         <DialogTitle className="text-2xl text-red-600 font-bold text-center">경고: 회원 탈퇴 (파산 선언)</DialogTitle>
@@ -923,10 +842,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         <Button variant="destructive" onClick={onBankruptcy} className="bg-red-600 hover:bg-red-700 text-white font-semibold">파산 신고 및 탈퇴</Button>
                     </DialogFooter>
                 </DialogContent>
-            </Dialog>
+            </Dialog >
 
             {/* Settings Dialog (Link Account & Edit Profile) */}
-            <Dialog open={isEditProfileOpen} onOpenChange={(open) => {
+            < Dialog open={isEditProfileOpen} onOpenChange={(open) => {
                 setIsEditProfileOpen(open);
                 if (!open) {
                     // Reset state when dialog closes
@@ -935,7 +854,8 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     setEditNewPassword("");
                     setEditNickname(user.nickname); // Reset nickname to current user nickname
                 }
-            }}>
+            }
+            }>
                 <DialogContent className="bg-white border-slate-200 text-slate-900">
                     <DialogHeader>
                         <DialogTitle className="text-xl font-bold text-slate-900">사용자 설정</DialogTitle>
@@ -1020,11 +940,11 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                     </div>
 
                 </DialogContent>
-            </Dialog>
+            </Dialog >
 
 
             {/* Link Account Wizard Dialog */}
-            <Dialog open={isLinkAccountOpen} onOpenChange={(open) => {
+            < Dialog open={isLinkAccountOpen} onOpenChange={(open) => {
                 // 닫으려고 할 때 (open === false)
                 if (!open) {
                     // 2단계 또는 3단계 진행 중이면 경고창 띄우기
@@ -1168,7 +1088,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                         </div>
                     )}
                 </DialogContent>
-            </Dialog>
+            </Dialog >
 
         </div >
     );

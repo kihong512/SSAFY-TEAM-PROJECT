@@ -84,17 +84,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     const isLoadingNewsRef = useRef(false); // 뉴스 로딩 중복 방지
 
     // Lottery Participation State (Winner Notification)
-    const [participatedRounds, setParticipatedRounds] = useState<Set<number>>(() => {
-        const saved = localStorage.getItem('participated_rounds');
-        return saved ? new Set(JSON.parse(saved)) : new Set();
-    });
-    const participatedRoundsRef = useRef(participatedRounds);
 
-    // Persist participated rounds & Update Ref
-    useEffect(() => {
-        participatedRoundsRef.current = participatedRounds;
-        localStorage.setItem('participated_rounds', JSON.stringify(Array.from(participatedRounds)));
-    }, [participatedRounds]);
 
     // Persist local user data (UI 렌더링용, 보안정보 아님)
     useEffect(() => {
@@ -188,23 +178,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
                 setIsWsConnected(true);
 
-                // Subscribe to Lottery Notifications
-                client.subscribe('/topic/lottery', (message) => {
-                    try {
-                        const data = JSON.parse(message.body);
-                        console.log("Lottery Notification:", data);
 
-                        // Check if user participated in this round
-                        if (data.roundNumber && participatedRoundsRef.current.has(data.roundNumber)) {
-                            // User participated in this round
-                            // The actual notification is handled in Header.tsx
-                            // We just refresh data here to ensure balance/winnings are up to date
-                            refreshUser();
-                        }
-                    } catch (e) {
-                        console.error("Lottery notification error", e);
-                    }
-                });
 
                 // Subscribe to News (Public)
                 client.subscribe('/topic/news', (message) => {
@@ -435,7 +409,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const buyLottery = async (numbers: number[], price: number): Promise<boolean> => {
+    const buyLottery = async (numbers: number[]): Promise<boolean> => {
         try {
             // BACKEND ALIGNMENT: Pass number array instead of quantity
             const data = await lotteryApi.buyTicket(numbers);
@@ -443,16 +417,15 @@ export function UserProvider({ children }: { children: ReactNode }) {
             // Update User Balance from response
             setUser(prev => ({
                 ...prev,
-                balance: data.balance
+                balance: data.balanceAfterPurchase,
+                totalBalance: data.balanceAfterPurchase
             }));
 
-            // Track participation for notifications
-            if (data.currentRound?.roundNumber) {
-                setParticipatedRounds(prev => {
-                    const newSet = new Set(prev);
-                    newSet.add(data.currentRound.roundNumber);
-                    return newSet;
-                });
+            // Immediate Result Notification
+            if (data.rank > 0) {
+                toast.success(`🎉 당첨! ${data.rank}등! 당첨금: ${data.prizeAmount.toLocaleString()}원`);
+            } else {
+                toast.info(`낙첨되었습니다. 다음 기회에!`);
             }
 
             return true;
