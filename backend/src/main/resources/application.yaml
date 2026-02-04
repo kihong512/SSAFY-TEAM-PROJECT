@@ -61,3 +61,8 @@ management:
   endpoint:
     prometheus:
       enabled: true
+
+# Game Configuration
+game:
+  initial-balance: 10000000
+  ticket-price: 1000000

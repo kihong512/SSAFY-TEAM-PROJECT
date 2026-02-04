@@ -16,11 +16,14 @@ public class GameStateService {
 
     private final GameStateRepository gameStateRepository;
     private static final Long STATE_ID = 1L;
-    private static final LocalDate DEFAULT_START_DATE = LocalDate.of(2023, 1, 1);
+    private static final LocalDate DEFAULT_START_DATE = LocalDate.of(2027, 12, 31);
     private static final int DEFAULT_SPEED = 26;
 
-    private static final java.math.BigDecimal DEFAULT_INITIAL_CAPITAL = new java.math.BigDecimal("10000000"); // 1000만원
-    private static final java.math.BigDecimal DEFAULT_TICKET_PRICE = new java.math.BigDecimal("1000000"); // 100만원
+    @org.springframework.beans.factory.annotation.Value("${game.initial-balance:10000000}")
+    private java.math.BigDecimal defaultInitialCapital;
+
+    @org.springframework.beans.factory.annotation.Value("${game.ticket-price:1000000}")
+    private java.math.BigDecimal defaultTicketPrice;
 
     @Transactional
     public GameState getOrCreateState() {
@@ -31,28 +34,27 @@ public class GameStateService {
                             .id(STATE_ID)
                             .isPlaying(false)
                             .gameDate(DEFAULT_START_DATE)
+                            .startDate(DEFAULT_START_DATE)
                             .gameSpeed(DEFAULT_SPEED)
-                            .initialCapital(DEFAULT_INITIAL_CAPITAL)
-                            .lotteryTicketPrice(DEFAULT_TICKET_PRICE)
+                            .initialCapital(defaultInitialCapital)
+                            .lotteryTicketPrice(defaultTicketPrice)
                             .build());
                 });
 
         // [Self-Repair] DB 마이그레이션 등으로 인해 0원으로 초기화된 경우 복구
         boolean needSave = false;
         if (state.getInitialCapital() == null || state.getInitialCapital().compareTo(java.math.BigDecimal.ZERO) == 0) {
-            state.updateSettings(DEFAULT_INITIAL_CAPITAL, state.getLotteryTicketPrice());
+            state.updateSettings(defaultInitialCapital, state.getLotteryTicketPrice());
             needSave = true;
-            log.warn("DYNA: Repaired Initial Capital to default {}", DEFAULT_INITIAL_CAPITAL);
+            log.warn("DYNA: Repaired Initial Capital to default {}", defaultInitialCapital);
         }
         if (state.getLotteryTicketPrice() == null
                 || state.getLotteryTicketPrice().compareTo(java.math.BigDecimal.ZERO) == 0) {
             // updateSettings overwrites both, so be careful.
-            // Better to use specific setters if available or updateSettings with current
-            // values.
             // checking state.getInitialCapital() again in case it was just updated.
-            state.updateSettings(state.getInitialCapital(), DEFAULT_TICKET_PRICE);
+            state.updateSettings(state.getInitialCapital(), defaultTicketPrice);
             needSave = true;
-            log.warn("DYNA: Repaired Lottery Ticket Price to default {}", DEFAULT_TICKET_PRICE);
+            log.warn("DYNA: Repaired Lottery Ticket Price to default {}", defaultTicketPrice);
         }
 
         if (needSave) {
@@ -65,7 +67,7 @@ public class GameStateService {
     @Transactional
     public void updateState(Boolean isPlaying, LocalDate gameDate, Integer gameSpeed, LocalDate autoStopDate) {
         GameState state = getOrCreateState();
-        state.update(isPlaying, gameDate, gameSpeed, autoStopDate);
+        state.update(isPlaying, gameDate, gameSpeed, autoStopDate, null);
         gameStateRepository.save(state);
     }
 
@@ -134,6 +136,15 @@ public class GameStateService {
     @Transactional(readOnly = true)
     public java.math.BigDecimal getScheduledLotteryTicketPrice() {
         return getOrCreateState().getScheduledLotteryTicketPrice();
+    }
+
+    @Transactional(readOnly = true)
+    public LocalDate getStartDate() {
+        GameState state = getOrCreateState();
+        if (state.getStartDate() == null) {
+            return DEFAULT_START_DATE;
+        }
+        return state.getStartDate();
     }
 
     @Transactional(readOnly = true)

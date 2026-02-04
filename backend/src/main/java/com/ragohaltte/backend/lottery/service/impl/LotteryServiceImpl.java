@@ -99,11 +99,12 @@ public class LotteryServiceImpl implements LotteryService {
         }
 
         boolean isWinner = rank > 0;
-        // isClaimed check:
-        // Winner -> false (needs to claim)
-        // Loser -> true (auto-claimed/ignore)
-        boolean isClaimed = !isWinner; 
-
+        
+        // [Revert] No auto-deposit. Prizes accumulate for manual claim.
+        // if (isWinner && prize.compareTo(BigDecimal.ZERO) > 0) {
+        //    user.deposit(prize);
+        // }
+        
         // 5. Save Ticket
         // Sort for storage string
         List<Integer> sortedUserNumbers = new ArrayList<>(numbers);
@@ -119,9 +120,9 @@ public class LotteryServiceImpl implements LotteryService {
                 .winningNumbers(winNumStr)
                 .rank(rank)
                 .prizeAmount(prize) // 당첨금
-                .isClaimed(matches != 5 && matches != 4 && matches != 3) // 5,4,3등은 수령 필요
-                .purchasePrice(currentPrice) // [Fix] Set Purchase Price
-                .ticketNumber(UUID.randomUUID().toString()) // [Fix] Set Ticket Number
+                .isClaimed(!isWinner) // [Fix] Winners -> false (Wait for claim), Losers -> true (Done)
+                .purchasePrice(currentPrice)
+                .ticketNumber(UUID.randomUUID().toString())
                 .build();
         
         ticketRepository.save(ticket);
@@ -132,9 +133,9 @@ public class LotteryServiceImpl implements LotteryService {
                 .winningNumbers(winningNumbers)
                 .rank(rank)
                 .prizeAmount(prize)
-                .cost(currentPrice) // Actual cost
-                .balanceAfterPurchase(user.getTotalBalance())
-                .purchasedAt(ticket.getUpdatedAt()) // BaseTimeEntity
+                .cost(currentPrice)
+                .balanceAfterPurchase(user.getTotalBalance()) // Prize not added yet
+                .purchasedAt(ticket.getUpdatedAt())
                 .build();
     }
 

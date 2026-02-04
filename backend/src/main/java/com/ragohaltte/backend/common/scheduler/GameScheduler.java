@@ -45,7 +45,6 @@ public class GameScheduler {
 
     private static final String GAME_DATE_KEY = "GAME:CURRENT_DATE";
     private static final String ASSET_PRICE_KEY_PREFIX = "asset:price:";
-    private static final LocalDate START_DATE = LocalDate.of(2023, 1, 1); // Mock Start Date
 
     private java.util.concurrent.atomic.AtomicBoolean isRunning = new java.util.concurrent.atomic.AtomicBoolean(false);
     private LocalDate autoStopDate = null;
@@ -107,7 +106,7 @@ public class GameScheduler {
 
     public LocalDate getCurrentGameDate() {
         Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
-        String dateStr = dateObj != null ? dateObj.toString() : START_DATE.toString();
+        String dateStr = dateObj != null ? dateObj.toString() : gameStateService.getStartDate().toString();
         return LocalDate.parse(dateStr);
     }
 
