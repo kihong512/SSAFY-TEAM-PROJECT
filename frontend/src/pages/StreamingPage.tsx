@@ -38,6 +38,7 @@ export function StreamingPage() {
     const isBroadcaster = isOwner;
 
     const [showConfirm, setShowConfirm] = useState(false);
+    const [isStarting, setIsStarting] = useState(false); // [Added] Loading state
 
     // Viewer Only State
     // const [viewerClient, setViewerClient] = useState<IAgoraRTCClient | null>(null); // Removed: Client is now managed inside useEffect
@@ -131,10 +132,16 @@ export function StreamingPage() {
     }, [isGlobalBroadcasting, localVideoTrack]);
 
     const handleStartBroadcast = async () => {
+        // [UI Feedback] Close modal immediately and show loading state
+        setShowConfirm(false);
+        setIsStarting(true);
+
         try {
             await startGlobalBroadcast(`${user.nickname}'s Stream`);
-            setShowConfirm(false);
+            // Success: isStarting remains true until isGlobalBroadcasting becomes true (handled by useEffect or context)
+            setIsStarting(false);
         } catch (err: any) {
+            setIsStarting(false); // Reset loading on error
             if (err.name === 'NotAllowedError' || err.message?.includes('Permission denied')) {
 
                 return;
@@ -236,13 +243,22 @@ export function StreamingPage() {
                                                             }
                                                             setShowConfirm(true);
                                                         }}
-                                                        disabled={!user.emailVerified}
-                                                        className={`group relative ${!user.emailVerified ? 'opacity-50 cursor-not-allowed grayscale' : ''}`}
+                                                        disabled={!user.emailVerified || isStarting}
+                                                        className={`group relative ${(!user.emailVerified || isStarting) ? 'opacity-50 cursor-not-allowed grayscale' : ''}`}
                                                     >
                                                         <div className={`absolute inset-0 bg-red-600 blur-xl opacity-50 group-hover:opacity-100 transition-opacity animate-pulse ${!user.emailVerified ? 'hidden' : ''}`}></div>
                                                         <div className="relative bg-red-500 hover:bg-red-600 text-white text-3xl px-8 py-4 border-[4px] border-white shadow-[0_0_20px_rgba(239,68,68,0.6)] active:scale-95 transition-all flex items-center gap-3">
-                                                            <div className="w-4 h-4 bg-white rounded-lg animate-bounce"></div>
-                                                            START BROADCAST
+                                                            {isStarting ? (
+                                                                <>
+                                                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                                                    STARTING...
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <div className="w-4 h-4 bg-white rounded-lg animate-bounce"></div>
+                                                                    START BROADCAST
+                                                                </>
+                                                            )}
                                                         </div>
                                                     </button>
                                                 </div>

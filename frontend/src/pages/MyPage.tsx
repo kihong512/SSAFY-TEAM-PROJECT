@@ -648,11 +648,11 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                                 {tx.stockName || getStock(tx.stockId)?.name}
                                                             </td>
                                                             <td className="py-2 text-center">
-                                                                <span className={`text-[10px] px-2 py-0.5 rounded font-semibold ${tx.type === 'buy'
-                                                                    ? 'bg-blue-100 text-blue-700'
-                                                                    : 'bg-red-100 text-red-700'
+                                                                <span className={`text-[10px] px-2 py-0.5 rounded font-semibold ${tx.type === 'BUY' ? 'bg-blue-100 text-blue-700' :
+                                                                        tx.type === 'REWARD' ? 'bg-purple-100 text-purple-700' :
+                                                                            'bg-red-100 text-red-700'
                                                                     }`}>
-                                                                    {tx.type === 'buy' ? '매수' : '매도'}
+                                                                    {tx.type === 'BUY' ? '매수' : tx.type === 'REWARD' ? '보상' : '매도'}
                                                                 </span>
                                                             </td>
                                                             <td className="py-2 text-center text-[#314158] font-semibold">

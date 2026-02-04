@@ -28,6 +28,7 @@ public class AssetService {
     private final PriceHistoryRepository priceHistoryRepository;
     private final NewsRepository newsRepository;
     private final RedisTemplate<String, Object> redisTemplate;
+    private final com.ragohaltte.backend.common.service.GameStateService gameStateService;
     
     private static final String PRICE_KEY_PREFIX = "asset:price:";
     private static final String GAME_DATE_KEY = "GAME:CURRENT_DATE";
@@ -37,7 +38,7 @@ public class AssetService {
         Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
         java.time.LocalDate currentDate = (dateObj != null) 
             ? java.time.LocalDate.parse(dateObj.toString()) 
-            : java.time.LocalDate.of(2023, 1, 1);
+            : gameStateService.getStartDate();
         
         List<Asset> assets;
         
@@ -177,7 +178,7 @@ public class AssetService {
         Object dateObj = redisTemplate.opsForValue().get(GAME_DATE_KEY);
         java.time.LocalDate gameDate = (dateObj != null) 
             ? java.time.LocalDate.parse(dateObj.toString()) 
-            : java.time.LocalDate.of(2023, 1, 1); // Default start date
+            : gameStateService.getStartDate(); // Default start date
 
         // Fix: Use findLatestByAssetIdAndDate to respect game time
         List<PriceHistory> history = priceHistoryRepository.findLatestByAssetIdAndDate(assetId, gameDate, PageRequest.of(0, 1));

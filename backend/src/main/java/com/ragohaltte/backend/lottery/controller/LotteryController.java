@@ -28,6 +28,7 @@ public class LotteryController {
 
     @PostMapping("/buy")
     @Operation(summary = "로또 5/30 구매 (번호 지정)", description = "1~30 사이의 번호 5개를 선택하여 구매합니다.")
+    @com.ragohaltte.backend.common.annotation.RateLimit(key = "lottery_buy", limit = 1, period = 1)
     public ResponseEntity<LotteryBuyResponse> buyLottery(@Valid @RequestBody LotteryBuyRequest request) {
         Long userId = getCurrentUserId();
         LotteryBuyResponse response = lotteryService.buyTickets(userId, request);
