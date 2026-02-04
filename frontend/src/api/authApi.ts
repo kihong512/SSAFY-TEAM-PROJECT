@@ -30,3 +30,15 @@ export const upgradeAccount = async (data: { loginId: string; password: string; 
 export const logout = async () => {
     await axiosClient.post('/auth/logout');
 };
+
+// 비밀번호 재설정 요청
+export const requestPasswordReset = async (email: string) => {
+    const response = await axiosClient.post('/auth/password/reset/request', { email });
+    return response.status === 200;
+};
+
+// 비밀번호 재설정 확인 및 변경
+export const confirmPasswordReset = async (data: { email: string; code: string; newPassword: string }) => {
+    const response = await axiosClient.post('/auth/password/reset/confirm', data);
+    return response.status === 200;
+};
