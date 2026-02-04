@@ -21,6 +21,8 @@ export interface User {
     transactions: Transaction[];
     bankruptcyCount: number;
     isStreaming?: boolean;
+    emailVerified?: boolean;
+    canStream?: boolean;
 }
 
 export interface PortfolioItem {

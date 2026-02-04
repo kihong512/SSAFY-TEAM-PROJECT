@@ -61,6 +61,10 @@ public class BroadcastServiceImpl implements BroadcastService {
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + request.getUserId()));
 
         // 2. 방송 권한 체크
+        if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+             throw new IllegalStateException("이메일 인증이 완료되지 않았습니다. 방송을 시작하려면 이메일을 인증해주세요.");
+        }
+
         if (!user.getCanStream()) {
             throw new IllegalStateException("방송 권한이 없습니다. 관리자에게 문의하세요.");
         }

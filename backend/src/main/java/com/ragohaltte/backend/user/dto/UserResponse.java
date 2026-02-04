@@ -18,6 +18,8 @@ public class UserResponse {
     private BigDecimal roi;
     private Integer rank;
     private Boolean isStreaming;
+    private Boolean emailVerified;
+    private Boolean canStream;
     private String token; // JWT Token
 
     public static UserResponse from(User user) {
@@ -35,6 +37,9 @@ public class UserResponse {
                 .totalBalance(user.getTotalBalance())
                 .initialBalance(user.getInitialBalance())
                 .roi(roi)
+                .emailVerified(user.getEmailVerified()) // [Added] 이메일 인증 여부
+                .canStream(user.getCanStream()) // [Added] 방송 권한 여부
+                .isStreaming(user.getIsStreaming()) // [Added] 방송 중 여부
                 .token(token)
                 .build();
     }

@@ -95,4 +95,22 @@ public class AuthController {
                 .header(org.springframework.http.HttpHeaders.SET_COOKIE, cookie.toString())
                 .body(Map.of("message", "Logged out successfully"));
     }
+
+    /**
+     * 비밀번호 재설정 요청
+     */
+    @PostMapping("/password/reset/request")
+    public ResponseEntity<?> requestPasswordReset(@RequestBody com.ragohaltte.backend.user.dto.password.RequestPasswordResetRequest request) {
+        authService.requestPasswordReset(request);
+        return ResponseEntity.ok(Map.of("message", "Verification code sent"));
+    }
+
+    /**
+     * 비밀번호 재설정 확인 및 변경
+     */
+    @PostMapping("/password/reset/confirm")
+    public ResponseEntity<?> confirmPasswordReset(@RequestBody com.ragohaltte.backend.user.dto.password.ConfirmPasswordResetRequest request) {
+        authService.confirmPasswordReset(request);
+        return ResponseEntity.ok(Map.of("message", "Password reset successfully"));
+    }
 }
