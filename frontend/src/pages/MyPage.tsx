@@ -41,6 +41,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     // Lottery State
     const [localUnclaimedAmount, setLocalUnclaimedAmount] = useState(0);
     const [myTickets, setMyTickets] = useState<LotteryMyTicket[]>([]);
+    const [lotteryTab, setLotteryTab] = useState<'center' | 'history'>('center');
 
 
     const [linkEmail, setLinkEmail] = useState("");
@@ -730,96 +731,122 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
                     {/* 2. Lottery Center */}
                     <div className={`bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[360px] ${activeTab !== "lottery" ? "hidden lg:flex" : ""}`}>
-                        {/* Header */}
-                        <div className="flex items-center gap-2 px-4 py-2 border-b border-slate-100">
-                            <Coins size={18} className="text-amber-600" />
-                            <span className="text-sm font-semibold text-slate-700">복권 센터</span>
+                        {/* Tab Header */}
+                        <div className="flex items-center px-4 pt-3 border-b border-slate-100 gap-4">
+                            <button
+                                onClick={() => setLotteryTab('center')}
+                                className={`pb-2 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5 ${lotteryTab === 'center'
+                                    ? "border-amber-500 text-slate-800"
+                                    : "border-transparent text-slate-400 hover:text-slate-600"
+                                    }`}
+                            >
+                                <Coins size={16} className={lotteryTab === 'center' ? "text-amber-500" : "text-slate-400"} />
+                                복권 센터
+                            </button>
+                            <button
+                                onClick={() => setLotteryTab('history')}
+                                className={`pb-2 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5 ${lotteryTab === 'history'
+                                    ? "border-amber-500 text-slate-800"
+                                    : "border-transparent text-slate-400 hover:text-slate-600"
+                                    }`}
+                            >
+                                <Wallet size={16} className={lotteryTab === 'history' ? "text-amber-500" : "text-slate-400"} />
+                                복권 기록
+                            </button>
                         </div>
 
-                        <div className="h-full flex flex-col p-2">
-                            {/* Winnings Section */}
-                            <div className={`rounded-xl mb-2 overflow-hidden transition-all duration-300 ${localUnclaimedAmount > 0
-                                ? 'bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 shadow-[0_8px_20px_rgba(251,191,36,0.6)] border-2 border-amber-300'
-                                : 'bg-slate-100 border border-slate-200'}`}>
-                                <div className="px-4 py-1 flex flex-col gap-2">
-                                    {/* Prize Label */}
-                                    <div className="flex items-center justify-center gap-2">
-                                        <Coins size={18} className={localUnclaimedAmount > 0 ? "text-white" : "text-slate-400"} />
-                                        <span className={`text-xs font-bold uppercase tracking-wide ${localUnclaimedAmount > 0 ? 'text-white' : 'text-slate-500'}`}>
-                                            미수령 상금
-                                        </span>
-                                    </div>
-
-                                    {/* Prize Amount - Centered */}
-                                    <div className={`text-center text-2xl font-bold tabular-nums ${localUnclaimedAmount > 0 ? 'text-white drop-shadow-lg' : 'text-slate-600'}`}>
-                                        ₩{localUnclaimedAmount.toLocaleString()}
-                                    </div>
-
-                                    {/* Claim Button */}
-                                    <button
-                                        disabled={localUnclaimedAmount === 0}
-                                        onClick={handleClaim}
-                                        className={`w-full py-2 px-4 rounded-lg font-bold text-xs uppercase tracking-wide transition-all ${localUnclaimedAmount > 0
-                                            ? 'bg-white text-amber-600 hover:bg-amber-50 shadow-md hover:shadow-xl hover:scale-105 active:scale-95 cursor-pointer'
-                                            : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                                            }`}
-                                    >
-                                        {localUnclaimedAmount > 0 ? '💰 지금 수령하기' : '수령할 상금 없음'}
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Ticket History Archive */}
-                            <div className="flex-1 min-h-0 flex flex-col">
-                                <div className="flex items-center gap-2 mb-2 pb-2 border-b border-slate-100">
-                                    <Wallet size={16} className="text-slate-500" />
-                                    <span className="text-sm font-semibold text-slate-600">티켓 기록</span>
-
-                                </div>
-                                <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-2">
-                                    {myTickets.length === 0 ? (
-                                        <div className="text-center text-slate-400 font-medium py-2">티켓 기록이 없습니다</div>
-                                    ) : (
-                                        myTickets.map((ticket) => (
-                                            <div key={ticket.ticketId} className="bg-slate-50 rounded-lg p-3 border border-slate-100 flex items-center justify-between">
-                                                <div className="flex flex-col gap-1">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-xs font-bold text-slate-500">
-                                                            {new Date(ticket.purchaseTime).toLocaleDateString()}
-                                                        </span>
-                                                        <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${ticket.rank > 0
-                                                            ? "bg-amber-100 text-amber-600"
-                                                            : "bg-slate-200 text-slate-500"
-                                                            }`}>
-                                                            {ticket.rank > 0 ? `${ticket.rank}등 당첨` : "낙첨"}
-                                                        </span>
-                                                    </div>
-                                                    <div className="flex gap-1">
-                                                        {ticket.userNumbers.map((num, idx) => (
-                                                            <span key={idx} className={`w-5 h-5 flex items-center justify-center rounded-full text-[10px] font-bold ${ticket.winningNumbers.includes(num)
-                                                                ? "bg-amber-500 text-white"
-                                                                : "bg-white border border-slate-200 text-slate-600"
-                                                                }`}>
-                                                                {num}
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                                {ticket.rank > 0 && (
-                                                    <div className="text-right">
-                                                        <span className="block text-xs text-slate-400">당첨금</span>
-                                                        <span className="text-sm font-bold text-amber-600">₩{ticket.prizeAmount.toLocaleString()}</span>
-                                                    </div>
-                                                )}
+                        <div className="flex-1 min-h-0 flex flex-col p-4">
+                            {/* Winnings Section (Tab: center) */}
+                            {lotteryTab === 'center' && (
+                                <div className="flex flex-col h-full items-center justify-center animate-in fade-in duration-300">
+                                    <div className={`w-full max-w-sm rounded-xl overflow-hidden transition-all duration-300 ${localUnclaimedAmount > 0
+                                        ? 'bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 shadow-[0_8px_20px_rgba(251,191,36,0.6)] border-2 border-amber-300'
+                                        : 'bg-slate-100 border border-slate-200'}`}>
+                                        <div className="px-6 py-6 flex flex-col gap-4">
+                                            {/* Prize Label */}
+                                            <div className="flex items-center justify-center gap-2">
+                                                <Coins size={24} className={localUnclaimedAmount > 0 ? "text-white" : "text-slate-400"} />
+                                                <span className={`text-sm font-bold uppercase tracking-wide ${localUnclaimedAmount > 0 ? 'text-white' : 'text-slate-500'}`}>
+                                                    미수령 상금
+                                                </span>
                                             </div>
-                                        ))
+
+                                            {/* Prize Amount - Centered */}
+                                            <div className={`text-center text-3xl font-bold tabular-nums py-2 ${localUnclaimedAmount > 0 ? 'text-white drop-shadow-lg' : 'text-slate-600'}`}>
+                                                ₩{localUnclaimedAmount.toLocaleString()}
+                                            </div>
+
+                                            {/* Claim Button */}
+                                            <button
+                                                disabled={localUnclaimedAmount === 0}
+                                                onClick={handleClaim}
+                                                className={`w-full py-3 px-4 rounded-lg font-bold text-sm uppercase tracking-wide transition-all ${localUnclaimedAmount > 0
+                                                    ? 'bg-white text-amber-600 hover:bg-amber-50 shadow-md hover:shadow-xl hover:scale-105 active:scale-95 cursor-pointer'
+                                                    : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                                                    }`}
+                                            >
+                                                {localUnclaimedAmount > 0 ? '💰 지금 수령하기' : '수령할 상금 없음'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                    {localUnclaimedAmount === 0 && (
+                                        <p className="mt-4 text-xs text-slate-400">당첨된 복권이 있으면 여기에 표시됩니다.</p>
                                     )}
                                 </div>
-                            </div>
+                            )}
+
+                            {/* Ticket History Archive (Tab: history) */}
+                            {lotteryTab === 'history' && (
+                                <div className="flex-1 min-h-0 flex flex-col animate-in fade-in duration-300">
+                                    <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-2">
+                                        {myTickets.length === 0 ? (
+                                            <div className="h-full flex items-center justify-center text-slate-400 text-sm font-medium">
+                                                구매한 티켓 기록이 없습니다
+                                            </div>
+                                        ) : (
+                                            myTickets.map((ticket) => (
+                                                <div key={ticket.ticketId} className="bg-slate-50 rounded-lg p-3 border border-slate-100 flex items-center justify-between hover:border-amber-200 transition-colors">
+                                                    <div className="flex flex-1 gap-1 flex-col">
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="text-xs font-bold text-slate-500">
+                                                                {new Date(ticket.purchaseTime).toLocaleDateString()}
+                                                            </span>
+                                                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${ticket.rank > 0
+                                                                ? "bg-amber-100 text-amber-600"
+                                                                : "bg-slate-200 text-slate-500"
+                                                                }`}>
+                                                                {ticket.rank > 0 ? `${ticket.rank}등` : "낙첨"}
+                                                            </span>
+                                                        </div>
+                                                        <div className="flex gap-1.5 mt-1">
+                                                            {ticket.userNumbers.map((num, idx) => (
+                                                                <span key={idx} className={`w-6 h-6 flex items-center justify-center rounded-full text-[11px] font-bold shadow-sm ${ticket.winningNumbers.includes(num)
+                                                                    ? "bg-amber-500 text-white"
+                                                                    : "bg-white border border-slate-200 text-slate-600"
+                                                                    }`}>
+                                                                    {num}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                    {ticket.rank > 0 && (
+                                                        <div className="text-right pl-2">
+                                                            <span className="block text-[10px] text-slate-400">당첨금</span>
+                                                            <span className="text-sm font-bold text-amber-600">₩{ticket.prizeAmount.toLocaleString()}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ))
+                                        )}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
             </div>
+
+
 
 
 
