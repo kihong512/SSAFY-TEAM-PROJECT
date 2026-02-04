@@ -268,7 +268,17 @@ export function Header() {
 
                                 <div className="w-[1px] lg:w-[2px] h-6 lg:h-8 bg-gradient-to-b from-transparent via-gray-600 to-transparent group-hover:via-blue-400 shrink-0 hidden xs:block mx-6 lg:mx-10"></div>
 
-                                <div className="flex items-center gap-3 lg:gap-9 flex-[2] lg:flex-[4] min-w-0 pl-15">
+                                <div className="flex flex-row items-center justify-between gap-2 lg:gap-4 flex-[4] lg:flex-[8] min-w-0 pl-4">
+                                    <div className="flex flex-col items-start justify-center min-w-0 whitespace-nowrap">
+                                        <span className="text-[clamp(7px,1.1vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors whitespace-nowrap">총 자산</span>
+                                        <span className="text-[clamp(12px,1.1vw,18px)] font-bold text-gray-900 group-hover:!text-[#1E40AF] transition-colors truncate lg:w-full">
+                                            ₩{Math.floor(user.balance + user.portfolio.reduce((sum, item) => {
+                                                const stock = stocks.find(s => s.id === item.stockId);
+                                                return sum + (item.quantity * (stock?.price || item.averagePrice));
+                                            }, 0)).toLocaleString()}
+                                        </span>
+                                    </div>
+                                    <div className="w-[1px] h-4 bg-gray-200 mx-2"></div>
                                     <div className="flex flex-col items-start justify-center min-w-0 whitespace-nowrap">
                                         <span className="text-[clamp(7px,1.1vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors whitespace-nowrap">예수금</span>
                                         <span className="text-[clamp(12px,1.1vw,18px)] font-bold text-gray-900 group-hover:!text-[#1E40AF] transition-colors truncate lg:w-full">₩{Math.floor(user.balance).toLocaleString()}</span>
