@@ -41,6 +41,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     // Lottery State
     const [localUnclaimedAmount, setLocalUnclaimedAmount] = useState(0);
     const [myTickets, setMyTickets] = useState<LotteryMyTicket[]>([]);
+    const [lotteryTab, setLotteryTab] = useState<'center' | 'history'>('center');
 
 
     const [linkEmail, setLinkEmail] = useState("");
@@ -730,367 +731,390 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
                     {/* 2. Lottery Center */}
                     <div className={`bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-[360px] ${activeTab !== "lottery" ? "hidden lg:flex" : ""}`}>
-                        {/* Header */}
-                        <div className="flex items-center gap-2 px-4 py-2 border-b border-slate-100">
-                            <Coins size={18} className="text-amber-600" />
-                            <span className="text-sm font-semibold text-slate-700">복권 센터</span>
-                        </div>
-
-                        <div className="h-full flex flex-col p-2">
-                            {/* Winnings Section */}
-                            <div className={`rounded-xl mb-2 overflow-hidden transition-all duration-300 ${localUnclaimedAmount > 0
-                                ? 'bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 shadow-[0_8px_20px_rgba(251,191,36,0.6)] border-2 border-amber-300'
-                                : 'bg-slate-100 border border-slate-200'}`}>
-                                <div className="px-4 py-1 flex flex-col gap-2">
-                                    {/* Prize Label */}
-                                    <div className="flex items-center justify-center gap-2">
-                                        <Coins size={18} className={localUnclaimedAmount > 0 ? "text-white" : "text-slate-400"} />
-                                        <span className={`text-xs font-bold uppercase tracking-wide ${localUnclaimedAmount > 0 ? 'text-white' : 'text-slate-500'}`}>
-                                            미수령 상금
-                                        </span>
-                                    </div>
-
-                                    {/* Prize Amount - Centered */}
-                                    <div className={`text-center text-2xl font-bold tabular-nums ${localUnclaimedAmount > 0 ? 'text-white drop-shadow-lg' : 'text-slate-600'}`}>
-                                        ₩{localUnclaimedAmount.toLocaleString()}
-                                    </div>
-
-                                    {/* Claim Button */}
-                                    <button
-                                        disabled={localUnclaimedAmount === 0}
-                                        onClick={handleClaim}
-                                        className={`w-full py-2 px-4 rounded-lg font-bold text-xs uppercase tracking-wide transition-all ${localUnclaimedAmount > 0
-                                            ? 'bg-white text-amber-600 hover:bg-amber-50 shadow-md hover:shadow-xl hover:scale-105 active:scale-95 cursor-pointer'
-                                            : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                                            }`}
-                                    >
-                                        {localUnclaimedAmount > 0 ? '💰 지금 수령하기' : '수령할 상금 없음'}
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Ticket History Archive */}
-                            <div className="flex-1 min-h-0 flex flex-col">
-                                <div className="flex items-center gap-2 mb-2 pb-2 border-b border-slate-100">
-                                    <Wallet size={16} className="text-slate-500" />
-                                    <span className="text-sm font-semibold text-slate-600">티켓 기록</span>
-
-                                </div>
-                                <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-2">
-                                    {myTickets.length === 0 ? (
-                                        <div className="text-center text-slate-400 font-medium py-2">티켓 기록이 없습니다</div>
-                                    ) : (
-                                        myTickets.map((ticket) => (
-                                            <div key={ticket.ticketId} className="bg-slate-50 rounded-lg p-3 border border-slate-100 flex items-center justify-between">
-                                                <div className="flex flex-col gap-1">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-xs font-bold text-slate-500">
-                                                            {new Date(ticket.purchaseTime).toLocaleDateString()}
-                                                        </span>
-                                                        <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${ticket.rank > 0
-                                                            ? "bg-amber-100 text-amber-600"
-                                                            : "bg-slate-200 text-slate-500"
-                                                            }`}>
-                                                            {ticket.rank > 0 ? `${ticket.rank}등 당첨` : "낙첨"}
-                                                        </span>
-                                                    </div>
-                                                    <div className="flex gap-1">
-                                                        {ticket.userNumbers.map((num, idx) => (
-                                                            <span key={idx} className={`w-5 h-5 flex items-center justify-center rounded-full text-[10px] font-bold ${ticket.winningNumbers.includes(num)
-                                                                ? "bg-amber-500 text-white"
-                                                                : "bg-white border border-slate-200 text-slate-600"
-                                                                }`}>
-                                                                {num}
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                                {ticket.rank > 0 && (
-                                                    <div className="text-right">
-                                                        <span className="block text-xs text-slate-400">당첨금</span>
-                                                        <span className="text-sm font-bold text-amber-600">₩{ticket.prizeAmount.toLocaleString()}</span>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ))
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-
-
-
-
-
-
-            {/* Bankruptcy Dialog */}
-            < Dialog open={isBankruptcyOpen} onOpenChange={setIsBankruptcyOpen} >
-                <DialogContent className="border-red-300 bg-white text-slate-900">
-                    <DialogHeader>
-                        <DialogTitle className="text-2xl text-red-600 font-bold text-center">경고: 회원 탈퇴 (파산 선언)</DialogTitle>
-                        <DialogDescription className="text-slate-600 text-center">
-                            이 작업은 되돌릴 수 없습니다. 모든 자산, 거래 내역, 업적이 <strong>영구 삭제</strong>되며 복구할 수 없습니다.
-                            <br /><br />
-                            정말로 파산 신고를 하고 탈퇴하시겠습니까?
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter className="sm:justify-center gap-4 mt-4">
-                        <Button variant="outline" onClick={() => setIsBankruptcyOpen(false)} className="border-slate-300 text-slate-700 hover:bg-slate-100">취소</Button>
-                        <Button variant="destructive" onClick={onBankruptcy} className="bg-red-600 hover:bg-red-700 text-white font-semibold">파산 신고 및 탈퇴</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog >
-
-            {/* Settings Dialog (Link Account & Edit Profile) */}
-            < Dialog open={isEditProfileOpen} onOpenChange={(open) => {
-                setIsEditProfileOpen(open);
-                if (!open) {
-                    // Reset state when dialog closes
-                    setIsEditUnlocked(false);
-                    setEditCurrentPassword("");
-                    setEditNewPassword("");
-                    setEditNickname(user.nickname); // Reset nickname to current user nickname
-                }
-            }
-            }>
-                <DialogContent className="bg-white border-slate-200 text-slate-900">
-                    <DialogHeader>
-                        <DialogTitle className="text-xl font-bold text-slate-900">사용자 설정</DialogTitle>
-                        <DialogDescription className="text-slate-500 sr-only">
-                            내 정보를 수정하거나 계정을 관리합니다.
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <div className="space-y-6 py-4">
-                        {/* Edit Profile Section - Hidden for GUESTS */}
-                        {user.role !== 'GUEST' && (
-                            <div className="space-y-4">
-                                <div className="space-y-2">
-                                    <Label>현재 비밀번호 (필수)</Label>
-                                    <Input
-                                        type="password"
-                                        value={editCurrentPassword}
-                                        onChange={(e) => setEditCurrentPassword(e.target.value)}
-                                        placeholder="현재 비밀번호를 입력하세요"
-                                        className="bg-white border-slate-300"
-                                    />
-                                </div>
-                                {!isEditUnlocked ? (
-                                    <Button onClick={handleUnlockEdit} className="w-full bg-slate-600 hover:bg-slate-700 text-white font-semibold">
-                                        수정 잠금 해제
-                                    </Button>
-                                ) : (
-                                    <>
-                                        <div className="space-y-2">
-                                            <Label>새 닉네임</Label>
-                                            <Input
-                                                value={editNickname}
-                                                onChange={(e) => setEditNickname(e.target.value)}
-                                                className="bg-white border-slate-300"
-                                            />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label>새 비밀번호</Label>
-                                            <Input
-                                                type="password"
-                                                value={editNewPassword}
-                                                onChange={(e) => setEditNewPassword(e.target.value)}
-                                                className="bg-white border-slate-300"
-                                                placeholder="비워두면 기존 비밀번호 유지"
-                                            />
-                                        </div>
-                                        <Button onClick={handleSaveProfile} className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold">
-                                            변경사항 저장
-                                        </Button>
-                                    </>
-                                )}
-                            </div>
-                        )}
-
-                        {/* Guest Message */}
-                        {user.role === 'GUEST' && (
-                            <div className="bg-amber-50 p-4 rounded-lg border border-amber-200 text-sm text-amber-800">
-                                <div className="flex items-center gap-2 font-bold mb-1">
-                                    <AlertTriangle size={16} />
-                                    <span>게스트 계정 안내</span>
-                                </div>
-                                <p>게스트 계정은 회원정보를 수정할 수 없습니다.<br />정식 계정으로 연동하여 더 많은 기능을 사용해보세요!</p>
-                            </div>
-                        )}
-
-                        {/* Danger Zone - Visible to ALL */}
-                        <div className="pt-6 border-t border-slate-200">
-                            <h4 className="flex items-center gap-2 text-red-600 font-semibold mb-4">
-                                <AlertTriangle size={16} /> 위험 구역
-                            </h4>
-                            <Button
-                                variant="destructive"
-                                className="w-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-semibold"
-                                onClick={() => {
-                                    setIsEditProfileOpen(false); // Close settings
-                                    setIsBankruptcyOpen(true); // Open bankruptcy warning
-                                }}
-                            >
-                                파산 선언
-                            </Button>
-                        </div>
-                    </div>
-
-                </DialogContent>
-            </Dialog >
-
-
-            {/* Link Account Wizard Dialog */}
-            < Dialog open={isLinkAccountOpen} onOpenChange={(open) => {
-                // 닫으려고 할 때 (open === false)
-                if (!open) {
-                    // 2단계 또는 3단계 진행 중이면 경고창 띄우기
-                    if (linkStep === "verify" || linkStep === "setup") {
-                        const confirmed = window.confirm(
-                            "계정 연동을 중단하시겠습니까?\n" +
-                            "진행 중인 인증 내역이 초기화됩니다.\n" +
-                            (linkStep === "verify"
-                                ? "이메일 인증을 다시 처음부터 진행해야 합니다."
-                                : "인증 코드를 다시 받아야 합니다.")
-                        );
-
-                        // 사용자가 취소를 선택하면 다이얼로그를 닫지 않음
-                        if (!confirmed) {
-                            return;
-                        }
-                    }
-
-                    // Reset state when dialog closes
-                    setLinkStep("email");
-                    setLinkEmail("");
-                    setEmailLocal("");
-                    setEmailDomain("");
-                    setLinkCode("");
-                    setLinkNickname(user.nickname || "");
-                    setLinkPassword("");
-                }
-
-                setIsLinkAccountOpen(open);
-            }}>
-                <DialogContent className="bg-white border-slate-200 text-slate-900">
-                    <DialogHeader>
-                        <DialogTitle className="text-xl font-bold text-[#333d4b]">계정 연동</DialogTitle>
-                        <DialogDescription className="text-slate-500">
-                            {linkStep === "email" ? "1/3 단계" : linkStep === "verify" ? "2/3 단계" : "3/3 단계"}
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    {linkStep === "email" && (
-                        <div className="space-y-4">
-                            <Label className="text-sm font-semibold text-slate-700">이메일 주소</Label>
-                            <div className="flex items-center gap-2">
-                                <Input
-                                    value={emailLocal}
-                                    onChange={(e) => setEmailLocal(e.target.value)}
-                                    placeholder="아이디"
-                                    className="bg-white border-slate-200 focus:border-blue-500 text-slate-900 flex-1"
-                                />
-                                <span className="text-slate-500 font-bold">@</span>
-                                <div className="flex-1 relative">
-                                    <Input
-                                        value={emailDomain}
-                                        onChange={(e) => setEmailDomain(e.target.value)}
-                                        placeholder="도메인 입력"
-                                        className="bg-white border-slate-200 focus:border-blue-500 text-slate-900 w-full"
-                                    />
-                                    <select
-                                        className="absolute top-0 right-0 h-full w-8 opacity-0 cursor-pointer"
-                                        onChange={(e) => {
-                                            if (e.target.value === "direct") {
-                                                setEmailDomain("");
-                                            } else {
-                                                setEmailDomain(e.target.value);
-                                            }
-                                        }}
-                                        value={["naver.com", "gmail.com", "daum.net", "hanmail.net", "kakao.com", "icloud.com"].includes(emailDomain) ? emailDomain : "direct"}
-                                    >
-                                        <option value="direct">직접 입력</option>
-                                        <option value="naver.com">naver.com</option>
-                                        <option value="gmail.com">gmail.com</option>
-                                        <option value="daum.net">daum.net</option>
-                                        <option value="hanmail.net">hanmail.net</option>
-                                        <option value="kakao.com">kakao.com</option>
-                                        <option value="icloud.com">icloud.com</option>
-                                    </select>
-                                    {/* Custom Dropdown Chevron */}
-                                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
-                                        <ChevronDown size={16} strokeWidth={5} />
-                                    </div>
-                                </div>
-                            </div>
-                            <Button
-                                onClick={handleLinkAccount}
-                                disabled={verificationCooldown > 0}
-                                className={`w-full font-semibold transition-all ${verificationCooldown > 0
-                                    ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
-                                    : 'bg-blue-600 hover:bg-blue-500 text-white cursor-pointer'
+                        {/* Tab Header */}
+                        <div className="flex items-center px-4 pt-3 border-b border-slate-100 gap-4">
+                            <button
+                                onClick={() => setLotteryTab('center')}
+                                className={`pb-2 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5 ${lotteryTab === 'center'
+                                    ? "border-amber-500 text-slate-800"
+                                    : "border-transparent text-slate-400 hover:text-slate-600"
                                     }`}
                             >
-                                {verificationCooldown > 0
-                                    ? `${verificationCooldown}초 후 재전송 가능`
-                                    : '인증 코드 전송'
-                                }
-                            </Button>
-                        </div>
-                    )}
-                    {linkStep === "verify" && (
-                        <div className="space-y-4">
-                            <Label className="text-sm font-semibold text-slate-700">인증 코드</Label>
-                            <Input
-                                value={linkCode}
-                                onChange={(e) => setLinkCode(e.target.value)}
-                                placeholder="123456"
-                                className="bg-white border-slate-200 focus:border-green-500 text-slate-900"
-                            />
-                            <Button
-                                onClick={handleLinkAccount}
-                                className="w-full bg-green-600 hover:bg-green-500 text-white font-semibold cursor-pointer"
+                                <Coins size={16} className={lotteryTab === 'center' ? "text-amber-500" : "text-slate-400"} />
+                                복권 센터
+                            </button>
+                            <button
+                                onClick={() => setLotteryTab('history')}
+                                className={`pb-2 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5 ${lotteryTab === 'history'
+                                    ? "border-amber-500 text-slate-800"
+                                    : "border-transparent text-slate-400 hover:text-slate-600"
+                                    }`}
                             >
-                                인증 확인
-                            </Button>
+                                <Wallet size={16} className={lotteryTab === 'history' ? "text-amber-500" : "text-slate-400"} />
+                                복권 기록
+                            </button>
                         </div>
-                    )}
-                    {linkStep === "setup" && (
-                        <div className="space-y-4">
-                            <div className="space-y-2">
-                                <Label className="text-sm font-semibold text-slate-700">닉네임</Label>
-                                <Input
-                                    value={linkNickname}
-                                    onChange={(e) => setLinkNickname(e.target.value)}
-                                    className="bg-white border-slate-200 focus:border-purple-500 text-slate-900"
-                                    placeholder="닉네임을 입력하세요"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-sm font-semibold text-slate-700">비밀번호</Label>
-                                <Input
-                                    type="password"
-                                    value={linkPassword}
-                                    onChange={(e) => setLinkPassword(e.target.value)}
-                                    className="bg-white border-slate-200 focus:border-purple-500 text-slate-900"
-                                    placeholder="비밀번호를 입력하세요"
-                                />
-                            </div>
-                            <Button
-                                onClick={handleLinkAccount}
-                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer"
-                            >
-                                설정 완료
-                            </Button>
-                        </div>
-                    )}
-                </DialogContent>
-            </Dialog >
 
-        </div >
-    );
+                        <div className="flex-1 min-h-0 flex flex-col p-4">
+                            {/* Winnings Section (Tab: center) */}
+                            {lotteryTab === 'center' && (
+                                <div className="flex flex-col h-full items-center justify-center animate-in fade-in duration-300">
+                                    <div className={`w-full max-w-sm rounded-xl overflow-hidden transition-all duration-300 ${localUnclaimedAmount > 0
+                                        ? 'bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 shadow-[0_8px_20px_rgba(251,191,36,0.6)] border-2 border-amber-300'
+                                        : 'bg-slate-100 border border-slate-200'}`}>
+                                        <div className="px-6 py-6 flex flex-col gap-4">
+                                            {/* Prize Label */}
+                                            <div className="flex items-center justify-center gap-2">
+                                                <Coins size={24} className={localUnclaimedAmount > 0 ? "text-white" : "text-slate-400"} />
+                                                <span className={`text-sm font-bold uppercase tracking-wide ${localUnclaimedAmount > 0 ? 'text-white' : 'text-slate-500'}`}>
+                                                    미수령 상금
+                                                </span>
+                                            </div>
+
+                                            {/* Prize Amount - Centered */}
+                                            <div className={`text-center text-3xl font-bold tabular-nums py-2 ${localUnclaimedAmount > 0 ? 'text-white drop-shadow-lg' : 'text-slate-600'}`}>
+                                                ₩{localUnclaimedAmount.toLocaleString()}
+                                            </div>
+
+                                            {/* Claim Button */}
+                                            <button
+                                                disabled={localUnclaimedAmount === 0}
+                                                onClick={handleClaim}
+                                                className={`w-full py-3 px-4 rounded-lg font-bold text-sm uppercase tracking-wide transition-all ${localUnclaimedAmount > 0
+                                                    ? 'bg-white text-amber-600 hover:bg-amber-50 shadow-md hover:shadow-xl hover:scale-105 active:scale-95 cursor-pointer'
+                                                    : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                                                    }`}
+                                            >
+                                                {localUnclaimedAmount > 0 ? '💰 지금 수령하기' : '수령할 상금 없음'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                    {localUnclaimedAmount === 0 && (
+                                        <p className="mt-4 text-xs text-slate-400">당첨된 복권이 있으면 여기에 표시됩니다.</p>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Ticket History Archive (Tab: history) */}
+                            {lotteryTab === 'history' && (
+                                <div className="flex-1 min-h-0 flex flex-col animate-in fade-in duration-300">
+                                    <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-2">
+                                        {myTickets.length === 0 ? (
+                                            <div className="h-full flex items-center justify-center text-slate-400 text-sm font-medium">
+                                                구매한 티켓 기록이 없습니다
+                                            </div>
+                                        ) : (
+                                            myTickets.map((ticket) => (
+                                                <div key={ticket.ticketId} className="bg-slate-50 rounded-lg p-3 border border-slate-100 flex items-center justify-between hover:border-amber-200 transition-colors">
+                                                    <div className="flex flex-1 gap-1 flex-col">
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="text-xs font-bold text-slate-500">
+                                                                {new Date(ticket.purchaseTime).toLocaleDateString()}
+                                                            </span>
+                                                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${ticket.rank > 0
+                                                                ? "bg-amber-100 text-amber-600"
+                                                                : "bg-slate-200 text-slate-500"
+                                                                }`}>
+                                                                {ticket.rank > 0 ? `${ticket.rank}등` : "낙첨"}
+                                                            </span>
+                                                        </div>
+                                                        <div className="flex gap-1.5 mt-1">
+                                                            {ticket.userNumbers.map((num, idx) => (
+                                                                <span key={idx} className={`w-6 h-6 flex items-center justify-center rounded-full text-[11px] font-bold shadow-sm ${ticket.winningNumbers.includes(num)
+                                                                    ? "bg-amber-500 text-white"
+                                                                    : "bg-white border border-slate-200 text-slate-600"
+                                                                    }`}>
+                                                                    {num}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                    {ticket.rank > 0 && (
+                                                        <div className="text-right pl-2">
+                                                            <span className="block text-[10px] text-slate-400">당첨금</span>
+                                                            <span className="text-sm font-bold text-amber-600">₩{ticket.prizeAmount.toLocaleString()}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ))
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+
+
+
+
+
+
+
+                    {/* Bankruptcy Dialog */}
+                    < Dialog open={isBankruptcyOpen} onOpenChange={setIsBankruptcyOpen} >
+                        <DialogContent className="border-red-300 bg-white text-slate-900">
+                            <DialogHeader>
+                                <DialogTitle className="text-2xl text-red-600 font-bold text-center">경고: 회원 탈퇴 (파산 선언)</DialogTitle>
+                                <DialogDescription className="text-slate-600 text-center">
+                                    이 작업은 되돌릴 수 없습니다. 모든 자산, 거래 내역, 업적이 <strong>영구 삭제</strong>되며 복구할 수 없습니다.
+                                    <br /><br />
+                                    정말로 파산 신고를 하고 탈퇴하시겠습니까?
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter className="sm:justify-center gap-4 mt-4">
+                                <Button variant="outline" onClick={() => setIsBankruptcyOpen(false)} className="border-slate-300 text-slate-700 hover:bg-slate-100">취소</Button>
+                                <Button variant="destructive" onClick={onBankruptcy} className="bg-red-600 hover:bg-red-700 text-white font-semibold">파산 신고 및 탈퇴</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog >
+
+                    {/* Settings Dialog (Link Account & Edit Profile) */}
+                    < Dialog open={isEditProfileOpen} onOpenChange={(open) => {
+                        setIsEditProfileOpen(open);
+                        if (!open) {
+                            // Reset state when dialog closes
+                            setIsEditUnlocked(false);
+                            setEditCurrentPassword("");
+                            setEditNewPassword("");
+                            setEditNickname(user.nickname); // Reset nickname to current user nickname
+                        }
+                    }
+                    }>
+                        <DialogContent className="bg-white border-slate-200 text-slate-900">
+                            <DialogHeader>
+                                <DialogTitle className="text-xl font-bold text-slate-900">사용자 설정</DialogTitle>
+                                <DialogDescription className="text-slate-500 sr-only">
+                                    내 정보를 수정하거나 계정을 관리합니다.
+                                </DialogDescription>
+                            </DialogHeader>
+
+                            <div className="space-y-6 py-4">
+                                {/* Edit Profile Section - Hidden for GUESTS */}
+                                {user.role !== 'GUEST' && (
+                                    <div className="space-y-4">
+                                        <div className="space-y-2">
+                                            <Label>현재 비밀번호 (필수)</Label>
+                                            <Input
+                                                type="password"
+                                                value={editCurrentPassword}
+                                                onChange={(e) => setEditCurrentPassword(e.target.value)}
+                                                placeholder="현재 비밀번호를 입력하세요"
+                                                className="bg-white border-slate-300"
+                                            />
+                                        </div>
+                                        {!isEditUnlocked ? (
+                                            <Button onClick={handleUnlockEdit} className="w-full bg-slate-600 hover:bg-slate-700 text-white font-semibold">
+                                                수정 잠금 해제
+                                            </Button>
+                                        ) : (
+                                            <>
+                                                <div className="space-y-2">
+                                                    <Label>새 닉네임</Label>
+                                                    <Input
+                                                        value={editNickname}
+                                                        onChange={(e) => setEditNickname(e.target.value)}
+                                                        className="bg-white border-slate-300"
+                                                    />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label>새 비밀번호</Label>
+                                                    <Input
+                                                        type="password"
+                                                        value={editNewPassword}
+                                                        onChange={(e) => setEditNewPassword(e.target.value)}
+                                                        className="bg-white border-slate-300"
+                                                        placeholder="비워두면 기존 비밀번호 유지"
+                                                    />
+                                                </div>
+                                                <Button onClick={handleSaveProfile} className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold">
+                                                    변경사항 저장
+                                                </Button>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+
+                                {/* Guest Message */}
+                                {user.role === 'GUEST' && (
+                                    <div className="bg-amber-50 p-4 rounded-lg border border-amber-200 text-sm text-amber-800">
+                                        <div className="flex items-center gap-2 font-bold mb-1">
+                                            <AlertTriangle size={16} />
+                                            <span>게스트 계정 안내</span>
+                                        </div>
+                                        <p>게스트 계정은 회원정보를 수정할 수 없습니다.<br />정식 계정으로 연동하여 더 많은 기능을 사용해보세요!</p>
+                                    </div>
+                                )}
+
+                                {/* Danger Zone - Visible to ALL */}
+                                <div className="pt-6 border-t border-slate-200">
+                                    <h4 className="flex items-center gap-2 text-red-600 font-semibold mb-4">
+                                        <AlertTriangle size={16} /> 위험 구역
+                                    </h4>
+                                    <Button
+                                        variant="destructive"
+                                        className="w-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-semibold"
+                                        onClick={() => {
+                                            setIsEditProfileOpen(false); // Close settings
+                                            setIsBankruptcyOpen(true); // Open bankruptcy warning
+                                        }}
+                                    >
+                                        파산 선언
+                                    </Button>
+                                </div>
+                            </div>
+
+                        </DialogContent>
+                    </Dialog >
+
+
+                    {/* Link Account Wizard Dialog */}
+                    < Dialog open={isLinkAccountOpen} onOpenChange={(open) => {
+                        // 닫으려고 할 때 (open === false)
+                        if (!open) {
+                            // 2단계 또는 3단계 진행 중이면 경고창 띄우기
+                            if (linkStep === "verify" || linkStep === "setup") {
+                                const confirmed = window.confirm(
+                                    "계정 연동을 중단하시겠습니까?\n" +
+                                    "진행 중인 인증 내역이 초기화됩니다.\n" +
+                                    (linkStep === "verify"
+                                        ? "이메일 인증을 다시 처음부터 진행해야 합니다."
+                                        : "인증 코드를 다시 받아야 합니다.")
+                                );
+
+                                // 사용자가 취소를 선택하면 다이얼로그를 닫지 않음
+                                if (!confirmed) {
+                                    return;
+                                }
+                            }
+
+                            // Reset state when dialog closes
+                            setLinkStep("email");
+                            setLinkEmail("");
+                            setEmailLocal("");
+                            setEmailDomain("");
+                            setLinkCode("");
+                            setLinkNickname(user.nickname || "");
+                            setLinkPassword("");
+                        }
+
+                        setIsLinkAccountOpen(open);
+                    }}>
+                        <DialogContent className="bg-white border-slate-200 text-slate-900">
+                            <DialogHeader>
+                                <DialogTitle className="text-xl font-bold text-[#333d4b]">계정 연동</DialogTitle>
+                                <DialogDescription className="text-slate-500">
+                                    {linkStep === "email" ? "1/3 단계" : linkStep === "verify" ? "2/3 단계" : "3/3 단계"}
+                                </DialogDescription>
+                            </DialogHeader>
+
+                            {linkStep === "email" && (
+                                <div className="space-y-4">
+                                    <Label className="text-sm font-semibold text-slate-700">이메일 주소</Label>
+                                    <div className="flex items-center gap-2">
+                                        <Input
+                                            value={emailLocal}
+                                            onChange={(e) => setEmailLocal(e.target.value)}
+                                            placeholder="아이디"
+                                            className="bg-white border-slate-200 focus:border-blue-500 text-slate-900 flex-1"
+                                        />
+                                        <span className="text-slate-500 font-bold">@</span>
+                                        <div className="flex-1 relative">
+                                            <Input
+                                                value={emailDomain}
+                                                onChange={(e) => setEmailDomain(e.target.value)}
+                                                placeholder="도메인 입력"
+                                                className="bg-white border-slate-200 focus:border-blue-500 text-slate-900 w-full"
+                                            />
+                                            <select
+                                                className="absolute top-0 right-0 h-full w-8 opacity-0 cursor-pointer"
+                                                onChange={(e) => {
+                                                    if (e.target.value === "direct") {
+                                                        setEmailDomain("");
+                                                    } else {
+                                                        setEmailDomain(e.target.value);
+                                                    }
+                                                }}
+                                                value={["naver.com", "gmail.com", "daum.net", "hanmail.net", "kakao.com", "icloud.com"].includes(emailDomain) ? emailDomain : "direct"}
+                                            >
+                                                <option value="direct">직접 입력</option>
+                                                <option value="naver.com">naver.com</option>
+                                                <option value="gmail.com">gmail.com</option>
+                                                <option value="daum.net">daum.net</option>
+                                                <option value="hanmail.net">hanmail.net</option>
+                                                <option value="kakao.com">kakao.com</option>
+                                                <option value="icloud.com">icloud.com</option>
+                                            </select>
+                                            {/* Custom Dropdown Chevron */}
+                                            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                                                <ChevronDown size={16} strokeWidth={5} />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <Button
+                                        onClick={handleLinkAccount}
+                                        disabled={verificationCooldown > 0}
+                                        className={`w-full font-semibold transition-all ${verificationCooldown > 0
+                                            ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                                            : 'bg-blue-600 hover:bg-blue-500 text-white cursor-pointer'
+                                            }`}
+                                    >
+                                        {verificationCooldown > 0
+                                            ? `${verificationCooldown}초 후 재전송 가능`
+                                            : '인증 코드 전송'
+                                        }
+                                    </Button>
+                                </div>
+                            )}
+                            {linkStep === "verify" && (
+                                <div className="space-y-4">
+                                    <Label className="text-sm font-semibold text-slate-700">인증 코드</Label>
+                                    <Input
+                                        value={linkCode}
+                                        onChange={(e) => setLinkCode(e.target.value)}
+                                        placeholder="123456"
+                                        className="bg-white border-slate-200 focus:border-green-500 text-slate-900"
+                                    />
+                                    <Button
+                                        onClick={handleLinkAccount}
+                                        className="w-full bg-green-600 hover:bg-green-500 text-white font-semibold cursor-pointer"
+                                    >
+                                        인증 확인
+                                    </Button>
+                                </div>
+                            )}
+                            {linkStep === "setup" && (
+                                <div className="space-y-4">
+                                    <div className="space-y-2">
+                                        <Label className="text-sm font-semibold text-slate-700">닉네임</Label>
+                                        <Input
+                                            value={linkNickname}
+                                            onChange={(e) => setLinkNickname(e.target.value)}
+                                            className="bg-white border-slate-200 focus:border-purple-500 text-slate-900"
+                                            placeholder="닉네임을 입력하세요"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label className="text-sm font-semibold text-slate-700">비밀번호</Label>
+                                        <Input
+                                            type="password"
+                                            value={linkPassword}
+                                            onChange={(e) => setLinkPassword(e.target.value)}
+                                            className="bg-white border-slate-200 focus:border-purple-500 text-slate-900"
+                                            placeholder="비밀번호를 입력하세요"
+                                        />
+                                    </div>
+                                    <Button
+                                        onClick={handleLinkAccount}
+                                        className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer"
+                                    >
+                                        설정 완료
+                                    </Button>
+                                </div>
+                            )}
+                        </DialogContent>
+                    </Dialog >
+
+                </div >
+                );
 }

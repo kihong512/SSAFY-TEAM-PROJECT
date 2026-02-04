@@ -143,4 +143,19 @@ button {
             transform: translateX(0);
         }
     }
+
+    /* Slot Machine Reel Spin - Infinite Loop Top to Bottom */
+    @keyframes slot-spin {
+        0% {
+            transform: translateY(-66.66%);
+        }
+
+        100% {
+            transform: translateY(0%);
+        }
+    }
+
+    .animate-slot-spin {
+        animation: slot-spin 0.2s linear infinite;
+    }
 }
