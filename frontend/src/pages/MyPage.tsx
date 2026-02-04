@@ -809,7 +809,14 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                                                     <div className="flex flex-1 gap-1 flex-col">
                                                         <div className="flex items-center gap-2">
                                                             <span className="text-xs font-bold text-slate-500">
-                                                                {new Date(ticket.purchaseTime).toLocaleDateString()}
+                                                                {new Date(ticket.purchaseTime).toLocaleString(undefined, {
+                                                                    year: 'numeric',
+                                                                    month: 'numeric',
+                                                                    day: 'numeric',
+                                                                    hour: '2-digit',
+                                                                    minute: '2-digit',
+                                                                    second: '2-digit'
+                                                                })}
                                                             </span>
                                                             <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${ticket.rank > 0
                                                                 ? "bg-amber-100 text-amber-600"

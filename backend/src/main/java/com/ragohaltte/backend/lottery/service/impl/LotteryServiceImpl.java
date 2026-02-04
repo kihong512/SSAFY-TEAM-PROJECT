@@ -43,6 +43,14 @@ public class LotteryServiceImpl implements LotteryService {
         if (numbers == null || numbers.size() != SELECTION_COUNT) {
             throw new IllegalArgumentException("정확히 5개의 번호를 입력해야 합니다.");
         }
+        
+        // [Fix] Null Check for elements
+        for (Integer num : numbers) {
+            if (num == null) {
+                throw new IllegalArgumentException("번호는 null일 수 없습니다.");
+            }
+        }
+
         Set<Integer> uniqueNumbers = new HashSet<>(numbers);
         if (uniqueNumbers.size() != SELECTION_COUNT) {
             throw new IllegalArgumentException("중복된 번호는 허용되지 않습니다.");
@@ -110,22 +118,23 @@ public class LotteryServiceImpl implements LotteryService {
                 .userNumbers(userNumStr)
                 .winningNumbers(winNumStr)
                 .rank(rank)
-                .prizeAmount(prize)
-                .isClaimed(isClaimed)
+                .prizeAmount(prize) // 당첨금
+                .isClaimed(matches != 5 && matches != 4 && matches != 3) // 5,4,3등은 수령 필요
+                .purchasePrice(currentPrice) // [Fix] Set Purchase Price
+                .ticketNumber(UUID.randomUUID().toString()) // [Fix] Set Ticket Number
                 .build();
         
         ticketRepository.save(ticket);
 
         return LotteryBuyResponse.builder()
                 .ticketId(ticket.getId())
-                .userNumbers(numbers)
+                .userNumbers(sortedUserNumbers)
                 .winningNumbers(winningNumbers)
                 .rank(rank)
                 .prizeAmount(prize)
-                .prizeAmount(prize)
-                .cost(currentPrice)
+                .cost(currentPrice) // Actual cost
                 .balanceAfterPurchase(user.getTotalBalance())
-                .purchasedAt(ticket.getCreatedAt() != null ? ticket.getCreatedAt() : java.time.LocalDateTime.now())
+                .purchasedAt(ticket.getUpdatedAt()) // BaseTimeEntity
                 .build();
     }
 

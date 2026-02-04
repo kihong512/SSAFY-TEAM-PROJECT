@@ -39,15 +39,24 @@ public class LotteryTicket extends BaseTimeEntity {
     @Column(nullable = false)
     private Boolean isClaimed; // Winner: false -> true, Loser: true by default
 
+    @Column(name = "purchase_price", nullable = false, precision = 20, scale = 2)
+    private BigDecimal purchasePrice;
+
+    @Column(name = "ticket_number", nullable = false)
+    private String ticketNumber;
+
     @Builder
     public LotteryTicket(User user, String userNumbers, String winningNumbers, 
-                         Integer rank, BigDecimal prizeAmount, Boolean isClaimed) {
+                         Integer rank, BigDecimal prizeAmount, Boolean isClaimed,
+                         BigDecimal purchasePrice, String ticketNumber) {
         this.user = user;
         this.userNumbers = userNumbers;
         this.winningNumbers = winningNumbers;
         this.rank = rank;
         this.prizeAmount = prizeAmount;
         this.isClaimed = isClaimed;
+        this.purchasePrice = purchasePrice;
+        this.ticketNumber = ticketNumber;
     }
 
     public void claim() {

@@ -436,10 +436,11 @@ export function UserProvider({ children }: { children: ReactNode }) {
             }));
 
             // Immediate Result Notification
+            const timeStr = new Date().toLocaleTimeString();
             if (data.rank > 0) {
-                toast.success(`🎉 당첨! ${data.rank}등! 당첨금: ${data.prizeAmount.toLocaleString()}원`);
+                toast.success(`[${timeStr}] 🎉 당첨! ${data.rank}등! 당첨금: ${data.prizeAmount.toLocaleString()}원`);
             } else {
-                toast.info(`낙첨되었습니다. 다음 기회에!`);
+                toast.info(`[${timeStr}] 낙첨되었습니다. 다음 기회에!`);
             }
 
             return true;
