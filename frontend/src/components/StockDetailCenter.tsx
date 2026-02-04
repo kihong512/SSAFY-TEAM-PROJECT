@@ -105,7 +105,11 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
         setCurrentChange({ value: changeValue, percentage: changePercentage });
     }, [stock.price, chartData]);
 
-    const currentHolding = user.portfolio?.find(p => p.stockId === stock.id)?.quantity || 0;
+
+
+    const portfolioItem = user.portfolio?.find(p => p.stockId === stock.id);
+    const currentHolding = portfolioItem?.quantity || 0;
+    const averagePrice = portfolioItem?.averagePrice || 0;
 
     const handleExecute = () => {
         if (quantity <= 0) return;
@@ -261,6 +265,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                             currentPrice={currentPrice}
                             color={chartColor}
                             tooltipLabel="현재가"
+                            averagePrice={averagePrice} // [NEW] Pass Average Price
                             valueFormatter={(val) => val === 0 ? "휴장" : `₩${Math.floor(val).toLocaleString()}`}
                         />
                     </div>

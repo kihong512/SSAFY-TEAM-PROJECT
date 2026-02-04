@@ -7,6 +7,7 @@ interface CanvasStockChartProps {
     color?: string;
     valueFormatter?: (value: number) => string;
     tooltipLabel?: string;
+    averagePrice?: number; // [NEW] 평단가
 }
 
 export const CanvasStockChart = memo(({
@@ -15,10 +16,12 @@ export const CanvasStockChart = memo(({
     color,
     valueFormatter,
     tooltipLabel = "VALUE",
+    averagePrice,
 }: CanvasStockChartProps) => {
     const chartContainerRef = useRef<HTMLDivElement>(null);
     const chartRef = useRef<ReturnType<typeof createChart> | null>(null);
     const seriesRef = useRef<any>(null);
+    const priceLineRef = useRef<any>(null); // [NEW] Reference for PriceLine
     const tooltipRef = useRef<HTMLDivElement>(null);
     // Use ref to access latest props safely inside effect closure
     const tooltipLabelRef = useRef(tooltipLabel);
@@ -52,7 +55,6 @@ export const CanvasStockChart = memo(({
     }, [sortedData, currentPrice, color]);
 
     // ...
-
 
     // Helper for relative time
     const getRelativeTime = (time: string, baseTime: string) => {
@@ -118,6 +120,9 @@ export const CanvasStockChart = memo(({
             },
             timeScale: {
                 visible: false, // Hide native axis
+                fixLeftEdge: true,
+                fixRightEdge: true,
+                rightOffset: 5,
             },
             crosshair: {
                 vertLine: {
@@ -283,11 +288,14 @@ export const CanvasStockChart = memo(({
             );
             seriesRef.current.setData(uniqueData);
 
-            // Only fit content if data length changed significantly (prevent jitter on value updates)
-            if (chartRef.current && uniqueData.length !== prevDataLength.current) {
+            seriesRef.current.setData(uniqueData);
+
+            // Only fit content on INITIAL load
+            if (chartRef.current && prevDataLength.current === 0) {
                 chartRef.current.timeScale().fitContent();
-                prevDataLength.current = uniqueData.length;
             }
+            // Always update length tracker
+            prevDataLength.current = uniqueData.length;
         }
     }, [sortedData]);
 
@@ -325,6 +333,29 @@ export const CanvasStockChart = memo(({
         }
 
     }, [currentPrice, chartColor, sortedData]);
+
+    // Handle Average Price Line
+    useEffect(() => {
+        if (!seriesRef.current) return;
+
+        // Clean up previous line if exists
+        if (priceLineRef.current) {
+            seriesRef.current.removePriceLine(priceLineRef.current);
+            priceLineRef.current = null;
+        }
+
+        // Add new line if averagePrice exists
+        if (averagePrice && averagePrice > 0) {
+            priceLineRef.current = seriesRef.current.createPriceLine({
+                price: averagePrice,
+                color: '#8b5cf6', // Violet-500
+                lineWidth: 2,
+                lineStyle: 2, // Dashed
+                axisLabelVisible: true,
+                title: '평단가',
+            });
+        }
+    }, [averagePrice]);
 
 
     return (
