@@ -9,6 +9,7 @@ import { useMarket } from "../context/MarketContext";
 import { useUser } from "../context/UserContext";
 import { useBroadcast } from "../context/BroadcastContext";
 import { broadcastApi } from "../api/broadcastApi";
+import { toast } from "sonner";
 
 export function StreamingPage() {
     const { userId } = useParams<{ userId: string }>();
@@ -430,18 +431,20 @@ function MiniTradingConsole() {
 
         if (mode === 'BUY') {
             if (user.balance < totalCost) {
-                alert("INSUFFICIENT FUNDS");
+                toast.error('매수 실패', {
+                    description: '예수금이 부족합니다.',
+                });
                 return;
             }
             trade(selectedStockId, selectedStock.name, numericQty, true, selectedStock.price);
-            alert(`BOUGHT ${numericQty} ${selectedStock.name}`);
         } else {
             if (currentHolding < numericQty) {
-                alert("INSUFFICIENT SHARES");
+                toast.error('매도 실패', {
+                    description: '보유 주식이 부족합니다.',
+                });
                 return;
             }
             trade(selectedStockId, selectedStock.name, numericQty, false, selectedStock.price);
-            alert(`SOLD ${numericQty} ${selectedStock.name}`);
         }
         setQuantity('');
     };
