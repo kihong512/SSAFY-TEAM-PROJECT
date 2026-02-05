@@ -101,14 +101,14 @@ public class LotteryServiceImpl implements LotteryService {
             prize = BigDecimal.valueOf(30000);
         } else if (matches == 2) {
             rank = 4;
-            prize = BigDecimal.valueOf(5000);
+            prize = BigDecimal.valueOf(1000);
         }
 
         boolean isWinner = rank > 0;
 
         // [Revert] No auto-deposit. Prizes accumulate for manual claim.
         // if (isWinner && prize.compareTo(BigDecimal.ZERO) > 0) {
-        //    user.deposit(prize);
+        // user.deposit(prize);
         // }
 
         // 5. Save Ticket
@@ -117,21 +117,20 @@ public class LotteryServiceImpl implements LotteryService {
         Collections.sort(sortedUserNumbers);
         Collections.sort(winningNumbers);
 
-        String userNumStr = sortedUserNumbers.stream().map(String::valueOf)
-            .collect(Collectors.joining(","));
-        String winNumStr = winningNumbers.stream().map(String::valueOf)
-            .collect(Collectors.joining(","));
+
+        String userNumStr = sortedUserNumbers.stream().map(String::valueOf).collect(Collectors.joining(","));
+        String winNumStr = winningNumbers.stream().map(String::valueOf).collect(Collectors.joining(","));
 
         LotteryTicket ticket = LotteryTicket.builder()
-            .user(user)
-            .userNumbers(userNumStr)
-            .winningNumbers(winNumStr)
-            .rank(rank)
-            .prizeAmount(prize) // 당첨금
-            .isClaimed(!isWinner) // [Fix] Winners -> false (Wait for claim), Losers -> true (Done)
-            .purchasePrice(currentPrice)
-            .ticketNumber(UUID.randomUUID().toString())
-            .build();
+                .user(user)
+                .userNumbers(userNumStr)
+                .winningNumbers(winNumStr)
+                .rank(rank)
+                .prizeAmount(prize) // 당첨금
+                .isClaimed(!isWinner) // [Fix] Winners -> false (Wait for claim), Losers -> true (Done)
+                .purchasePrice(currentPrice)
+                .ticketNumber(UUID.randomUUID().toString())
+                .build();
 
         ticketRepository.save(ticket);
 
@@ -153,25 +152,25 @@ public class LotteryServiceImpl implements LotteryService {
         List<LotteryTicket> tickets = ticketRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
 
         List<LotteryMyTicketsResponse.MyTicket> ticketDtos = tickets.stream()
-            .map(t -> {
-                List<Integer> uNums = Arrays.stream(t.getUserNumbers().split(","))
-                    .map(Integer::parseInt)
-                    .collect(Collectors.toList());
-                List<Integer> wNums = Arrays.stream(t.getWinningNumbers().split(","))
-                    .map(Integer::parseInt)
-                    .collect(Collectors.toList());
+                .map(t -> {
+                    List<Integer> uNums = Arrays.stream(t.getUserNumbers().split(","))
+                            .map(Integer::parseInt)
+                            .collect(Collectors.toList());
+                    List<Integer> wNums = Arrays.stream(t.getWinningNumbers().split(","))
+                            .map(Integer::parseInt)
+                            .collect(Collectors.toList());
 
-                return LotteryMyTicketsResponse.MyTicket.builder()
-                    .ticketId(t.getId())
-                    .userNumbers(uNums)
-                    .winningNumbers(wNums)
-                    .rank(t.getRank())
-                    .prizeAmount(t.getPrizeAmount())
-                    .isClaimed(t.getIsClaimed())
-                    .purchaseTime(t.getCreatedAt())
-                    .build();
-            })
-            .collect(Collectors.toList());
+                    return LotteryMyTicketsResponse.MyTicket.builder()
+                            .ticketId(t.getId())
+                            .userNumbers(uNums)
+                            .winningNumbers(wNums)
+                            .rank(t.getRank())
+                            .prizeAmount(t.getPrizeAmount())
+                            .isClaimed(t.getIsClaimed())
+                            .purchaseTime(t.getCreatedAt())
+                            .build();
+                })
+                .collect(Collectors.toList());
 
         return LotteryMyTicketsResponse.builder()
             .tickets(ticketDtos)
@@ -194,11 +193,13 @@ public class LotteryServiceImpl implements LotteryService {
             if (ticket.getPrizeAmount().compareTo(BigDecimal.ZERO) > 0) {
                 totalPrize = totalPrize.add(ticket.getPrizeAmount());
                 ticket.claim();
+                ticketRepository.save(ticket); // DB에 저장하여 중복 지급 방지
                 count++;
             }
             // If rank 0 but somehow claimed is false, just mark it claimed (defensive)
             else {
                 ticket.claim();
+                ticketRepository.save(ticket); // DB에 저장
             }
         }
 

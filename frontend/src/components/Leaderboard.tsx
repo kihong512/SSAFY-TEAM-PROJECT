@@ -40,7 +40,15 @@ export function Leaderboard({ entries, onLiveClick, currentUserNickname }: Leade
                         </div>
                         <div className="text-[10px] text-slate-300 space-y-2 font-medium leading-relaxed opacity-90">
                             <p className="flex justify-between gap-4"><span>집계 기준:</span> <span className="text-white font-bold">실시간 수익률</span></p>
-                            <p className="flex justify-between gap-4"><span>TOP 3 특전:</span> <span className="text-[#FFD700] font-bold text-right"> 방송 권한 부여 <br></br> 일정 방송 시간마다 복권 지급</span></p>
+                            <div className="flex flex-col gap-1 mt-2 p-2 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
+                                <p className="flex justify-between items-center text-sm">
+                                    <span className="font-bold text-yellow-500">🏆 TOP 3 특전</span>
+                                </p>
+                                <ul className="list-disc list-inside space-y-0.5 mt-1 text-[10px] text-yellow-200/90">
+                                    <li>방송 권한 부여</li>
+                                    <li>일정 방송 시간마다 <span className="text-yellow-400 font-bold">랜덤 주식 1주</span> 지급</li>
+                                </ul>
+                            </div>
                         </div>
                     </TooltipContent>
                 </Tooltip>

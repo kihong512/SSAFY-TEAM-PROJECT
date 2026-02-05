@@ -70,13 +70,13 @@ export function TradingFloor({ onStockClick }: TradingFloorProps) {
                 <div className="flex rounded-lg p-0.5 md:p-1 gap-0.5 md:gap-1">
                     <button
                         onClick={() => setViewMode('list')}
-                        className={`p-1.5 md:p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'list' ? 'text-white bg-blue-600 shadow-[0_0_10px_rgba(59,130,246,0.3)]' : 'text-slate-500 hover:text-blue-600'}`}
+                        className={`p-1.5 md:p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'list' ? 'text-white bg-gradient-to-r from-blue-400 to-blue-600 shadow-[0_0_15px_rgba(59,130,246,0.5)] scale-105' : 'text-slate-500 hover:text-blue-600'}`}
                     >
                         <List size={18} className="md:w-5 md:h-5" />
                     </button>
                     <button
                         onClick={() => setViewMode('card')}
-                        className={`p-1.5 md:p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'card' ? 'text-white bg-blue-600 shadow-[0_0_10px_rgba(59,130,246,0.3)]' : 'text-slate-500 hover:text-blue-600'}`}
+                        className={`p-1.5 md:p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'card' ? 'text-white bg-gradient-to-r from-blue-400 to-blue-600 shadow-[0_0_15px_rgba(59,130,246,0.5)] scale-105' : 'text-slate-500 hover:text-blue-600'}`}
                     >
                         <Grid size={18} className="md:w-5 md:h-5" />
                     </button>

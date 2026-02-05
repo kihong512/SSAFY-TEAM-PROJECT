@@ -46,7 +46,8 @@ public class GmsApiService {
                     "주어진 채팅 내역의 흐름을 파악하고 그 주제 안에서 비꼬거나 화나게 만들어. " +
                     "채팅 내역에 없는 종목을 뜬금없이 언급하지 마. " +
                     "반말을 사용하고, 인터넷 은어를 적절히 섞어서 아주 킹받게 말해줘. " +
-                    "가장 중요한 건 '짧게' 말하는 거야. 사람들이 채팅 치듯이 20자 이내로 툭 던져. 한국어로 대답해.");
+                    "**절대적으로 중요**: 너의 답변은 **반드시 20자 이내**여야 해. 한 글자라도 넘으면 안 돼. " +
+                    "사람들이 채팅 치듯이 짧게 툭 던져. 한국어로 대답해.");
             messages.add(systemMsg);
 
             // User Prompt (Context)
@@ -70,7 +71,14 @@ public class GmsApiService {
                 List<Map<String, Object>> choices = (List<Map<String, Object>>) response.getBody().get("choices");
                 if (!choices.isEmpty()) {
                     Map<String, Object> message = (Map<String, Object>) choices.get(0).get("message");
-                    return (String) message.get("content");
+                    String content = (String) message.get("content");
+                    
+                    // Hard limit: Truncate to 20 characters
+                    if (content != null && content.length() > 20) {
+                        log.warn("AI response exceeded 20 characters ({}), truncating...", content.length());
+                        return content.substring(0, 20);
+                    }
+                    return content;
                 }
             } else {
                  log.warn("GMS API Response body is empty or missing choices: {}", response.getBody());

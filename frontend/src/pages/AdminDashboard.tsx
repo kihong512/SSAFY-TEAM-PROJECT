@@ -52,6 +52,11 @@ export function AdminDashboard() {
     const [selectedUser, setSelectedUser] = useState<{ id: number, nickname: string } | null>(null);
     const [adjustAmount, setAdjustAmount] = useState("");
 
+    // Deposit Cash Modal State
+    const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
+    const [selectedUserForDeposit, setSelectedUserForDeposit] = useState<{ id: number, nickname: string } | null>(null);
+    const [depositAmount, setDepositAmount] = useState("");
+
     // Notice Modal State
     const [isNoticeModalOpen, setIsNoticeModalOpen] = useState(false);
     const [currentNotice, setCurrentNotice] = useState<Partial<Notice>>({});
@@ -329,13 +334,36 @@ export function AdminDashboard() {
             await axiosClient.post(`/users/${selectedUser.id}/balance`, null, {
                 params: { amount: adjustAmount }
             });
-            addLog(`✅ 유저(ID:${selectedUser.id}) 잔액 조정 완료: ${adjustAmount}원`);
-            toast.success("잔액 조정 완료");
+            addLog(`✅ 유저(ID:${selectedUser.id}) 자금 추가 완료: ${Number(adjustAmount) >= 0 ? '+' : ''}${Number(adjustAmount).toLocaleString()}원 (총 잔액 및 초기 자금에 반영)`);
+            toast.success("자금 추가 완료");
             setIsBalanceModalOpen(false);
             loadAllUsers();
         } catch (e: any) {
             addLog(`❌ 잔액 조정 실패: ${e.message}`);
             toast.error("잔액 조정 실패");
+        }
+    };
+
+    // --- Deposit Cash (현금만 추가) ---
+    const openDepositModal = (user: { id: number, nickname: string }) => {
+        setSelectedUserForDeposit(user);
+        setDepositAmount("");
+        setIsDepositModalOpen(true);
+    };
+
+    const submitDepositCash = async () => {
+        if (!selectedUserForDeposit || !depositAmount) return;
+        try {
+            await axiosClient.post(`/users/${selectedUserForDeposit.id}/deposit`, null, {
+                params: { amount: depositAmount }
+            });
+            addLog(`✅ 유저(ID:${selectedUserForDeposit.id}) 현금 입금 완료: ${Number(depositAmount) >= 0 ? '+' : ''}${Number(depositAmount).toLocaleString()}원 (초기 자본금 변경 없음)`);
+            toast.success("현금 입금 완료");
+            setIsDepositModalOpen(false);
+            loadAllUsers();
+        } catch (e: any) {
+            addLog(`❌ 현금 입금 실패: ${e.message}`);
+            toast.error("현금 입금 실패");
         }
     };
 
@@ -632,10 +660,16 @@ export function AdminDashboard() {
                                                         <TableCell>{Number(u.totalBalance).toLocaleString()}원</TableCell>
                                                         <TableCell className={roiColor}>{Number(roi).toFixed(2)}%</TableCell>
                                                         <TableCell className="flex justify-end gap-2">
-                                                            <Button size="icon" variant="ghost" className="h-8 w-8 text-blue-600" onClick={() => openBalanceModal(u)}>
+                                                            <Button size="icon" variant="ghost" className="h-8 w-8 text-blue-600" onClick={() => openBalanceModal(u)} title="잔액 조정 (ROI 유지)">
                                                                 <Coins className="w-4 h-4" />
                                                             </Button>
-                                                            <Button size="icon" variant="ghost" className="h-8 w-8 text-red-600" onClick={() => openDeleteModal(u.id, u.nickname)}>
+                                                            <Button size="icon" variant="ghost" className="h-8 w-8 text-green-600" onClick={() => openDepositModal({ id: u.id, nickname: u.nickname })} title="현금 입금">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                    <rect x="2" y="5" width="20" height="14" rx="2"/>
+                                                                    <line x1="2" y1="10" x2="22" y2="10"/>
+                                                                </svg>
+                                                            </Button>
+                                                            <Button size="icon" variant="ghost" className="h-8 w-8 text-red-600" onClick={() => openDeleteModal(u.id, u.nickname)} title="삭제">
                                                                 <Trash2 className="w-4 h-4" />
                                                             </Button>
                                                         </TableCell>
@@ -847,9 +881,10 @@ export function AdminDashboard() {
                         <DialogTitle>잔액 조정</DialogTitle>
                         <DialogDescription>{selectedUser?.nickname}님의 자산을 조정합니다.</DialogDescription>
                     </DialogHeader>
-                    <div className="py-4">
-                        <Label>조정 금액 (+/-)</Label>
+                    <div className="py-4 space-y-3">
+                        <Label>추가할 금액 (+/-)</Label>
                         <Input type="number" value={adjustAmount} onChange={(e) => setAdjustAmount(e.target.value)} placeholder="0" />
+                        <p className="text-xs text-gray-500">💡 입력한 금액만큼 총 잔액과 초기 자금 모두에 반영됩니다.</p>
                     </div>
                     <DialogFooter>
                         <Button variant="ghost" onClick={() => setIsBalanceModalOpen(false)}>취소</Button>
@@ -914,6 +949,25 @@ export function AdminDashboard() {
                     </div>
                     <DialogFooter>
                         <Button variant="ghost" onClick={() => setIsDeleteModalOpen(false)}>취소</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Deposit Cash Modal */}
+            <Dialog open={isDepositModalOpen} onOpenChange={setIsDepositModalOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>현금 입금</DialogTitle>
+                        <DialogDescription>{selectedUserForDeposit?.nickname}님에게 현금을 입금합니다.</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 space-y-3">
+                        <Label>입금할 금액 (+/-)</Label>
+                        <Input type="number" value={depositAmount} onChange={(e) => setDepositAmount(e.target.value)} placeholder="0" />
+                        <p className="text-xs text-gray-500">💡 초기 자본금은 변경되지 않으며, 현금만 추가됩니다. (ROI 증가)</p>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={() => setIsDepositModalOpen(false)}>취소</Button>
+                        <Button onClick={submitDepositCash}>적용</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
