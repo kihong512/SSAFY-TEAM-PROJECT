@@ -43,7 +43,7 @@ public class LotteryServiceImpl implements LotteryService {
         if (numbers == null || numbers.size() != SELECTION_COUNT) {
             throw new IllegalArgumentException("정확히 5개의 번호를 입력해야 합니다.");
         }
-        
+
         // [Fix] Null Check for elements
         for (Integer num : numbers) {
             if (num == null) {
@@ -79,38 +79,38 @@ public class LotteryServiceImpl implements LotteryService {
         // 3 matches -> 3rd -> 50,000
         // 2 matches -> 4th -> 5,000
         // Else -> 0
-        
+
         long matches = numbers.stream().filter(winningSet::contains).count();
         int rank = 0;
         BigDecimal prize = BigDecimal.ZERO;
 
         if (matches == 5) {
             rank = 1;
-            prize = BigDecimal.valueOf(5000000);
+            prize = BigDecimal.valueOf(100000000);
         } else if (matches == 4) {
             rank = 2;
-            prize = BigDecimal.valueOf(500000);
+            prize = BigDecimal.valueOf(1000000);
         } else if (matches == 3) {
             rank = 3;
-            prize = BigDecimal.valueOf(50000);
+            prize = BigDecimal.valueOf(30000);
         } else if (matches == 2) {
             rank = 4;
             prize = BigDecimal.valueOf(5000);
         }
 
         boolean isWinner = rank > 0;
-        
+
         // [Revert] No auto-deposit. Prizes accumulate for manual claim.
         // if (isWinner && prize.compareTo(BigDecimal.ZERO) > 0) {
-        //    user.deposit(prize);
+        // user.deposit(prize);
         // }
-        
+
         // 5. Save Ticket
         // Sort for storage string
         List<Integer> sortedUserNumbers = new ArrayList<>(numbers);
         Collections.sort(sortedUserNumbers);
         Collections.sort(winningNumbers);
-        
+
         String userNumStr = sortedUserNumbers.stream().map(String::valueOf).collect(Collectors.joining(","));
         String winNumStr = winningNumbers.stream().map(String::valueOf).collect(Collectors.joining(","));
 
@@ -124,7 +124,7 @@ public class LotteryServiceImpl implements LotteryService {
                 .purchasePrice(currentPrice)
                 .ticketNumber(UUID.randomUUID().toString())
                 .build();
-        
+
         ticketRepository.save(ticket);
 
         return LotteryBuyResponse.builder()
@@ -139,32 +139,30 @@ public class LotteryServiceImpl implements LotteryService {
                 .build();
     }
 
-
-
     @Override
     public LotteryMyTicketsResponse getMyTickets(Long userId) {
         List<LotteryTicket> tickets = ticketRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
-        
+
         List<LotteryMyTicketsResponse.MyTicket> ticketDtos = tickets.stream()
-            .map(t -> {
-                List<Integer> uNums = Arrays.stream(t.getUserNumbers().split(","))
-                                            .map(Integer::parseInt)
-                                            .collect(Collectors.toList());
-                List<Integer> wNums = Arrays.stream(t.getWinningNumbers().split(","))
-                                            .map(Integer::parseInt)
-                                            .collect(Collectors.toList());
-                                            
-                return LotteryMyTicketsResponse.MyTicket.builder()
-                        .ticketId(t.getId())
-                        .userNumbers(uNums)
-                        .winningNumbers(wNums)
-                        .rank(t.getRank())
-                        .prizeAmount(t.getPrizeAmount())
-                        .isClaimed(t.getIsClaimed())
-                        .purchaseTime(t.getCreatedAt())
-                        .build();
-            })
-            .collect(Collectors.toList());
+                .map(t -> {
+                    List<Integer> uNums = Arrays.stream(t.getUserNumbers().split(","))
+                            .map(Integer::parseInt)
+                            .collect(Collectors.toList());
+                    List<Integer> wNums = Arrays.stream(t.getWinningNumbers().split(","))
+                            .map(Integer::parseInt)
+                            .collect(Collectors.toList());
+
+                    return LotteryMyTicketsResponse.MyTicket.builder()
+                            .ticketId(t.getId())
+                            .userNumbers(uNums)
+                            .winningNumbers(wNums)
+                            .rank(t.getRank())
+                            .prizeAmount(t.getPrizeAmount())
+                            .isClaimed(t.getIsClaimed())
+                            .purchaseTime(t.getCreatedAt())
+                            .build();
+                })
+                .collect(Collectors.toList());
 
         return LotteryMyTicketsResponse.builder()
                 .tickets(ticketDtos)
@@ -179,7 +177,7 @@ public class LotteryServiceImpl implements LotteryService {
 
         // Repository needs to support this method or we assume it exists/add it
         List<LotteryTicket> unclaimedWins = ticketRepository.findByUserIdAndIsClaimedFalse(userId);
-        
+
         BigDecimal totalPrize = BigDecimal.ZERO;
         int count = 0;
 
@@ -205,8 +203,6 @@ public class LotteryServiceImpl implements LotteryService {
                 .currentBalance(user.getTotalBalance())
                 .build();
     }
-
-
 
     @Override
     public BigDecimal getTicketPrice() {
