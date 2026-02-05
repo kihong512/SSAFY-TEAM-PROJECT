@@ -182,14 +182,14 @@ export function Header() {
             <header className="w-full z-50 flex justify-center sticky top-0 bg-white/50 backdrop-blur-md border-b border-gray-100">
                 <div className="flex flex-wrap lg:flex-nowrap items-center w-full max-w-[1440px] px-[clamp(8px,2vw,32px)] lg:px-8 justify-between transition-all duration-500 ease-in-out py-1.5 lg:py-0">
                     {/* Logo */}
-                    <div className="order-1 lg:order-1 shrink-0 flex items-center justify-start h-14 lg:h-20 w-1/3 lg:w-auto transition-all duration-500 ease-in-out">
-                        <div className="cursor-pointer hover:scale-105 transition-transform origin-left h-full flex items-center" onClick={() => navigate("/")}>
-                            <img src={logoImage} alt="Trade Quest Logo" className="h-[90%] lg:h-[80%] w-auto object-contain drop-shadow-lg" />
+                    <div className="order-1 lg:order-1 shrink-0 flex items-center justify-start h-20 lg:h-28 w-1/3 lg:w-auto transition-all duration-500 ease-in-out">
+                        <div className="cursor-pointer hover:scale-110 transition-all origin-left h-full flex items-center" onClick={() => navigate("/")}>
+                            <img src={logoImage} alt="Trade Quest Logo" className="h-[95%] lg:h-full w-auto object-contain drop-shadow-lg" />
                         </div>
                     </div>
 
-                    <div className="order-3 lg:order-2 flex w-full lg:flex-1 min-w-0 justify-center items-center h-12 lg:h-20 px-0 lg:px-4 transition-all duration-500 ease-in-out mt-1 lg:mt-0">
-                        <div onClick={() => navigate("/mypage")} className="w-full max-w-[800px] h-full lg:h-[90%] flex items-center px-2 lg:px-6 gap-[clamp(4px,1.5vw,16px)] bg-white/95 backdrop-blur-xl border border-gray-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] hover:border-[var(--color-primary)]/50 hover:bg-white hover:shadow-[0_8px_30px_var(--shadow-primary)] hover:-translate-y-0.5 active:scale-[0.98] rounded-2xl cursor-pointer transition-all duration-300 group relative">
+                    <div className="order-3 lg:order-2 flex w-full lg:flex-1 min-w-0 justify-center lg:justify-end items-center h-12 lg:h-20 px-0 lg:pl-12 lg:pr-1 transition-all duration-500 ease-in-out mt-1 lg:mt-0">
+                        <div onClick={() => navigate("/mypage")} className="w-full max-w-[780px] h-full lg:h-[90%] flex items-center px-2 lg:px-6 gap-[clamp(4px,1.5vw,16px)] bg-white/95 backdrop-blur-xl border border-gray-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] hover:border-[var(--color-primary)]/50 hover:bg-white hover:shadow-[0_8px_30px_var(--shadow-primary)] hover:-translate-y-0.5 active:scale-[0.98] rounded-2xl cursor-pointer transition-all duration-300 group relative">
                             <div className="absolute inset-0 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 opacity-0 group-hover:opacity-50 transition-opacity duration-300"></div>
 
                             {/* Day Tracker */}
@@ -259,15 +259,14 @@ export function Header() {
                             </Tooltip>
 
                             {/* Info Grid */}
-                            <div className="flex-1 flex items-center justify-between gap-2 lg:gap-6 min-w-0 relative z-10">
-                                <div className="flex flex-col items-start justify-center min-w-0 flex-[1] lg:flex-[1.2]">
+                            <div className="flex-1 flex items-center justify-start gap-4 lg:gap-6 min-w-0 relative z-10">
+                                <div className="flex flex-col items-start justify-center min-w-0 flex-1">
                                     <span className="text-[clamp(7px,0.8vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors whitespace-nowrap hidden sm:block">닉네임</span>
-                                    <span className="text-[clamp(10px,1vw,18px)] font-bold text-gray-900 max-w-[clamp(60px,15vw,200px)] truncate group-hover:!text-[#1E40AF] transition-colors">{user.nickname}</span>
+                                    <span className="text-[clamp(10px,1vw,18px)] font-bold text-gray-900 truncate group-hover:!text-[#1E40AF] transition-colors">{user.nickname}</span>
                                 </div>
 
-                                <div className="w-[1px] lg:w-[1.5px] h-6 lg:h-8 bg-gradient-to-b from-transparent via-gray-300 to-transparent group-hover:via-blue-300 shrink-0 hidden md:block mx-2 lg:mx-4"></div>
 
-                                <div className="flex flex-col items-start justify-center gap-0.5 lg:gap-1 flex-[4] lg:flex-[8] min-w-0 pl-1 sm:pl-4">
+                                <div className="flex flex-col items-start justify-center gap-0.5 lg:gap-1 flex-none min-w-0">
                                     <div className="flex items-center gap-1.5 whitespace-nowrap">
                                         <span className="text-[clamp(7px,0.8vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors">총 자산:</span>
                                         <span className="text-[clamp(10px,1vw,16px)] font-bold text-gray-900 group-hover:!text-[#1E40AF] transition-colors truncate">
