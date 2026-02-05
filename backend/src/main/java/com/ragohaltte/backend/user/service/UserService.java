@@ -218,10 +218,13 @@ public class UserService {
             initialBalance = gameStateService.getInitialCapital();
         }
 
-        if (currentBalance == null || initialBalance.compareTo(BigDecimal.ZERO) == 0) {
+        // [Changed] 복권 당첨금 제외 (ROI 계산 정확도 향상)
+        BigDecimal adjustedBalance = currentBalance.subtract(user.getLotteryWinnings());
+
+        if (adjustedBalance == null || initialBalance.compareTo(BigDecimal.ZERO) == 0) {
             return BigDecimal.ZERO;
         }
-        BigDecimal profit = currentBalance.subtract(initialBalance);
+        BigDecimal profit = adjustedBalance.subtract(initialBalance);
         return profit.divide(initialBalance, 4, RoundingMode.HALF_UP)
                 .multiply(new BigDecimal("100"))
                 .setScale(4, RoundingMode.HALF_UP); // [Changed] 1자리 → 4자리
@@ -270,10 +273,11 @@ public class UserService {
     }
 
     /**
-     * 총 자산 계산 (현금 + 주식 평가액)
+     * 총 자산 계산 (현금 + 주식 평가액, 복권 당첨금 제외)
      */
     private BigDecimal calculateTotalAssets(User user) {
-        BigDecimal cash = user.getTotalBalance();
+        // [Changed] 복권 당첨금 제외
+        BigDecimal cash = user.getTotalBalance().subtract(user.getLotteryWinnings());
         BigDecimal stockValue = calculateStockValue(user);
         return cash.add(stockValue);
     }

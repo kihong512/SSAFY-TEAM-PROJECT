@@ -72,15 +72,16 @@ export function Header() {
     // Calculate Financials for ROI Display
     const userInitialBalance = user.initialBalance ?? initialCapital;
 
-    // Calculate stock portfolio value
+    // Calculate stock portfolio value (for total assets display only)
     const stockPortfolioValue = user.portfolio.reduce((sum, item) => {
         const stock = stocks.find(s => s.id === item.stockId);
         return sum + (stock ? stock.price * item.quantity : 0);
     }, 0);
 
     const totalAssets = user.balance + stockPortfolioValue;
-    const totalProfit = totalAssets - userInitialBalance;
-    const profitRate = userInitialBalance > 0 ? (totalProfit / userInitialBalance) * 100 : 0;
+    
+    // [Changed] Use backend-calculated ROI (excludes lottery winnings)
+    const profitRate = user.roi ?? 0;
 
     useEffect(() => {
         refreshUser();
