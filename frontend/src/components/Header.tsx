@@ -20,7 +20,7 @@ interface ReelData {
 export function Header() {
     const navigate = useNavigate();
     const { user, buyLottery, refreshUser } = useUser();
-    const { stocks, initialCapital } = useMarket();
+    const { stocks } = useMarket();
     const { handleClick, moneyPerClick, sessionMoney, progress, level, clicksRemaining } = useClicker();
     const [clickEffects, setClickEffects] = useState<{ id: number; x: number; y: number; val: number }[]>([]);
     const [isTooltipOpen, setIsTooltipOpen] = useState(false);
@@ -68,16 +68,11 @@ export function Header() {
         lotteryApi.getTicketPrice().then(setTicketPrice).catch(console.error);
     }, []);
 
-    // Calculate Financials for ROI Display
-    const userInitialBalance = user.initialBalance ?? initialCapital;
-
     // Calculate stock portfolio value (for total assets display only)
     const stockPortfolioValue = user.portfolio.reduce((sum, item) => {
         const stock = stocks.find(s => s.id === item.stockId);
         return sum + (stock ? stock.price * item.quantity : 0);
     }, 0);
-
-    const totalAssets = user.balance + stockPortfolioValue;
 
     // [Changed] Use backend-calculated ROI (excludes lottery winnings)
     const profitRate = user.roi ?? 0;
