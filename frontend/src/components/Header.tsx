@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import { Minus, ChevronRight, TrendingUp, TrendingDown, Clock, Dices, Sparkles } from "lucide-react";
+import { ChevronRight, TrendingUp, TrendingDown, Clock, Dices, Sparkles } from "lucide-react";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip";
@@ -48,14 +48,7 @@ export function Header() {
         }, 1000);
     };
 
-    // Helper for responsive icon sizing
-    const clampSize = (min: number, max: number) => {
-        if (typeof window === 'undefined') return min;
-        const width = window.innerWidth;
-        if (width < 375) return min;
-        if (width > 1024) return max;
-        return min + (max - min) * ((width - 375) / (1024 - 375));
-    };
+
 
 
 
