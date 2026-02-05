@@ -385,7 +385,7 @@ export function Header() {
                                                 <div className="flex flex-col gap-2">
                                                     <div className="flex items-center justify-between border-b border-white/10 pb-2">
                                                         <span className="font-bold text-amber-400 text-xs">로또 5/30</span>
-                                                        <span className="font-mono text-xs text-white/70">1,000원</span>
+
                                                     </div>
                                                     <div className="space-y-1 text-[10px] text-slate-300">
                                                         <p>🎰 화면의 숫자는 <span className="text-white font-bold">추첨된 번호</span>입니다.</p>
