@@ -95,7 +95,7 @@ public class LotteryServiceImpl implements LotteryService {
             prize = BigDecimal.valueOf(30000);
         } else if (matches == 2) {
             rank = 4;
-            prize = BigDecimal.valueOf(5000);
+            prize = BigDecimal.valueOf(1000);
         }
 
         boolean isWinner = rank > 0;
@@ -185,11 +185,13 @@ public class LotteryServiceImpl implements LotteryService {
             if (ticket.getPrizeAmount().compareTo(BigDecimal.ZERO) > 0) {
                 totalPrize = totalPrize.add(ticket.getPrizeAmount());
                 ticket.claim();
+                ticketRepository.save(ticket); // DB에 저장하여 중복 지급 방지
                 count++;
             }
             // If rank 0 but somehow claimed is false, just mark it claimed (defensive)
             else {
                 ticket.claim();
+                ticketRepository.save(ticket); // DB에 저장
             }
         }
 
