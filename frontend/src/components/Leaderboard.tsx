@@ -52,7 +52,7 @@ export function Leaderboard({ entries, onLiveClick, currentUserNickname }: Leade
                                 </p>
                                 <ul className="list-disc list-inside space-y-0.5 mt-1 text-[10px] text-yellow-200/90">
                                     <li>방송 권한 부여</li>
-                                    <li>일정 방송 시간마다 <span className="text-yellow-400 font-bold">랜덤 복권 1주</span> 지급</li>
+                                    <li>일정 방송 시간마다 <span className="text-yellow-400 font-bold">랜덤 주식 1주</span> 지급</li>
                                 </ul>
                             </div>
                         </div>
