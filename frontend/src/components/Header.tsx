@@ -8,6 +8,8 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip";
 import logoImage from "../assets/images/logo.png";
 import { SlotReel } from './ui/SlotReel';
 import { lotteryApi } from "../api/lotteryApi";
+import { useClicker } from "../hooks/useClicker";
+import { AnimatePresence, motion } from "framer-motion";
 
 interface ReelData {
     prev: number;
@@ -19,6 +21,31 @@ export function Header() {
     const navigate = useNavigate();
     const { user, buyLottery, refreshUser } = useUser();
     const { stocks, initialCapital } = useMarket();
+    const { handleClick, moneyPerClick, sessionMoney, progress, level, clicksRemaining } = useClicker();
+    const [clickEffects, setClickEffects] = useState<{ id: number; x: number; y: number; val: number }[]>([]);
+
+    const handleTrackerClick = (e: React.MouseEvent) => {
+        handleClick();
+
+        // Add visual effect
+        const rect = e.currentTarget.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        const newEffect = {
+            id: Date.now(),
+            x,
+            y,
+            val: moneyPerClick
+        };
+
+        setClickEffects(prev => [...prev, newEffect]);
+
+        // Cleanup after animation
+        setTimeout(() => {
+            setClickEffects(prev => prev.filter(item => item.id !== newEffect.id));
+        }, 1000);
+    };
 
     // Helper for responsive icon sizing
     const clampSize = (min: number, max: number) => {
@@ -195,33 +222,107 @@ export function Header() {
                             {/* Day Tracker */}
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <div className="relative shrink-0 w-8 h-8 lg:w-14 lg:h-14 group-hover:scale-105 transition-transform duration-300 group/timer cursor-help ">
-                                        <div className="absolute inset-0 bg-gray-100 rounded-full shadow-inner"></div>
-                                        <svg viewBox="0 0 100 100" className="w-full h-full rotate-[-90deg]">
-                                            <defs><linearGradient id="activeGradient" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#3B82F6" /><stop offset="100%" stopColor="#1E40AF" /></linearGradient></defs>
-                                            {[1, 2, 3, 4, 5].map((day, index) => {
-                                                const segmentAngle = (360 - (5 * 8)) / 5;
-                                                const startAngle = index * (segmentAngle + 8);
-                                                const endAngle = startAngle + segmentAngle;
-                                                const polarToCartesian = (cx: number, cy: number, r: number, a: number) => {
-                                                    const rad = (a - 90) * Math.PI / 180.0;
-                                                    return { x: cx + (r * Math.cos(rad)), y: cy + (r * Math.sin(rad)) };
-                                                };
-                                                const start = polarToCartesian(50, 50, 45, endAngle);
-                                                const end = polarToCartesian(50, 50, 45, startAngle);
-                                                const d = ["M", start.x, start.y, "A", 45, 45, 0, 0, 0, end.x, end.y].join(" ");
-                                                const today = new Date().getDay();
-                                                const currentDay = (today === 0 || today === 6) ? 5 : today;
-                                                return <path key={day} d={d} fill="none" stroke={day <= currentDay ? "url(#activeGradient)" : "#E5E7EB"} strokeWidth="10" strokeLinecap="round" />;
+                                    <div
+                                        onClick={handleTrackerClick}
+                                        className="relative shrink-0 w-8 h-8 lg:w-14 lg:h-14 group/timer cursor-pointer select-none active:scale-95 hover:scale-105 transition-transform duration-100" // Added smoother generic hover/active
+                                        style={{
+                                            transformOrigin: 'center center'
+                                        }}
+                                    >
+                                        {/* Button Pop Animation Wrapper */}
+                                        <motion.div
+                                            whileTap={{ scale: 0.85 }}
+                                            transition={{ type: "spring", stiffness: 400, damping: 10 }}
+                                            className="w-full h-full relative"
+                                        >
+                                            <div className="absolute inset-0 bg-gray-100 rounded-full shadow-inner"></div>
+
+                                            {/* Level Progress Circle */}
+                                            <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
+                                                {/* Background Circle */}
+                                                <circle cx="50" cy="50" r="45" fill="none" stroke="#E5E7EB" strokeWidth="8" />
+
+                                                {/* Progress Circle */}
+                                                <circle
+                                                    cx="50"
+                                                    cy="50"
+                                                    r="45"
+                                                    fill="none"
+                                                    stroke="url(#levelGradient)"
+                                                    strokeWidth="8"
+                                                    strokeLinecap="round"
+                                                    strokeDasharray={`${progress * 283} 283`} // 2 * PI * 45 ≈ 283
+                                                    className="transition-[stroke-dasharray] duration-100 ease-linear" // Faster update for clicker
+                                                />
+
+                                                <defs>
+                                                    <linearGradient id="levelGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                        <stop offset="0%" stopColor="#3B82F6" />
+                                                        <stop offset="100%" stopColor="#8B5CF6" />
+                                                    </linearGradient>
+                                                </defs>
+                                            </svg>
+
+                                            {/* Level Text */}
+                                            <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
+                                                <span className="text-[8px] lg:text-[10px] font-bold text-gray-500 uppercase leading-none">LV.</span>
+                                                <span className="text-xs lg:text-xl font-black text-[#1E40AF] leading-none">{level}</span>
+                                            </div>
+                                        </motion.div>
+
+                                        {/* Click Effects - Enhanced Impact */}
+                                        <AnimatePresence>
+                                            {clickEffects.map(effect => {
+                                                // Dynamic Scale based on Level: Starts at 1.5, +0.05 per level, cap at 4.0
+                                                const levelScaleBoost = Math.min(2.5, level * 0.05);
+                                                const finalScale = 1.5 + levelScaleBoost;
+
+                                                return (
+                                                    <motion.div
+                                                        key={effect.id}
+                                                        initial={{ opacity: 1, y: 0, scale: 0.5, rotate: Math.random() * 40 - 20 }}
+                                                        animate={{
+                                                            opacity: 0,
+                                                            y: -60, // Fly higher
+                                                            scale: finalScale,
+                                                            rotate: Math.random() * 20 - 10
+                                                        }}
+                                                        exit={{ opacity: 0 }}
+                                                        transition={{ duration: 0.5, ease: "easeOut" }} // Snappier
+                                                        className="absolute z-50 font-black pointer-events-none whitespace-nowrap drop-shadow-md"
+                                                        style={{
+                                                            left: effect.x,
+                                                            top: effect.y,
+                                                            color: level >= 10 ? '#FFD700' : '#F59E0B', // Gold for higher levels
+                                                            textShadow: '0 2px 0px rgba(255,255,255,1), 0 0 10px rgba(245, 158, 11, 0.5)'
+                                                        }}
+                                                    >
+                                                        +{effect.val}
+                                                    </motion.div>
+                                                )
                                             })}
-                                        </svg>
-                                        <div className="absolute inset-0 flex flex-col items-center justify-center z-10 text-[10px] lg:text-sm font-black text-[#1E40AF]">
-                                            {(() => { const d = new Date().getDay(); return d === 5 ? "D-Day" : (d === 0 || d === 6) ? "END" : `D-${5 - d}`; })()}
-                                        </div>
+                                        </AnimatePresence>
                                     </div>
                                 </TooltipTrigger>
                                 <TooltipContent side="bottom" className="bg-slate-900 border border-blue-500/30 rounded-2xl p-4 z-50 shadow-2xl">
                                     <div className="flex items-center gap-2 mb-2 border-b border-white/10 pb-2">
+                                        <TrendingUp className="text-amber-400" size={16} />
+                                        <h3 className="font-bold text-xs text-amber-200 tracking-wider">LEVEL INFO</h3>
+                                    </div>
+                                    <div className="flex flex-col gap-1.5 text-xs font-medium mb-3">
+                                        <div className="flex justify-between items-center text-slate-300">
+                                            <span>다음 레벨까지</span>
+                                            <span className="text-white font-bold">{clicksRemaining?.toLocaleString()}회</span>
+                                        </div>
+                                        <div className="w-full bg-slate-800 rounded-full h-1.5 mt-1 overflow-hidden">
+                                            <div
+                                                className="bg-gradient-to-r from-blue-500 to-amber-500 h-full transition-all duration-300 ease-out"
+                                                style={{ width: `${progress * 100}%` }}
+                                            ></div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 mb-2 border-b border-white/10 pb-2 pt-1">
                                         <Clock className="text-blue-400" size={16} />
                                         <h3 className="font-bold text-xs text-blue-200 tracking-wider">GAME SCHEDULE</h3>
                                     </div>
@@ -267,16 +368,17 @@ export function Header() {
 
                                 <div className="w-[1px] lg:w-[1.5px] h-6 lg:h-8 bg-gradient-to-b from-transparent via-gray-300 to-transparent group-hover:via-blue-300 shrink-0 hidden md:block mx-2 lg:mx-4"></div>
 
-                                <div className="flex flex-col items-start justify-center gap-0.5 lg:gap-1 flex-[4] lg:flex-[8] min-w-0 pl-1 sm:pl-4">
-                                    <div className="flex items-center gap-1.5 whitespace-nowrap">
-                                        <span className="text-[clamp(7px,0.8vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors">총 자산:</span>
-                                        <span className="text-[clamp(10px,1vw,16px)] font-bold text-gray-900 group-hover:!text-[#1E40AF] transition-colors truncate">
-                                            ₩{Math.floor(totalAssets).toLocaleString()}
+                                <div className="flex flex-row items-center justify-between gap-2 lg:gap-4 flex-[4] lg:flex-[8] min-w-0 pl-4">
+                                    <div className="flex flex-col items-start justify-center min-w-0 whitespace-nowrap">
+                                        <span className="text-[clamp(7px,1.1vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors whitespace-nowrap">총 자산</span>
+                                        <span className="text-[clamp(12px,1.1vw,18px)] font-bold text-gray-900 group-hover:!text-[#1E40AF] transition-colors truncate lg:w-full">
+                                            ₩{Math.floor(user.balance + stockPortfolioValue + sessionMoney).toLocaleString()}
                                         </span>
                                     </div>
-                                    <div className="flex items-center gap-1.5 whitespace-nowrap">
-                                        <span className="text-[clamp(7px,0.8vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors">예수금:</span>
-                                        <span className="text-[clamp(10px,1vw,16px)] font-bold text-gray-900 group-hover:!text-[#1E40AF] transition-colors truncate">₩{Math.floor(user.balance).toLocaleString()}</span>
+                                    <div className="w-[1px] h-4 bg-gray-200 mx-2"></div>
+                                    <div className="flex flex-col items-start justify-center min-w-0 whitespace-nowrap">
+                                        <span className="text-[clamp(7px,1.1vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors whitespace-nowrap">예수금</span>
+                                        <span className="text-[clamp(12px,1.1vw,18px)] font-bold text-gray-900 group-hover:!text-[#1E40AF] transition-colors truncate lg:w-full">₩{Math.floor(user.balance + sessionMoney).toLocaleString()}</span>
                                     </div>
                                 </div>
                             </div>
@@ -400,7 +502,7 @@ export function Header() {
                             </div>
                         </div>
                     </div>
-                </div>
+                </div >
             </header >
         </>
     );

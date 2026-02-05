@@ -15,13 +15,7 @@ export function Leaderboard({ entries, onLiveClick, currentUserNickname }: Leade
     const others = entries.filter(e => e.rank > 3).slice(0, 17); // Show up to rank 20
     const userEntry = entries.find(e => e.isUser);
 
-    // Debug logging
-    console.log('Leaderboard Debug:', {
-        entriesCount: entries.length,
-        currentUserNickname,
-        userEntry,
-        allEntries: entries.map(e => ({ nickname: e.nickname, isUser: e.isUser, rank: e.rank }))
-    });
+
 
     return (
         <div className="h-full flex flex-col bg-white/95 backdrop-blur-sm rounded-xl overflow-hidden border-2 border-[var(--color-border)]/30 shadow-[0_8px_30px_var(--shadow-primary)]">
