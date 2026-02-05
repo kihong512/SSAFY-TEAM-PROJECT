@@ -26,7 +26,7 @@ public class UserController {
     @Operation(summary = "게스트 로그인", description = "새로운 게스트 계정을 생성하고 JWT 토큰을 발급합니다.")
     public ResponseEntity<UserResponse> guestLogin() {
         UserResponse response = userService.guestLogin();
-        
+
         // [HttpOnly Cookie Migration]
         // Response Body에 있는 토큰을 꺼내서 쿠키로 구움
         String token = response.getToken();
@@ -95,6 +95,14 @@ public class UserController {
             @PathVariable Long userId,
             @RequestParam java.math.BigDecimal amount) {
         return ResponseEntity.ok(userService.adminUpdateBalance(userId, amount));
+    }
+
+    @PostMapping("/{userId}/deposit")
+    @Operation(summary = "[관리자] 유저 현금 입금", description = "특정 유저에게 현금을 입금합니다. 초기 자본금은 변경되지 않습니다.")
+    public ResponseEntity<UserResponse> adminDepositCash(
+            @PathVariable Long userId,
+            @RequestParam java.math.BigDecimal amount) {
+        return ResponseEntity.ok(userService.adminDepositCash(userId, amount));
     }
 
     @DeleteMapping("/{userId}")

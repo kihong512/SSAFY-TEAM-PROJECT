@@ -119,6 +119,15 @@ public class User extends BaseTimeEntity {
         this.initialBalance = this.initialBalance.add(amount);
     }
 
+    /**
+     * Admin 전용: 현금만 추가 (initialBalance는 변경하지 않음, ROI 증가)
+     * 
+     * @param amount 추가할 금액 (양수 또는 음수)
+     */
+    public void depositCash(BigDecimal amount) {
+        this.totalBalance = this.totalBalance.add(amount);
+    }
+
     public BigDecimal getInitialBalance() {
         // [Fixed] Return actual value. If null, return 0 or handle upstream.
         return (this.initialBalance != null) ? this.initialBalance : BigDecimal.ZERO;
