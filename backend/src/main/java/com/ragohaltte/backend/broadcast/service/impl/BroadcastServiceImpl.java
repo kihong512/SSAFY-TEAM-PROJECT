@@ -63,7 +63,7 @@ public class BroadcastServiceImpl implements BroadcastService {
 
         // 2. 방송 권한 체크
         if (!Boolean.TRUE.equals(user.getEmailVerified())) {
-             throw new IllegalStateException("이메일 인증이 완료되지 않았습니다. 방송을 시작하려면 이메일을 인증해주세요.");
+            throw new IllegalStateException("이메일 인증이 완료되지 않았습니다. 방송을 시작하려면 이메일을 인증해주세요.");
         }
 
         if (!user.getCanStream()) {
@@ -218,18 +218,19 @@ public class BroadcastServiceImpl implements BroadcastService {
 
         String redisKey = REDIS_KEY_PREFIX + nickname;
         BroadcastState state = redisTemplate.opsForValue().get(redisKey);
-        
+
         // [Real-time Check] Verify if the broadcast is actually alive (Heartbeat check)
         if (state != null && "LIVE".equals(state.getStatus())) {
             long currentTime = System.currentTimeMillis();
             long timeSinceLastHeartbeat = currentTime - state.getLastHeartbeatTime();
             long timeoutThreshold = 90_000; // 90 seconds
-            
+
             if (timeSinceLastHeartbeat > timeoutThreshold) {
-                log.warn("⏰ On-demand zombie check detected dead stream: {} (Last heartbeat: {}s ago)", nickname, timeSinceLastHeartbeat/1000);
+                log.warn("⏰ On-demand zombie check detected dead stream: {} (Last heartbeat: {}s ago)", nickname,
+                        timeSinceLastHeartbeat / 1000);
                 // Treat as offline
-                state = null; 
-                // Optionally: Trigger cleanup async or delete key? 
+                state = null;
+                // Optionally: Trigger cleanup async or delete key?
                 // For safety, we just return offline status here so the user sees "Not Live".
                 // The scheduler will handle the DB/Reward cleanup.
             }
@@ -508,39 +509,37 @@ public class BroadcastServiceImpl implements BroadcastService {
 
     /**
      * 방송 보상 계산 및 지급
-     * - 1초당 1.6원 (약 1분당 100원)
-     */
-    /**
-     * 방송 보상 계산 및 지급
-     * - 1분 이상 방송 시 랜덤 주식 1주 지급
+     * - 30분당 랜덤 주식 1주 지급
      */
     private BigDecimal calculateAndGiveReward(User user, long durationSeconds) {
-        if (user == null || durationSeconds < 60)
+        if (user == null || durationSeconds < 1800) // 30분 = 1800초
             return BigDecimal.ZERO;
 
         try {
             List<com.ragohaltte.backend.asset.entity.Asset> allAssets = assetRepository.findAll();
-            if (allAssets.isEmpty()) return BigDecimal.ZERO;
+            if (allAssets.isEmpty())
+                return BigDecimal.ZERO;
 
             // [Fix] Filter for Listed Assets Only based on Game Date
             Object dateObj = redisTemplate.opsForValue().get("GAME:CURRENT_DATE");
-            java.time.LocalDate currentDate = (dateObj != null) 
-                ? java.time.LocalDate.parse(dateObj.toString()) 
-                : gameStateService.getStartDate();
+            java.time.LocalDate currentDate = (dateObj != null)
+                    ? java.time.LocalDate.parse(dateObj.toString())
+                    : gameStateService.getStartDate();
 
             List<com.ragohaltte.backend.asset.entity.Asset> listedAssets = allAssets.stream()
-                .filter(asset -> asset.getListingDate() == null || !asset.getListingDate().isAfter(currentDate))
-                .toList();
+                    .filter(asset -> asset.getListingDate() == null || !asset.getListingDate().isAfter(currentDate))
+                    .toList();
 
             if (listedAssets.isEmpty()) {
                 log.warn("No listed assets available for reward at date {}", currentDate);
                 return BigDecimal.ZERO;
             }
 
-            long rewardCount = durationSeconds / 60;
+            long rewardCount = durationSeconds / 1800; // 30분당 1주
             BigDecimal totalValue = BigDecimal.ZERO;
 
-            log.info("🎁 Processing Streaming Rewards: User={}, Duration={}s, Count={}", user.getNickname(), durationSeconds, rewardCount);
+            log.info("🎁 Processing Streaming Rewards: User={}, Duration={}s, Count={}", user.getNickname(),
+                    durationSeconds, rewardCount);
 
             for (int i = 0; i < rewardCount; i++) {
                 // Pick Random Asset from Listed Assets
@@ -554,9 +553,10 @@ public class BroadcastServiceImpl implements BroadcastService {
                 BigDecimal currentPrice = assetService.getCurrentPriceValue(randomAsset.getId());
                 totalValue = totalValue.add(currentPrice);
             }
-            
-            log.info("🎁 Reward Summary: User={}, Total Items={}, Total Value={}", user.getNickname(), rewardCount, totalValue);
-            
+
+            log.info("🎁 Reward Summary: User={}, Total Items={}, Total Value={}", user.getNickname(), rewardCount,
+                    totalValue);
+
             return totalValue;
 
         } catch (Exception e) {
