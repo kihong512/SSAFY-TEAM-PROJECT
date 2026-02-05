@@ -1,5 +1,8 @@
 package com.ragohaltte.backend.user.controller;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import com.ragohaltte.backend.common.security.CustomUserDetails;
 import com.ragohaltte.backend.user.dto.UserResponse;
 import com.ragohaltte.backend.user.service.UserService;
@@ -32,6 +35,15 @@ public class UserController {
         return ResponseEntity.ok()
                 .header(org.springframework.http.HttpHeaders.SET_COOKIE, cookie.toString())
                 .body(response);
+    }
+
+    @GetMapping("/random-nickname")
+    @Operation(summary = "랜덤 닉네임 생성", description = "랜덤한 닉네임을 생성하여 반환합니다.")
+    public ResponseEntity<Map<String, String>> getRandomNickname() {
+        String nickname = userService.generateRandomNickname();
+        Map<String, String> response = new HashMap<>();
+        response.put("nickname", nickname);
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/me")
