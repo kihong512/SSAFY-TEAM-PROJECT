@@ -77,11 +77,16 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
     // Mobile Section Tabs
     const [activeTab, setActiveTab] = useState<"assets" | "analytics" | "lottery">("assets");
 
+    // 닉네임 변경 시 state 동기화 (게임 일수 변경 등으로 user 객체가 바뀌어도 닉네임이 그대로면 실행되지 않음)
+    useEffect(() => {
+        if (user.nickname) {
+            setEditNickname(user.nickname);
+            setLinkNickname(user.nickname);
+        }
+    }, [user.nickname]);
+
     useEffect(() => {
         if (!user.id) return;
-
-        setEditNickname(user.nickname);
-        setLinkNickname(user.nickname);
 
         const loadSnapshots = async () => {
             try {
@@ -113,7 +118,7 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
         loadSnapshots();
         loadLotteryData();
-    }, [user]);
+    }, [user.id]);
 
     const getStock = (id: string) => stocks.find(s => s.id === id);
 
