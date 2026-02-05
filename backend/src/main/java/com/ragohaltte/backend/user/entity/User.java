@@ -73,7 +73,7 @@ public class User extends BaseTimeEntity {
         this.role = (loginId != null) ? UserRole.USER : UserRole.GUEST;
         // [Fixed] No hardcoded default here. Use passed value.
         // If null, it remains null (or handler should ensure not null)
-        this.totalBalance = (initialBalance != null) ? initialBalance : BigDecimal.ZERO; 
+        this.totalBalance = (initialBalance != null) ? initialBalance : BigDecimal.ZERO;
         this.initialBalance = this.totalBalance; // 초기 자금 기록
         this.commissionRate = new BigDecimal("0.0015");
         this.canStream = true; // 모든 사용자 방송 가능
@@ -109,9 +109,28 @@ public class User extends BaseTimeEntity {
         this.totalBalance = newBalance;
     }
 
+    /**
+     * Admin 전용: 잔액 추가 (ROI 유지를 위해 initialBalance도 함께 증가)
+     * 
+     * @param amount 추가할 금액 (양수 또는 음수)
+     */
+    public void addBalance(BigDecimal amount) {
+        this.totalBalance = this.totalBalance.add(amount);
+        this.initialBalance = this.initialBalance.add(amount);
+    }
+
+    /**
+     * Admin 전용: 현금만 추가 (initialBalance는 변경하지 않음, ROI 증가)
+     * 
+     * @param amount 추가할 금액 (양수 또는 음수)
+     */
+    public void depositCash(BigDecimal amount) {
+        this.totalBalance = this.totalBalance.add(amount);
+    }
+
     public BigDecimal getInitialBalance() {
         // [Fixed] Return actual value. If null, return 0 or handle upstream.
-        return (this.initialBalance != null) ? this.initialBalance : BigDecimal.ZERO; 
+        return (this.initialBalance != null) ? this.initialBalance : BigDecimal.ZERO;
     }
 
     public void setEmail(String email) {
@@ -119,8 +138,9 @@ public class User extends BaseTimeEntity {
     }
 
     public void verifyEmail(String email) {
-        // [Ghost Account Prevention] Do NOT set email here to avoid locking it before full signup
-        // this.email = email; 
+        // [Ghost Account Prevention] Do NOT set email here to avoid locking it before
+        // full signup
+        // this.email = email;
         this.emailVerified = true;
     }
 

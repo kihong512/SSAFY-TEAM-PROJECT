@@ -70,7 +70,15 @@ public class UserService {
     public UserResponse adminUpdateBalance(Long userId, BigDecimal amount) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        user.updateBalance(amount);
+        user.addBalance(amount); // 변경: updateBalance → addBalance
+        return UserResponse.from(user);
+    }
+
+    @Transactional
+    public UserResponse adminDepositCash(Long userId, BigDecimal amount) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        user.depositCash(amount); // 현금만 추가
         return UserResponse.from(user);
     }
 
@@ -204,11 +212,12 @@ public class UserService {
     private BigDecimal calculateROI(User user, BigDecimal currentBalance) {
         BigDecimal initialBalance = user.getInitialBalance();
 
-        // [Fix] Fallback to global default if user's initial balance is missing (e.g. legacy data)
+        // [Fix] Fallback to global default if user's initial balance is missing (e.g.
+        // legacy data)
         if (initialBalance == null || initialBalance.compareTo(BigDecimal.ZERO) == 0) {
-             initialBalance = gameStateService.getInitialCapital();
+            initialBalance = gameStateService.getInitialCapital();
         }
-        
+
         if (currentBalance == null || initialBalance.compareTo(BigDecimal.ZERO) == 0) {
             return BigDecimal.ZERO;
         }
