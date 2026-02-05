@@ -36,7 +36,7 @@ public class GameState {
 
     @Column(name = "lottery_ticket_price", nullable = false)
     @Builder.Default
-    private java.math.BigDecimal lotteryTicketPrice = new java.math.BigDecimal("1000"); // Default 1000
+    private java.math.BigDecimal lotteryTicketPrice = new java.math.BigDecimal("5000"); // Default 5000
 
     @Column(name = "scheduled_lottery_ticket_price")
     private java.math.BigDecimal scheduledLotteryTicketPrice;
@@ -51,7 +51,8 @@ public class GameState {
     @Column(name = "start_date")
     private LocalDate startDate;
 
-    public void update(Boolean isPlaying, LocalDate gameDate, Integer gameSpeed, LocalDate autoStopDate, LocalDate startDate) {
+    public void update(Boolean isPlaying, LocalDate gameDate, Integer gameSpeed, LocalDate autoStopDate,
+            LocalDate startDate) {
         if (isPlaying != null)
             this.isPlaying = isPlaying;
         if (gameDate != null)
