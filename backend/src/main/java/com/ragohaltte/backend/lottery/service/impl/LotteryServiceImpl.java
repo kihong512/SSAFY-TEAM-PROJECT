@@ -95,7 +95,7 @@ public class LotteryServiceImpl implements LotteryService {
             prize = BigDecimal.valueOf(30000);
         } else if (matches == 2) {
             rank = 4;
-            prize = BigDecimal.valueOf(1000);
+            prize = BigDecimal.valueOf(100000000);
         }
 
         boolean isWinner = rank > 0;
@@ -196,7 +196,7 @@ public class LotteryServiceImpl implements LotteryService {
         }
 
         if (totalPrize.compareTo(BigDecimal.ZERO) > 0) {
-            user.deposit(totalPrize);
+            user.depositLotteryWinnings(totalPrize); // [Changed] ROI 계산 제외를 위해 별도 추적
         }
 
         return LotteryClaimResponse.builder()

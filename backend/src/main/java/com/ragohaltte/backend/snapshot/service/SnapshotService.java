@@ -128,7 +128,8 @@ public class SnapshotService {
                 // Calculate assets for each user in chunk (이미 ADMIN과 삭제된 유저는 필터링됨)
                 for (User user : userChunk) {
 
-                    BigDecimal cash = user.getTotalBalance();
+                    // [Changed] 복권 당첨금 제외 (ROI 계산 정확도 향상)
+                    BigDecimal cash = user.getTotalBalance().subtract(user.getLotteryWinnings());
                     BigDecimal stockValue = BigDecimal.ZERO;
 
                     List<Holding> userHoldings = holdingsByUser.get(user.getId());
@@ -160,7 +161,8 @@ public class SnapshotService {
             for (Map.Entry<User, BigDecimal> entry : userTotalAssetsList) {
                 User user = entry.getKey();
                 BigDecimal totalAssets = entry.getValue();
-                BigDecimal cash = user.getTotalBalance();
+                // [Changed] 복권 당첨금 제외 (ROI 계산 정확도 향상)
+                BigDecimal cash = user.getTotalBalance().subtract(user.getLotteryWinnings());
                 BigDecimal stockValue = totalAssets.subtract(cash);
 
                 // ROI Calculation - 유저별 초기 자금 사용
