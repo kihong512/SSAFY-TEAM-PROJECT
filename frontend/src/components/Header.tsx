@@ -180,7 +180,7 @@ export function Header() {
             `}</style>
 
             <header className="w-full z-50 flex justify-center sticky top-0 bg-white/50 backdrop-blur-md border-b border-gray-100">
-                <div className="flex flex-wrap lg:flex-nowrap items-center w-full max-w-[1440px] px-[clamp(8px,2vw,32px)] lg:px-8 justify-between transition-all duration-500 ease-in-out py-1.5 lg:py-0">
+                <div className="w-full h-full flex flex-col lg:flex-row items-center justify-between gap-y-2 lg:gap-x-[clamp(8px,1.5vw,24px)] px-[clamp(8px,2vw,32px)] lg:px-8 py-1.5 lg:py-0 max-w-[1440px] transition-all duration-500 ease-in-out">
                     {/* Logo */}
                     <div className="order-1 lg:order-1 shrink-0 flex items-center justify-start h-20 lg:h-28 w-1/3 lg:w-auto transition-all duration-500 ease-in-out">
                         <div className="cursor-pointer hover:scale-110 transition-all origin-left h-full flex items-center" onClick={() => navigate("/")}>
@@ -188,7 +188,7 @@ export function Header() {
                         </div>
                     </div>
 
-                    <div className="order-3 lg:order-2 flex w-full lg:flex-1 min-w-0 justify-center lg:justify-end items-center h-12 lg:h-20 px-0 lg:pl-12 lg:pr-1 transition-all duration-500 ease-in-out mt-1 lg:mt-0">
+                    <div className="order-3 lg:order-2 flex w-full lg:flex-1 min-w-0 justify-center lg:justify-end items-center h-12 lg:h-20 px-0 lg:pl-12 lg:pr-0 transition-all duration-500 ease-in-out mt-1 lg:mt-0">
                         <div onClick={() => navigate("/mypage")} className="w-full max-w-[780px] h-full lg:h-[90%] flex items-center px-2 lg:px-6 gap-[clamp(4px,1.5vw,16px)] bg-white/95 backdrop-blur-xl border border-gray-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] hover:border-[var(--color-primary)]/50 hover:bg-white hover:shadow-[0_8px_30px_var(--shadow-primary)] hover:-translate-y-0.5 active:scale-[0.98] rounded-2xl cursor-pointer transition-all duration-300 group relative">
                             <div className="absolute inset-0 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 opacity-0 group-hover:opacity-50 transition-opacity duration-300"></div>
 
@@ -320,9 +320,9 @@ export function Header() {
                     </div>
 
                     {/* Lottery Ticket - Fully Unified Fluid Scaling */}
-                    <div className="order-2 lg:order-3 shrink-0 flex items-center justify-end w-1/3 lg:w-auto p-0.5 lg:p-2">
+                    <div className="order-2 lg:order-3 shrink-0 flex items-center justify-end w-1/3 lg:w-auto p-0.5 lg:py-2 lg:pr-2 lg:pl-0">
                         {/* Overall Scale Control - Flexible scaling */}
-                        <div className="relative flex flex-col items-center justify-center transform transition-transform duration-300 scale-[0.7] xs:scale-[0.8] sm:scale-80 lg:scale-90 origin-right">
+                        <div className="relative flex flex-col items-center justify-center transform transition-transform duration-300 scale-[0.55] xs:scale-[0.65] sm:scale-[0.7] lg:scale-[0.8] origin-right">
                             <div className="relative group">
                                 {/* 배경 글로우 - Blue Glow */}
                                 <div className="absolute inset-0 bg-amber-500/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
@@ -385,7 +385,7 @@ export function Header() {
                                                 <div className="flex flex-col gap-2">
                                                     <div className="flex items-center justify-between border-b border-white/10 pb-2">
                                                         <span className="font-bold text-amber-400 text-xs">로또 5/30</span>
-                                                        <span className="font-mono text-xs text-white/70">1,000원</span>
+
                                                     </div>
                                                     <div className="space-y-1 text-[10px] text-slate-300">
                                                         <p>🎰 화면의 숫자는 <span className="text-white font-bold">추첨된 번호</span>입니다.</p>
