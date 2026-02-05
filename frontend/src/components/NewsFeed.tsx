@@ -4,11 +4,13 @@ import { formatDistanceToNow } from "date-fns";
 import { ko } from "date-fns/locale";
 import { Info, Newspaper } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
+import { useNavigate } from "react-router-dom";
 
 
 export function NewsFeed() {
     const { news } = useUser();
     const { stocks } = useMarket();
+    const navigate = useNavigate();
 
     // Map Stock Name -> Sector (Manual Mapping based on known stock list)
     const STOCK_SECTOR_MAP: Record<string, string> = {
@@ -152,6 +154,12 @@ export function NewsFeed() {
         return { emoji, category };
     };
 
+    // Handle news item click
+    const handleNewsClick = (item: any) => {
+        if (item.assetId) {
+            navigate(`/stock/${item.assetId}`);
+        }
+    };
 
 
     return (
@@ -176,6 +184,7 @@ export function NewsFeed() {
                         <div className="text-[10px] text-slate-300 space-y-2 font-medium">
                             <p className="flex justify-between gap-4"><span>자동 분류:</span> <span className="text-blue-400 font-bold">섹터/종목 매핑</span></p>
                             <p className="flex justify-between gap-4"><span>업데이트:</span> <span className="text-green-400 font-bold">게임 서버 시간 기준</span></p>
+                            <p className="flex justify-between gap-4"><span>클릭:</span> <span className="text-amber-400 font-bold">종목 상세페이지 이동</span></p>
                         </div>
                     </TooltipContent>
                 </Tooltip>
@@ -185,11 +194,13 @@ export function NewsFeed() {
             <div className="flex-1 overflow-y-auto p-2 space-y-2 custom-scrollbar">
                 {news.map((item) => {
                     const { emoji, category } = getRefinedCategory(item);
+                    const hasAssetId = !!item.assetId;
 
                     return (
                         <div
                             key={item.id}
-                            className="group flex flex-col gap-2 rounded-xl bg-white p-3 shadow-sm border border-slate-100 hover:shadow-md hover:border-blue-200 transition-all cursor-default relative overflow-hidden"
+                            onClick={() => handleNewsClick(item)}
+                            className={`group flex flex-col gap-2 rounded-xl bg-white p-3 shadow-sm border border-slate-100 hover:shadow-md hover:border-blue-200 transition-all relative overflow-hidden ${hasAssetId ? 'cursor-pointer active:scale-[0.98]' : 'cursor-default'}`}
                         >
                             {/* Top Row: Category Badge & Time */}
                             <div className="flex items-center justify-between">
@@ -212,7 +223,7 @@ export function NewsFeed() {
                             </div>
 
                             {/* Headline (Main) */}
-                            <h2 className="text-[13px] font-bold text-slate-800 leading-snug group-hover:text-blue-600 transition-colors break-keep">
+                            <h2 className={`text-[13px] font-bold text-slate-800 leading-snug transition-colors break-keep ${hasAssetId ? 'group-hover:text-blue-600' : ''}`}>
                                 {item.headline}
                             </h2>
 
