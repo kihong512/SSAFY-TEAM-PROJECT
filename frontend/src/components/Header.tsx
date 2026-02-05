@@ -180,11 +180,11 @@ export function Header() {
             `}</style>
 
             <header className="w-full z-50 flex justify-center sticky top-0 bg-white/50 backdrop-blur-md border-b border-gray-100">
-                <div className="w-full h-full flex flex-col lg:flex-row items-center justify-between gap-y-2 lg:gap-x-[clamp(8px,1.5vw,24px)] px-[clamp(8px,2vw,32px)] lg:px-8 py-1.5 lg:py-0 max-w-[1440px] transition-all duration-500 ease-in-out">
+                <div className="w-full h-full flex flex-row flex-wrap lg:flex-nowrap items-start lg:items-center justify-between gap-y-2 lg:gap-x-[clamp(8px,1.5vw,24px)] px-[clamp(8px,2vw,32px)] lg:px-8 py-1.5 lg:py-0 max-w-[1440px] transition-all duration-500 ease-in-out">
                     {/* Logo */}
-                    <div className="order-1 lg:order-1 shrink-0 flex items-center justify-start h-20 lg:h-28 w-1/3 lg:w-auto transition-all duration-500 ease-in-out">
+                    <div className="order-1 lg:order-1 shrink-0 flex items-start lg:items-center justify-start h-14 lg:h-28 w-auto lg:w-auto transition-all duration-500 ease-in-out">
                         <div className="cursor-pointer hover:scale-110 transition-all origin-left h-full flex items-center" onClick={() => navigate("/")}>
-                            <img src={logoImage} alt="Trade Quest Logo" className="h-[95%] lg:h-full w-auto object-contain drop-shadow-lg" />
+                            <img src={logoImage} alt="Trade Quest Logo" className="h-full w-auto object-contain drop-shadow-lg" />
                         </div>
                     </div>
 
@@ -320,9 +320,9 @@ export function Header() {
                     </div>
 
                     {/* Lottery Ticket - Fully Unified Fluid Scaling */}
-                    <div className="order-2 lg:order-3 shrink-0 flex items-center justify-end w-1/3 lg:w-auto p-0.5 lg:py-2 lg:pr-2 lg:pl-0">
+                    <div className="order-2 lg:order-3 shrink-0 flex items-start lg:items-center justify-end w-auto lg:w-auto h-14 lg:h-28 p-0 lg:py-2 lg:pr-2 lg:pl-0 -mt-14 lg:mt-0">
                         {/* Overall Scale Control - Flexible scaling */}
-                        <div className="relative flex flex-col items-center justify-center transform transition-transform duration-300 scale-[0.55] xs:scale-[0.65] sm:scale-[0.7] lg:scale-[0.8] origin-right">
+                        <div className="relative flex flex-col items-center justify-center transform transition-transform duration-300 scale-[0.4] xs:scale-[0.5] sm:scale-[0.6] lg:scale-[0.8] origin-top-right">
                             <div className="relative group">
                                 {/* 배경 글로우 - Blue Glow */}
                                 <div className="absolute inset-0 bg-amber-500/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
