@@ -99,8 +99,8 @@ public class UserService {
         String guestId = UUID.randomUUID().toString();
 
         // 2. Create Guest User
-        // Nickname format: Guest_ShortUuid
-        String nickname = "Guest_" + guestId.substring(0, 8);
+        // Nickname format: Random Adjective + Noun + Number
+        String nickname = com.ragohaltte.backend.common.util.RandomNicknameUtils.generate();
         java.math.BigDecimal initialCapital = gameStateService.getInitialCapital();
 
         log.info("🎮 게스트 생성 - 초기 자금: {}", initialCapital);
@@ -140,6 +140,13 @@ public class UserService {
         log.info("📤 응답 생성 - initialBalance: {}", response.getInitialBalance());
 
         return response;
+    }
+
+    /**
+     * 랜덤 닉네임 생성 (API용)
+     */
+    public String generateRandomNickname() {
+        return com.ragohaltte.backend.common.util.RandomNicknameUtils.generate();
     }
 
     public UserResponse getMyInfo(CustomUserDetails userDetails) {
