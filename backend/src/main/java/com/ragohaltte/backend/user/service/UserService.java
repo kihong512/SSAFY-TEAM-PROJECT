@@ -75,6 +75,14 @@ public class UserService {
     }
 
     @Transactional
+    public UserResponse adminDepositCash(Long userId, BigDecimal amount) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        user.depositCash(amount); // 현금만 추가
+        return UserResponse.from(user);
+    }
+
+    @Transactional
     public void deleteUser(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
