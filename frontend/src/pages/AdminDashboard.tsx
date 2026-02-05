@@ -329,8 +329,8 @@ export function AdminDashboard() {
             await axiosClient.post(`/users/${selectedUser.id}/balance`, null, {
                 params: { amount: adjustAmount }
             });
-            addLog(`✅ 유저(ID:${selectedUser.id}) 잔액 조정 완료: ${adjustAmount}원`);
-            toast.success("잔액 조정 완료");
+            addLog(`✅ 유저(ID:${selectedUser.id}) 자금 추가 완료: ${Number(adjustAmount) >= 0 ? '+' : ''}${Number(adjustAmount).toLocaleString()}원 (총 잔액 및 초기 자금에 반영)`);
+            toast.success("자금 추가 완료");
             setIsBalanceModalOpen(false);
             loadAllUsers();
         } catch (e: any) {
@@ -847,9 +847,10 @@ export function AdminDashboard() {
                         <DialogTitle>잔액 조정</DialogTitle>
                         <DialogDescription>{selectedUser?.nickname}님의 자산을 조정합니다.</DialogDescription>
                     </DialogHeader>
-                    <div className="py-4">
-                        <Label>조정 금액 (+/-)</Label>
+                    <div className="py-4 space-y-3">
+                        <Label>추가할 금액 (+/-)</Label>
                         <Input type="number" value={adjustAmount} onChange={(e) => setAdjustAmount(e.target.value)} placeholder="0" />
+                        <p className="text-xs text-gray-500">💡 입력한 금액만큼 총 잔액과 초기 자금 모두에 반영됩니다.</p>
                     </div>
                     <DialogFooter>
                         <Button variant="ghost" onClick={() => setIsBalanceModalOpen(false)}>취소</Button>
