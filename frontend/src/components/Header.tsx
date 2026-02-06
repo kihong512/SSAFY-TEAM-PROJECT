@@ -26,6 +26,7 @@ export function Header() {
     const [isTooltipOpen, setIsTooltipOpen] = useState(false);
 
     const handleTrackerClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
         handleClick();
 
         // Add visual effect
