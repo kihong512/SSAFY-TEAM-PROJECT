@@ -49,6 +49,9 @@ public class User extends BaseTimeEntity {
     @Column(precision = 20, scale = 2)
     private BigDecimal initialBalance; // 가입 시 초기 자금 (ROI 계산용)
 
+    @Column(precision = 20, scale = 2)
+    private BigDecimal lotteryWinnings = BigDecimal.ZERO; // 복권 당첨금 누적 (ROI 계산 제외용)
+
     private Integer currentRank;
     private Boolean canStream;
 
@@ -128,9 +131,26 @@ public class User extends BaseTimeEntity {
         this.totalBalance = this.totalBalance.add(amount);
     }
 
+    /**
+     * 복권 당첨금 입금 (ROI 계산에서 제외하기 위해 별도 추적)
+     * 
+     * @param amount 복권 당첨금 (양수)
+     */
+    public void depositLotteryWinnings(BigDecimal amount) {
+        this.totalBalance = this.totalBalance.add(amount);
+        if (this.lotteryWinnings == null) {
+            this.lotteryWinnings = BigDecimal.ZERO;
+        }
+        this.lotteryWinnings = this.lotteryWinnings.add(amount);
+    }
+
     public BigDecimal getInitialBalance() {
         // [Fixed] Return actual value. If null, return 0 or handle upstream.
         return (this.initialBalance != null) ? this.initialBalance : BigDecimal.ZERO;
+    }
+
+    public BigDecimal getLotteryWinnings() {
+        return (this.lotteryWinnings != null) ? this.lotteryWinnings : BigDecimal.ZERO;
     }
 
     public void setEmail(String email) {
@@ -173,7 +193,7 @@ public class User extends BaseTimeEntity {
     }
 
     /**
-     * ROI 계산 (커스텀 현재 자산 기준)
+     * ROI 계산 (커스텀 현재 자산 기준, 복권 당첨금 제외)
      * 
      * @param currentBalance 현재 총 자산 (잔액 + 주식 등)
      * @return ROI (소수점 4자리, %)
@@ -181,11 +201,14 @@ public class User extends BaseTimeEntity {
     public BigDecimal calculateROI(BigDecimal currentBalance) {
         BigDecimal initialBal = getInitialBalance();
 
-        if (currentBalance == null || initialBal.compareTo(BigDecimal.ZERO) == 0) {
+        // 복권 당첨금 제외
+        BigDecimal adjustedBalance = currentBalance.subtract(getLotteryWinnings());
+
+        if (adjustedBalance == null || initialBal.compareTo(BigDecimal.ZERO) == 0) {
             return BigDecimal.ZERO;
         }
 
-        BigDecimal profit = currentBalance.subtract(initialBal);
+        BigDecimal profit = adjustedBalance.subtract(initialBal);
         return profit.divide(initialBal, 4, java.math.RoundingMode.HALF_UP)
                 .multiply(BigDecimal.valueOf(100))
                 .setScale(4, java.math.RoundingMode.HALF_UP);

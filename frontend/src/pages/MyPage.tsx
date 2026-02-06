@@ -244,8 +244,9 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
         return sum + (stock ? stock.price * item.quantity : 0);
     }, 0);
 
-    // Calculate total assets: cash + stocks + unclaimed lottery winnings
-    const totalAssets = user.balance + stockPortfolioValue + localUnclaimedAmount;
+    // [Changed] Exclude unclaimed lottery winnings from total assets
+    // Unclaimed winnings are displayed separately in the lottery section
+    const totalAssets = user.balance + stockPortfolioValue;
 
     // Chart Data Preparation
     const chartData = useMemo(() => {
@@ -350,8 +351,12 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
     // Use user's individual initialBalance (fallback to initialCapital if not set)
     const userInitialBalance = user.initialBalance ?? initialCapital;
-    const totalProfit = totalAssets - userInitialBalance;
-    const profitRate = userInitialBalance > 0 ? (totalProfit / userInitialBalance) * 100 : 0;
+    
+    // [Changed] Use backend-calculated ROI (excludes lottery winnings)
+    const profitRate = user.roi ?? 0;
+    
+    // [Changed] Calculate profit amount based on ROI percentage (excludes lottery winnings)
+    const totalProfit = (profitRate / 100) * userInitialBalance;
 
 
     return (

@@ -23,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 @lombok.extern.slf4j.Slf4j
 public class RankingService {
 
-
     private static final String GAME_DATE_KEY = "GAME:CURRENT_DATE";
     private static final String RANKING_KEY = "ranking:roi";
     private final UserRepository userRepository;
@@ -37,37 +36,38 @@ public class RankingService {
     private final com.ragohaltte.backend.asset.service.AssetService assetService; // Injected
 
     /**
-     * Get Rankings from Redis ZSet (O(1) + O(K*DB_Fetch_By_ID)) Still very fast as DB fetch is by
+     * Get Rankings from Redis ZSet (O(1) + O(K*DB_Fetch_By_ID)) Still very fast as
+     * DB fetch is by
      * Primary Key (Clustered Index).
      */
     public List<RankingResponse> getAllRankings() {
         // 1. Fetch Top 100 from Redis ZSet
-        java.util.Set<org.springframework.data.redis.core.ZSetOperations.TypedTuple<String>> topRankings =
-            stringRedisTemplate.opsForZSet().reverseRangeWithScores(RANKING_KEY, 0, 99);
+        java.util.Set<org.springframework.data.redis.core.ZSetOperations.TypedTuple<String>> topRankings = stringRedisTemplate
+                .opsForZSet().reverseRangeWithScores(RANKING_KEY, 0, 99);
 
         if (topRankings == null || topRankings.isEmpty()) {
             return java.util.Collections.emptyList();
         }
 
         List<Long> userIds = topRankings.stream()
-            .map(tuple -> {
-                String val = tuple.getValue();
-                try {
-                    if (val != null && val.contains(":")) {
-                        return Long.parseLong(val.split(":")[0]);
+                .map(tuple -> {
+                    String val = tuple.getValue();
+                    try {
+                        if (val != null && val.contains(":")) {
+                            return Long.parseLong(val.split(":")[0]);
+                        }
+                        return Long.parseLong(val);
+                    } catch (NumberFormatException e) {
+                        log.warn("Invalid ranking member format in Redis: {}", val);
+                        return null;
                     }
-                    return Long.parseLong(val);
-                } catch (NumberFormatException e) {
-                    log.warn("Invalid ranking member format in Redis: {}", val);
-                    return null;
-                }
-            })
-            .filter(java.util.Objects::nonNull)
-            .collect(Collectors.toList());
+                })
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toList());
 
         // 2. Bulk Fetch Users (1 Query)
         java.util.Map<Long, User> userMap = userRepository.findAllById(userIds).stream()
-            .collect(Collectors.toMap(User::getId, u -> u));
+                .collect(Collectors.toMap(User::getId, u -> u));
 
         List<RankingResponse> responses = new java.util.ArrayList<>();
         int rank = 1;
@@ -93,13 +93,13 @@ public class RankingService {
             }
 
             responses.add(RankingResponse.builder()
-                .rank(rank++)
-                .userId(userId)
-                .nickname(user.getNickname())
-                .roi(BigDecimal.valueOf(roi))
-                .totalBalance(user.getTotalBalance())
-                .isLive(user.getIsStreaming())
-                .build());
+                    .rank(rank++)
+                    .userId(userId)
+                    .nickname(user.getNickname())
+                    .roi(BigDecimal.valueOf(roi))
+                    .totalBalance(user.getTotalBalance())
+                    .isLive(user.getIsStreaming())
+                    .build());
         }
 
         return responses;
@@ -110,7 +110,7 @@ public class RankingService {
      */
     public Integer getUserRank(Long userId) {
         Long rankIndex = stringRedisTemplate.opsForZSet()
-            .reverseRank(RANKING_KEY, userId.toString());
+                .reverseRank(RANKING_KEY, userId.toString());
         if (rankIndex == null) {
             return 0; // Not ranked
         }
@@ -150,19 +150,19 @@ public class RankingService {
 
             List<Holding> allHoldings = holdingRepository.findAll();
             java.util.Map<Long, List<Holding>> holdingsMap = allHoldings.stream()
-                .collect(Collectors.groupingBy(h -> h.getUser().getId()));
+                    .collect(Collectors.groupingBy(h -> h.getUser().getId()));
 
             LocalDate effectiveDate = priceHistoryRepository.findLatestMarketDateBefore(
-                currentGameDate);
+                    currentGameDate);
             if (effectiveDate == null) {
                 effectiveDate = currentGameDate;
             }
 
             List<PriceHistory> distinctPrices = priceHistoryRepository.findAllByMarketDate(
-                effectiveDate);
+                    effectiveDate);
             java.util.Map<Long, BigDecimal> priceMap = distinctPrices.stream()
-                .collect(Collectors.toMap(p -> p.getAsset().getId(), PriceHistory::getPrice,
-                    (a, b) -> a));
+                    .collect(Collectors.toMap(p -> p.getAsset().getId(), PriceHistory::getPrice,
+                            (a, b) -> a));
 
             // 2. Calculate ROI & Pipeline to Redis
             java.util.Set<org.springframework.data.redis.core.ZSetOperations.TypedTuple<String>> tuples = new java.util.HashSet<>();
@@ -173,17 +173,17 @@ public class RankingService {
                 }
 
                 BigDecimal totalAssets = calculateTotalAssetsRefined(user, holdingsMap, priceMap,
-                    effectiveDate);
+                        effectiveDate);
                 // [Fix] Pass default capital
                 BigDecimal roi = calculateROI(totalAssets, user.getInitialBalance(),
-                    defaultInitialCapital);
+                        defaultInitialCapital);
 
                 // Use UserId as Member (Simple String)
                 String member = user.getId().toString();
 
                 // Redis ZSet Score = ROI
                 tuples.add(org.springframework.data.redis.core.ZSetOperations.TypedTuple.of(member,
-                    roi.doubleValue()));
+                        roi.doubleValue()));
             }
 
             // 3. Clear & Replace ZSet
@@ -194,7 +194,7 @@ public class RankingService {
 
             long end = System.currentTimeMillis();
             log.info("Redis ZSet ranking update completed in {} ms. Users: {}", (end - start),
-                tuples.size());
+                    tuples.size());
 
         } catch (Exception e) {
             log.error("Error updating Redis ranking", e);
@@ -210,19 +210,18 @@ public class RankingService {
      * @return ROI (소수점 4자리, 1원 차이도 랭킹에 반영)
      */
     private BigDecimal calculateROI(BigDecimal currentBalance, BigDecimal userInitialBalance,
-        BigDecimal defaultInitialCapital) {
+            BigDecimal defaultInitialCapital) {
         // Fallback to default if user's initial balance is null
-        BigDecimal initialBalance =
-            (userInitialBalance != null) ? userInitialBalance : defaultInitialCapital;
+        BigDecimal initialBalance = (userInitialBalance != null) ? userInitialBalance : defaultInitialCapital;
 
         if (currentBalance == null || initialBalance == null
-            || initialBalance.compareTo(BigDecimal.ZERO) == 0) {
+                || initialBalance.compareTo(BigDecimal.ZERO) == 0) {
             return BigDecimal.ZERO;
         }
 
         BigDecimal profit = currentBalance.subtract(initialBalance);
         BigDecimal roi = profit.divide(initialBalance, 4, RoundingMode.HALF_UP)
-            .multiply(new BigDecimal("100"));
+                .multiply(new BigDecimal("100"));
 
         // [Changed] 소수점 1자리 → 4자리로 증가하여 랭킹 정밀도 향상
         return roi.setScale(4, RoundingMode.HALF_UP);
@@ -239,42 +238,42 @@ public class RankingService {
 
             List<Holding> allHoldings = holdingRepository.findAll();
             java.util.Map<Long, List<Holding>> holdingsMap = allHoldings.stream()
-                .collect(Collectors.groupingBy(h -> h.getUser().getId()));
+                    .collect(Collectors.groupingBy(h -> h.getUser().getId()));
 
             LocalDate foundDate = priceHistoryRepository.findLatestMarketDateBefore(
-                currentGameDate);
+                    currentGameDate);
             if (foundDate == null) {
                 foundDate = currentGameDate;
             }
             final LocalDate effectiveDate = foundDate;
 
             List<PriceHistory> distinctPrices = priceHistoryRepository.findAllByMarketDate(
-                effectiveDate);
+                    effectiveDate);
             java.util.Map<Long, BigDecimal> priceMap = distinctPrices.stream()
-                .collect(Collectors.toMap(
-                    p -> p.getAsset().getId(),
-                    PriceHistory::getPrice,
-                    (p1, p2) -> p1 // Duplicate handler
-                ));
+                    .collect(Collectors.toMap(
+                            p -> p.getAsset().getId(),
+                            PriceHistory::getPrice,
+                            (p1, p2) -> p1 // Duplicate handler
+                    ));
 
             // 2. Sort by Total Asset ROI (Exclude ADMIN and Deleted Users)
             List<User> sortedUsers = users.stream()
-                .filter(user -> !Boolean.TRUE.equals(user.getIsDeleted()))
-                .filter(user -> user.getRole() != UserRole.ADMIN)
-                .sorted((u1, u2) -> {
-                    BigDecimal assets1 = calculateTotalAssetsRefined(u1, holdingsMap, priceMap,
-                        effectiveDate);
-                    BigDecimal assets2 = calculateTotalAssetsRefined(u2, holdingsMap, priceMap,
-                        effectiveDate);
+                    .filter(user -> !Boolean.TRUE.equals(user.getIsDeleted()))
+                    .filter(user -> user.getRole() != UserRole.ADMIN)
+                    .sorted((u1, u2) -> {
+                        BigDecimal assets1 = calculateTotalAssetsRefined(u1, holdingsMap, priceMap,
+                                effectiveDate);
+                        BigDecimal assets2 = calculateTotalAssetsRefined(u2, holdingsMap, priceMap,
+                                effectiveDate);
 
-                    BigDecimal roi1 = calculateROI(assets1, u1.getInitialBalance(),
-                        defaultInitialCapital);
-                    BigDecimal roi2 = calculateROI(assets2, u2.getInitialBalance(),
-                        defaultInitialCapital);
+                        BigDecimal roi1 = calculateROI(assets1, u1.getInitialBalance(),
+                                defaultInitialCapital);
+                        BigDecimal roi2 = calculateROI(assets2, u2.getInitialBalance(),
+                                defaultInitialCapital);
 
-                    return roi2.compareTo(roi1); // Descending
-                })
-                .collect(Collectors.toList());
+                        return roi2.compareTo(roi1); // Descending
+                    })
+                    .collect(Collectors.toList());
 
             // 3. Grant Permissions (Top 3 Only)
             for (int i = 0; i < sortedUsers.size(); i++) {
@@ -287,22 +286,22 @@ public class RankingService {
                 }
             }
             log.info("Updated streaming permissions for {} users.",
-                sortedUsers.size()); // end of try
+                    sortedUsers.size()); // end of try
 
         } catch (Exception e) {
             log.error("Failed to update streaming permissions", e);
         }
     }
 
-
     /**
      * Optimized Total Asset Calculation
      */
     private BigDecimal calculateTotalAssetsRefined(User user,
-        java.util.Map<Long, List<Holding>> holdingsMap,
-        java.util.Map<Long, BigDecimal> priceMap,
-        LocalDate currentDate) {
-        BigDecimal cash = user.getTotalBalance();
+            java.util.Map<Long, List<Holding>> holdingsMap,
+            java.util.Map<Long, BigDecimal> priceMap,
+            LocalDate currentDate) {
+        // [Changed] 복권 당첨금 제외 (ROI 계산 정확도 향상)
+        BigDecimal cash = user.getTotalBalance().subtract(user.getLotteryWinnings());
 
         List<Holding> userHoldings = holdingsMap.get(user.getId());
         BigDecimal stockValue = BigDecimal.ZERO;
@@ -312,10 +311,11 @@ public class RankingService {
                 if (holding.getQuantity().compareTo(BigDecimal.ZERO) > 0) {
                     // [Fix] Use AssetService to get Real-Time Price (Redis > DB)
                     // ignoring priceMap for now to ensure accuracy, or use priceMap as fallback?
-                    // Batch fetching via priceMap is faster for DB, but we usually need Redis price.
+                    // Batch fetching via priceMap is faster for DB, but we usually need Redis
+                    // price.
                     // Let's try Redis first.
                     BigDecimal price = assetService.getCurrentPriceValue(
-                        holding.getAsset().getId());
+                            holding.getAsset().getId());
 
                     stockValue = stockValue.add(price.multiply(holding.getQuantity()));
                 }
@@ -333,7 +333,8 @@ public class RankingService {
         if (dateStr == null) {
             dateStr = gameStateService.getStartDate().toString();
         }
-        // [Fix] Jackson serializer adds quotes to strings (e.g., "2023-01-01"), so we must remove them.
+        // [Fix] Jackson serializer adds quotes to strings (e.g., "2023-01-01"), so we
+        // must remove them.
         return LocalDate.parse(dateStr.replace("\"", ""));
     }
 }

@@ -1,13 +1,15 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import { Minus, ChevronRight, TrendingUp, TrendingDown, Clock, Dices, Sparkles } from "lucide-react";
+import { ChevronRight, TrendingUp, TrendingDown, Clock, Dices, Sparkles } from "lucide-react";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip";
 import logoImage from "../assets/images/logo.png";
 import { SlotReel } from './ui/SlotReel';
 import { lotteryApi } from "../api/lotteryApi";
+import { useClicker } from "../hooks/useClicker";
+import { AnimatePresence, motion } from "framer-motion";
 
 interface ReelData {
     prev: number;
@@ -18,16 +20,35 @@ interface ReelData {
 export function Header() {
     const navigate = useNavigate();
     const { user, buyLottery, refreshUser } = useUser();
-    const { stocks, initialCapital } = useMarket();
+    const { stocks } = useMarket();
+    const { handleClick, moneyPerClick, sessionMoney, progress, level, clicksRemaining } = useClicker();
+    const [clickEffects, setClickEffects] = useState<{ id: number; x: number; y: number; val: number }[]>([]);
+    const [isTooltipOpen, setIsTooltipOpen] = useState(false);
 
-    // Helper for responsive icon sizing
-    const clampSize = (min: number, max: number) => {
-        if (typeof window === 'undefined') return min;
-        const width = window.innerWidth;
-        if (width < 375) return min;
-        if (width > 1024) return max;
-        return min + (max - min) * ((width - 375) / (1024 - 375));
+    const handleTrackerClick = (e: React.MouseEvent) => {
+        handleClick();
+
+        // Add visual effect
+        const rect = e.currentTarget.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        const newEffect = {
+            id: Date.now(),
+            x,
+            y,
+            val: moneyPerClick
+        };
+
+        setClickEffects(prev => [...prev, newEffect]);
+
+        // Cleanup after animation
+        setTimeout(() => {
+            setClickEffects(prev => prev.filter(item => item.id !== newEffect.id));
+        }, 1000);
     };
+
+
 
 
 
@@ -47,18 +68,14 @@ export function Header() {
         lotteryApi.getTicketPrice().then(setTicketPrice).catch(console.error);
     }, []);
 
-    // Calculate Financials for ROI Display
-    const userInitialBalance = user.initialBalance ?? initialCapital;
-
-    // Calculate stock portfolio value
+    // Calculate stock portfolio value (for total assets display only)
     const stockPortfolioValue = user.portfolio.reduce((sum, item) => {
         const stock = stocks.find(s => s.id === item.stockId);
         return sum + (stock ? stock.price * item.quantity : 0);
     }, 0);
 
-    const totalAssets = user.balance + stockPortfolioValue;
-    const totalProfit = totalAssets - userInitialBalance;
-    const profitRate = userInitialBalance > 0 ? (totalProfit / userInitialBalance) * 100 : 0;
+    // [Changed] Use backend-calculated ROI (excludes lottery winnings)
+    const profitRate = user.roi ?? 0;
 
     useEffect(() => {
         refreshUser();
@@ -188,40 +205,97 @@ export function Header() {
                         </div>
                     </div>
 
-                    <div className="order-3 lg:order-2 flex w-full lg:flex-1 min-w-0 justify-center lg:justify-end items-center h-12 lg:h-20 px-0 lg:pl-12 lg:pr-0 transition-all duration-500 ease-in-out mt-1 lg:mt-0">
-                        <div onClick={() => navigate("/mypage")} className="w-full max-w-[780px] h-full lg:h-[90%] flex items-center px-2 lg:px-6 gap-[clamp(4px,1.5vw,16px)] bg-white/95 backdrop-blur-xl border border-gray-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] hover:border-[var(--color-primary)]/50 hover:bg-white hover:shadow-[0_8px_30px_var(--shadow-primary)] hover:-translate-y-0.5 active:scale-[0.98] rounded-2xl cursor-pointer transition-all duration-300 group relative">
+                    <div className="order-3 lg:order-2 flex w-full lg:flex-1 min-w-0 justify-center items-center h-12 lg:h-20 px-0 lg:px-6 transition-all duration-500 ease-in-out mt-1 lg:mt-0">
+                        <div onClick={() => navigate("/mypage")} className="w-full h-full lg:h-[85%] flex items-center px-3 lg:px-6 gap-[clamp(4px,1vw,12px)] bg-white/95 backdrop-blur-xl border border-gray-200 shadow-[0_4px_12px_rgba(0,0,0,0.05)] hover:border-[var(--color-primary)]/50 hover:bg-white hover:shadow-[0_8px_30px_var(--shadow-primary)] hover:-translate-y-0.5 active:scale-[0.98] rounded-2xl cursor-pointer transition-all duration-300 group relative">
                             <div className="absolute inset-0 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 opacity-0 group-hover:opacity-50 transition-opacity duration-300"></div>
 
                             {/* Day Tracker */}
-                            <Tooltip>
+                            <Tooltip open={isTooltipOpen}>
                                 <TooltipTrigger asChild>
-                                    <div className="relative shrink-0 w-8 h-8 lg:w-14 lg:h-14 group-hover:scale-105 transition-transform duration-300 group/timer cursor-help ">
-                                        <div className="absolute inset-0 bg-gray-100 rounded-full shadow-inner"></div>
-                                        <svg viewBox="0 0 100 100" className="w-full h-full rotate-[-90deg]">
-                                            <defs><linearGradient id="activeGradient" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#3B82F6" /><stop offset="100%" stopColor="#1E40AF" /></linearGradient></defs>
-                                            {[1, 2, 3, 4, 5].map((day, index) => {
-                                                const segmentAngle = (360 - (5 * 8)) / 5;
-                                                const startAngle = index * (segmentAngle + 8);
-                                                const endAngle = startAngle + segmentAngle;
-                                                const polarToCartesian = (cx: number, cy: number, r: number, a: number) => {
-                                                    const rad = (a - 90) * Math.PI / 180.0;
-                                                    return { x: cx + (r * Math.cos(rad)), y: cy + (r * Math.sin(rad)) };
-                                                };
-                                                const start = polarToCartesian(50, 50, 45, endAngle);
-                                                const end = polarToCartesian(50, 50, 45, startAngle);
-                                                const d = ["M", start.x, start.y, "A", 45, 45, 0, 0, 0, end.x, end.y].join(" ");
-                                                const today = new Date().getDay();
-                                                const currentDay = (today === 0 || today === 6) ? 5 : today;
-                                                return <path key={day} d={d} fill="none" stroke={day <= currentDay ? "url(#activeGradient)" : "#E5E7EB"} strokeWidth="10" strokeLinecap="round" />;
+                                    <div
+                                        onMouseEnter={() => setIsTooltipOpen(true)}
+                                        onMouseLeave={() => setIsTooltipOpen(false)}
+                                        onClick={handleTrackerClick}
+                                        onContextMenu={(e) => e.preventDefault()}
+                                        className="relative shrink-0 w-8 h-8 lg:w-12 lg:h-12 group/timer cursor-pointer select-none active:scale-95 hover:scale-105 transition-transform duration-100"
+                                        style={{ transformOrigin: 'center center' }}
+                                    >
+                                        <motion.div
+                                            whileTap={{ scale: 0.85 }}
+                                            transition={{ type: "spring", stiffness: 400, damping: 10 }}
+                                            className="w-full h-full relative"
+                                        >
+                                            <div className="absolute inset-0 bg-gray-100 rounded-full shadow-inner"></div>
+                                            <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
+                                                <circle cx="50" cy="50" r="45" fill="none" stroke="#E5E7EB" strokeWidth="8" />
+                                                <circle
+                                                    cx="50"
+                                                    cy="50"
+                                                    r="45"
+                                                    fill="none"
+                                                    stroke="url(#levelGradient)"
+                                                    strokeWidth="8"
+                                                    strokeLinecap="round"
+                                                    strokeDasharray={`${progress * 283} 283`}
+                                                    className="transition-[stroke-dasharray] duration-100 ease-linear"
+                                                />
+                                                <defs>
+                                                    <linearGradient id="levelGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                        <stop offset="0%" stopColor="#3B82F6" />
+                                                        <stop offset="100%" stopColor="#8B5CF6" />
+                                                    </linearGradient>
+                                                </defs>
+                                            </svg>
+                                            <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
+                                                <span className="text-[6px] lg:text-[8px] font-bold text-gray-500 uppercase leading-none">LV.</span>
+                                                <span className="text-[10px] lg:text-base font-black text-[#1E40AF] leading-none">{level}</span>
+                                            </div>
+                                        </motion.div>
+                                        <AnimatePresence>
+                                            {clickEffects.map(effect => {
+                                                const levelScaleBoost = Math.min(2.5, level * 0.05);
+                                                const finalScale = 1.5 + levelScaleBoost;
+                                                return (
+                                                    <motion.div
+                                                        key={effect.id}
+                                                        initial={{ opacity: 1, y: 0, scale: 0.5, rotate: Math.random() * 40 - 20 }}
+                                                        animate={{ opacity: 0, y: -60, scale: finalScale, rotate: Math.random() * 20 - 10 }}
+                                                        exit={{ opacity: 0 }}
+                                                        transition={{ duration: 0.5, ease: "easeOut" }}
+                                                        className="absolute z-50 font-black pointer-events-none whitespace-nowrap drop-shadow-md"
+                                                        style={{
+                                                            left: effect.x,
+                                                            top: effect.y,
+                                                            color: level >= 10 ? '#FFD700' : '#F59E0B',
+                                                            textShadow: '0 2px 0px rgba(255,255,255,1), 0 0 10px rgba(245, 158, 11, 0.5)'
+                                                        }}
+                                                    >
+                                                        +{effect.val}
+                                                    </motion.div>
+                                                )
                                             })}
-                                        </svg>
-                                        <div className="absolute inset-0 flex flex-col items-center justify-center z-10 text-[10px] lg:text-sm font-black text-[#1E40AF]">
-                                            {(() => { const d = new Date().getDay(); return d === 5 ? "D-Day" : (d === 0 || d === 6) ? "END" : `D-${5 - d}`; })()}
-                                        </div>
+                                        </AnimatePresence>
                                     </div>
                                 </TooltipTrigger>
                                 <TooltipContent side="bottom" className="bg-slate-900 border border-blue-500/30 rounded-2xl p-4 z-50 shadow-2xl">
                                     <div className="flex items-center gap-2 mb-2 border-b border-white/10 pb-2">
+                                        <TrendingUp className="text-amber-400" size={16} />
+                                        <h3 className="font-bold text-xs text-amber-200 tracking-wider">LEVEL INFO</h3>
+                                    </div>
+                                    <div className="flex flex-col gap-1.5 text-xs font-medium mb-3">
+                                        <div className="flex justify-between items-center text-slate-300">
+                                            <span>다음 레벨까지</span>
+                                            <span className="text-white font-bold">{clicksRemaining?.toLocaleString()}회</span>
+                                        </div>
+                                        <div className="w-full bg-slate-800 rounded-full h-1.5 mt-1 overflow-hidden">
+                                            <div
+                                                className="bg-gradient-to-r from-blue-500 to-amber-500 h-full transition-all duration-300 ease-out"
+                                                style={{ width: `${progress * 100}%` }}
+                                            ></div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 mb-2 border-b border-white/10 pb-2 pt-1">
                                         <Clock className="text-blue-400" size={16} />
                                         <h3 className="font-bold text-xs text-blue-200 tracking-wider">GAME SCHEDULE</h3>
                                     </div>
@@ -229,16 +303,9 @@ export function Header() {
                                         {(() => {
                                             const today = new Date().getDay();
                                             const isWeekend = today === 0 || today === 6;
-
                                             if (isWeekend) {
-                                                return (
-                                                    <span className="flex items-center gap-2 text-red-400">
-                                                        <span className="w-2 h-2 rounded-full bg-red-500"></span>
-                                                        시즌 종료
-                                                    </span>
-                                                );
+                                                return (<span className="flex items-center gap-2 text-red-400"><span className="w-2 h-2 rounded-full bg-red-500"></span>시즌 종료</span>);
                                             }
-
                                             return (
                                                 <>
                                                     <span className="flex items-center gap-2 text-blue-400">
@@ -248,9 +315,7 @@ export function Header() {
                                                         </span>
                                                         시즌 진행 중
                                                     </span>
-                                                    <span className="text-slate-400 pl-4 block">
-                                                        종료: 금요일 오후 10:00
-                                                    </span>
+                                                    <span className="text-slate-400 pl-4 block">종료: 금요일 오후 10:00</span>
                                                 </>
                                             );
                                         })()}
@@ -258,112 +323,103 @@ export function Header() {
                                 </TooltipContent>
                             </Tooltip>
 
-                            {/* Info Grid */}
-                            <div className="flex-1 flex items-center justify-start gap-4 lg:gap-6 min-w-0 relative z-10">
-                                <div className="flex flex-col items-start justify-center min-w-0 flex-1">
-                                    <span className="text-[clamp(7px,0.8vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors whitespace-nowrap hidden sm:block">닉네임</span>
-                                    <span className="text-[clamp(10px,1vw,18px)] font-bold text-gray-900 truncate group-hover:!text-[#1E40AF] transition-colors">{user.nickname}</span>
+                            {/* Info Grid - Responsive & Preventing Overlap */}
+                            <div className="flex-1 flex flex-nowrap items-center justify-between gap-3 lg:gap-6 min-w-0 relative z-10 w-full overflow-hidden">
+                                {/* Nickname Section */}
+                                <div className="flex flex-col items-start justify-center min-w-[70px] lg:min-w-[100px] shrink-1 overflow-hidden">
+                                    <span className="text-[9px] lg:text-[10px] text-gray-400 font-bold uppercase tracking-wider group-hover:text-[#3B82F6] transition-colors whitespace-nowrap hidden sm:block">닉네임</span>
+                                    <span className="text-sm lg:text-lg font-bold text-gray-900 truncate group-hover:text-[#1E40AF] transition-colors w-full" title={user.nickname}>
+                                        {user.nickname}
+                                    </span>
                                 </div>
 
+                                {/* Divider */}
+                                <div className="w-[1px] h-8 bg-gray-200 shrink-0 hidden sm:block"></div>
 
-                                <div className="flex flex-col items-start justify-center gap-0.5 lg:gap-1 flex-none min-w-0">
-                                    <div className="flex items-center gap-1.5 whitespace-nowrap">
-                                        <span className="text-[clamp(7px,0.8vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors">총 자산:</span>
-                                        <span className="text-[clamp(10px,1vw,16px)] font-bold text-gray-900 group-hover:!text-[#1E40AF] transition-colors truncate">
-                                            ₩{Math.floor(totalAssets).toLocaleString()}
+                                {/* Assets Section */}
+                                <div className="flex flex-col items-start justify-center grow min-w-[100px] overflow-hidden">
+                                    <div className="flex flex-row items-center justify-start gap-2 w-full">
+                                        <span className="text-[9px] lg:text-[10px] text-gray-400 font-bold uppercase tracking-wider whitespace-nowrap w-[3.5em] text-right shrink-0 hidden lg:inline-block">총 자산</span>
+                                        <span className="text-sm lg:text-base font-bold text-gray-900 truncate">
+                                            ₩{Math.floor(user.balance + stockPortfolioValue + sessionMoney).toLocaleString()}
                                         </span>
                                     </div>
-                                    <div className="flex items-center gap-1.5 whitespace-nowrap">
-                                        <span className="text-[clamp(7px,0.8vw,10px)] text-gray-400 font-bold uppercase tracking-wider group-hover:!text-[#3B82F6] transition-colors">예수금:</span>
-                                        <span className="text-[clamp(10px,1vw,16px)] font-bold text-gray-900 group-hover:!text-[#1E40AF] transition-colors truncate">₩{Math.floor(user.balance).toLocaleString()}</span>
+                                    <div className="flex flex-row items-center justify-start gap-2 w-full">
+                                        <span className="text-[9px] lg:text-[10px] text-gray-400 font-bold uppercase tracking-wider whitespace-nowrap w-[3.5em] text-right shrink-0 hidden lg:inline-block">예수금</span>
+                                        <span className="text-sm lg:text-base font-bold text-gray-900 truncate">
+                                            ₩{Math.floor(user.balance + sessionMoney).toLocaleString()}
+                                        </span>
                                     </div>
                                 </div>
-                            </div>
 
+                                {/* Blue My Page Button Group */}
+                                <div className="shrink-0 flex items-center gap-2 lg:gap-3 ml-auto">
+                                    <div className="w-[1px] h-8 bg-gray-200 hidden md:block"></div>
 
-                            {/* Blue My Page Button Group */}
-                            <div className="shrink-0 pl-2 lg:pl-3 flex items-center gap-2 lg:gap-3">
-                                <div className="w-[2px] lg:w-[4px] h-6 lg:h-16 bg-gray-200 hidden md:block"></div>
-
-                                <div className="flex items-center shrink-0 relative group/roi">
-                                    <div className={`flex items-center gap-1 lg:gap-1.5 px-1.5 lg:px-3 py-1 lg:py-1.5 rounded-lg lg:rounded-xl border ${profitRate > 0 ? "bg-red-50 text-red-600 border-red-100" :
-                                        profitRate < 0 ? "bg-blue-50 text-blue-600 border-blue-100" :
-                                            "bg-slate-50 text-slate-600 border-slate-200"
-                                        }`}>
-                                        {profitRate >= 0 ? <TrendingUp size={clampSize(12, 14)} /> :
-                                            profitRate < 0 ? <TrendingDown size={clampSize(12, 14)} /> :
-                                                <Minus size={clampSize(12, 14)} />}
-                                        <span className="font-mono font-bold text-[clamp(8px,1vw,13px)]">
-                                            {profitRate > 0 ? "+" : ""}{profitRate.toFixed(1)}%
-                                        </span>
-                                    </div>
-                                    <div className="absolute top-[125%] right-0 w-[240px] lg:w-[280px] bg-gray-900/95 backdrop-blur-md text-white text-[10px] lg:text-sm rounded-xl p-3 lg:p-4 shadow-2xl opacity-0 group-hover/roi:opacity-100 transition-all pointer-events-none z-[70] border border-white/10">
-                                        <p className="text-xs text-blue-200 font-bold border-b border-white/10 pb-2 mb-1">수익률 산정 방식</p>
-                                        <p className="text-xs mb-2 ">초기 자산 <span className="text-white font-bold">{Math.floor(userInitialBalance / 10000)}만원</span> 대비 현재 자산의 증감률입니다.</p>
-                                        <div className="bg-white/5 p-2 rounded text-[9px] space-y-1">
-                                            <div className="text-xs flex justify-between"><span>초기 지급금</span><span>₩ {userInitialBalance.toLocaleString()}</span></div>
-                                            <div className="text-xs flex justify-between"><span className="text-blue-400 font-bold">현재 총 자산</span><span>₩ {Math.floor(totalAssets).toLocaleString()}</span></div>
+                                    <div className="flex items-center shrink-0 relative group/roi">
+                                        <div className={`flex items-center gap-1 px-2 py-1 rounded-lg border ${profitRate >= 0 ? "bg-red-50 text-red-600 border-red-100" : "bg-blue-50 text-blue-600 border-blue-100"}`}>
+                                            {profitRate >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+                                            <span className="font-mono font-bold text-xs lg:text-sm">
+                                                {profitRate >= 0 ? "+" : ""}{profitRate.toFixed(1)}%
+                                            </span>
                                         </div>
                                     </div>
-                                </div>
 
-                                <div className="w-[2px] lg:w-[4px] h-6 lg:h-16 bg-gray-200 hidden md:block"></div>
-
-                                <div className="flex items-center gap-2 bg-blue-600 px-3 py-1.5 rounded-full shadow-md group-hover:bg-blue-700 transition-all duration-300">
-                                    <span className="text-[10px] lg:text-xs font-bold text-white uppercase tracking-wider hidden lg:block">My Page</span>
-                                    <div className="bg-white/20 rounded-full p-0.5">
-                                        <ChevronRight className="w-3 h-3 lg:w-4 lg:h-4 text-white" strokeWidth={3} />
+                                    <div className="flex items-center gap-1 bg-blue-600 px-3 py-1.5 rounded-full shadow-md group-hover:bg-blue-700 transition-all duration-300">
+                                        <span className="text-[10px] font-bold text-white uppercase tracking-wider hidden lg:block">My Page</span>
+                                        <ChevronRight className="w-4 h-4 text-white" />
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    {/* Lottery Ticket - Fully Unified Fluid Scaling */}
-                    <div className="order-2 lg:order-3 shrink-0 flex items-start lg:items-center justify-end w-auto lg:w-auto h-14 lg:h-28 p-0 lg:py-2 lg:pr-2 lg:pl-0 -mt-14 lg:mt-0">
-                        {/* Overall Scale Control - Flexible scaling */}
-                        <div className="relative flex flex-col items-center justify-center transform transition-transform duration-300 scale-[0.4] xs:scale-[0.5] sm:scale-[0.6] lg:scale-[0.8] origin-top-right">
-                            <div className="relative group">
-                                {/* 배경 글로우 - Blue Glow */}
-                                <div className="absolute inset-0 bg-amber-500/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    {/* Lottery Ticket - Constrained & Scaled */}
+                    <div className="order-2 lg:order-3 shrink-0 flex items-center justify-end h-14 lg:h-20 lg:w-[260px] relative overflow-visible">
+                        {/* Wrapper controls the flow size, inner div performs the scaling */}
+                        <div className="relative w-full h-full flex items-center justify-end">
+                            <div className="absolute right-0 origin-right transform scale-[0.5] lg:scale-[0.65] flex flex-col items-center justify-center pointer-events-auto">
+                                <div className="relative group">
+                                    {/* 배경 글로우 - Blue Glow */}
+                                    <div className="absolute inset-0 bg-amber-500/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
 
-                                {/* 슬롯머신 본체 컨테이너 - Light Gold Theme */}
-                                <div className="relative flex flex-col items-center p-2 rounded-lg bg-gradient-to-br from-amber-50 to-orange-50 border-1 border-amber-500 shadow-[4px_4px_0px_0px_rgba(217,119,6,0.3)] group-hover:shadow-[6px_6px_0px_0px_rgba(245,158,11,0.4)] group-hover:border-amber-400 transition-all duration-300">
-                                    {/* 상단 타이틀 */}
-                                    <div className="flex items-center gap-0.5 sm:gap-1 mb-0.5 sm:mb-1 w-full px-0.5 sm:px-1">
-                                        <span className="text-[7px] sm:text-base font-bold text-amber-600 uppercase tracking-wider drop-shadow-sm flex-1 text-center">
-                                            Jackpot <span className="text-[7px] sm:text-base text-amber-700/80">(₩{ticketPrice.toLocaleString()})</span>
-                                        </span>
-                                        <Sparkles className="w-1.5 h-1.5 sm:w-2 sm:h-2 text-amber-500 animate-pulse" />
-                                        <span className="text-[7px] sm:text-base font-bold text-amber-800 uppercase tracking-wider drop-shadow-sm flex-1 text-center">
-                                            로또 5/30
-                                        </span>
-                                        <span className={`flex h-1 w-1 sm:h-1.5 sm:w-1.5 rounded-lg ${isSpinning ? 'bg-orange-500 animate-ping' : 'bg-amber-400'}`}></span>
-                                    </div>
-
-                                    {/* 메인 컨텐츠 영역 (릴 + 버튼 가로 배치) */}
-                                    <div className="flex items-center gap-1">
-                                        {/* 슬롯 화면 (릴 5개) */}
-                                        <div className="flex gap-1 p-1.5 rounded-lg border border-amber-500 shadow-inner relative overflow-hidden">
-                                            {reels.map((data, index) => (
-                                                <SlotReel
-                                                    key={index}
-                                                    prev={data.prev}
-                                                    current={data.current}
-                                                    next={data.next}
-                                                    isSpinning={isSpinning}
-                                                />
-                                            ))}
+                                    {/* 슬롯머신 본체 컨테이너 - Light Gold Theme */}
+                                    <div className="relative flex flex-col items-center p-2 rounded-lg bg-gradient-to-br from-amber-50 to-orange-50 border-1 border-amber-500 shadow-[4px_4px_0px_0px_rgba(217,119,6,0.3)] group-hover:shadow-[6px_6px_0px_0px_rgba(245,158,11,0.4)] group-hover:border-amber-400 transition-all duration-300">
+                                        {/* 상단 타이틀 */}
+                                        <div className="flex items-center gap-0.5 sm:gap-1 mb-0.5 sm:mb-1 w-full px-0.5 sm:px-1">
+                                            <span className="text-[7px] sm:text-base font-bold text-amber-600 uppercase tracking-wider drop-shadow-sm flex-1 text-center">
+                                                Jackpot <span className="text-[7px] sm:text-base text-amber-700/80">(₩{ticketPrice.toLocaleString()})</span>
+                                            </span>
+                                            <Sparkles className="w-1.5 h-1.5 sm:w-2 sm:h-2 text-amber-500 animate-pulse" />
+                                            <span className="text-[7px] sm:text-base font-bold text-amber-800 uppercase tracking-wider drop-shadow-sm flex-1 text-center">
+                                                로또 5/30
+                                            </span>
+                                            <span className={`flex h-1 w-1 sm:h-1.5 sm:w-1.5 rounded-lg ${isSpinning ? 'bg-orange-500 animate-ping' : 'bg-amber-400'}`}></span>
                                         </div>
 
-                                        {/* 뽑기 버튼 (우측 배치) */}
-                                        {/* 뽑기 버튼 (우측 배치) */}
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <button
-                                                    onClick={handleSpin}
-                                                    disabled={isSpinning}
-                                                    className={`
+                                        {/* 메인 컨텐츠 영역 (릴 + 버튼 가로 배치) */}
+                                        <div className="flex items-center gap-1">
+                                            {/* 슬롯 화면 (릴 5개) */}
+                                            <div className="flex gap-1 p-1.5 rounded-lg border border-amber-500 shadow-inner relative overflow-hidden">
+                                                {reels.map((data, index) => (
+                                                    <SlotReel
+                                                        key={index}
+                                                        prev={data.prev}
+                                                        current={data.current}
+                                                        next={data.next}
+                                                        isSpinning={isSpinning}
+                                                    />
+                                                ))}
+                                            </div>
+
+                                            {/* 뽑기 버튼 (우측 배치) */}
+                                            {/* 뽑기 버튼 (우측 배치) */}
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <button
+                                                        onClick={handleSpin}
+                                                        disabled={isSpinning}
+                                                        className={`
                                                         flex flex-col items-center justify-center
                                                         bg-amber-500
                                                         hover:bg-amber-400
@@ -376,31 +432,32 @@ export function Header() {
                                                         group-hover:scale-105
                                                         ${isSpinning ? 'opacity-50 cursor-not-allowed grayscale' : ''}
                                                     `}
-                                                >
-                                                    <Dices className={`w-5 h-5 mb-0.5 ${isSpinning ? 'animate-spin' : ''}`} />
-                                                    <span className="text-[9px] leading-none">{isSpinning ? '...' : 'GO'}</span>
-                                                </button>
-                                            </TooltipTrigger>
-                                            <TooltipContent side="bottom" className="bg-slate-900 border border-blue-500/30 text-white rounded-xl shadow-2xl p-4 max-w-[240px]">
-                                                <div className="flex flex-col gap-2">
-                                                    <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                                                        <span className="font-bold text-amber-400 text-xs">로또 5/30</span>
+                                                    >
+                                                        <Dices className={`w-5 h-5 mb-0.5 ${isSpinning ? 'animate-spin' : ''}`} />
+                                                        <span className="text-[9px] leading-none">{isSpinning ? '...' : 'GO'}</span>
+                                                    </button>
+                                                </TooltipTrigger>
+                                                <TooltipContent side="bottom" className="bg-slate-900 border border-blue-500/30 text-white rounded-xl shadow-2xl p-4 max-w-[240px]">
+                                                    <div className="flex flex-col gap-2">
+                                                        <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                                                            <span className="font-bold text-amber-400 text-xs">로또 5/30</span>
 
+                                                        </div>
+                                                        <div className="space-y-1 text-[10px] text-slate-300">
+                                                            <p>🎰 화면의 숫자는 <span className="text-white font-bold">추첨된 번호</span>입니다.</p>
+                                                            <p>🎫 복권 결과는 <span className="text-blue-400 font-bold">마이 페이지</span>에서 확인하세요!</p>
+                                                        </div>
                                                     </div>
-                                                    <div className="space-y-1 text-[10px] text-slate-300">
-                                                        <p>🎰 화면의 숫자는 <span className="text-white font-bold">추첨된 번호</span>입니다.</p>
-                                                        <p>🎫 복권 결과는 <span className="text-blue-400 font-bold">마이 페이지</span>에서 확인하세요!</p>
-                                                    </div>
-                                                </div>
-                                            </TooltipContent>
-                                        </Tooltip>
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </header >
+            </header>
         </>
     );
 }
