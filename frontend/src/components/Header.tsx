@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import { ChevronRight, TrendingUp, TrendingDown, Dices, Sparkles } from "lucide-react";
+import { ChevronRight, TrendingUp, TrendingDown, Clock, Dices, Sparkles } from "lucide-react";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip";
@@ -26,7 +26,6 @@ export function Header() {
     const [isTooltipOpen, setIsTooltipOpen] = useState(false);
 
     const handleTrackerClick = (e: React.MouseEvent) => {
-        e.stopPropagation();
         handleClick();
 
         // Add visual effect
@@ -286,7 +285,7 @@ export function Header() {
                                     <div className="flex flex-col gap-1.5 text-xs font-medium mb-3">
                                         <div className="flex justify-between items-center text-slate-300">
                                             <span>다음 레벨까지</span>
-                                            <span className="text-white font-bold"> {clicksRemaining?.toLocaleString()}회</span>
+                                            <span className="text-white font-bold">{clicksRemaining?.toLocaleString()}회</span>
                                         </div>
                                         <div className="w-full bg-slate-800 rounded-full h-1.5 mt-1 overflow-hidden">
                                             <div
@@ -295,8 +294,6 @@ export function Header() {
                                             ></div>
                                         </div>
                                     </div>
-<<<<<<< Updated upstream
-=======
 
                                     <div className="flex items-center gap-2 mb-2 border-b border-white/10 pb-2 pt-1">
                                         <Clock className="text-blue-400" size={16} />
@@ -330,7 +327,6 @@ export function Header() {
                                             ※ 클릭커로 인해 늘어나는 총자산은 딜레이로 인하여 반영이 늦습니다. 때문에 새로고침 시에는 반영이 되지 않을 수도 있습니다.
                                         </p>
                                     </div>
->>>>>>> Stashed changes
                                 </TooltipContent>
                             </Tooltip>
 
