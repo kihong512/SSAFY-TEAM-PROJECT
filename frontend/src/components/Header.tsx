@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import { ChevronRight, TrendingUp, TrendingDown, Dices, Sparkles } from "lucide-react";
+import { ChevronRight, TrendingUp, TrendingDown, Clock, Dices, Sparkles } from "lucide-react";
 import { useUser } from "../context/UserContext";
 import { useMarket } from "../context/MarketContext";
 import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip";
@@ -26,7 +26,6 @@ export function Header() {
     const [isTooltipOpen, setIsTooltipOpen] = useState(false);
 
     const handleTrackerClick = (e: React.MouseEvent) => {
-        e.stopPropagation();
         handleClick();
 
         // Add visual effect
@@ -286,7 +285,7 @@ export function Header() {
                                     <div className="flex flex-col gap-1.5 text-xs font-medium mb-3">
                                         <div className="flex justify-between items-center text-slate-300">
                                             <span>다음 레벨까지</span>
-                                            <span className="text-white font-bold"> {clicksRemaining?.toLocaleString()}회</span>
+                                            <span className="text-white font-bold">{clicksRemaining?.toLocaleString()}회</span>
                                         </div>
                                         <div className="w-full bg-slate-800 rounded-full h-1.5 mt-1 overflow-hidden">
                                             <div
@@ -294,6 +293,39 @@ export function Header() {
                                                 style={{ width: `${progress * 100}%` }}
                                             ></div>
                                         </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 mb-2 border-b border-white/10 pb-2 pt-1">
+                                        <Clock className="text-blue-400" size={16} />
+                                        <h3 className="font-bold text-xs text-blue-200 tracking-wider">GAME SCHEDULE</h3>
+                                    </div>
+                                    <div className="flex flex-col gap-1 text-xs text-slate-300 font-medium">
+                                        {(() => {
+                                            const today = new Date().getDay();
+                                            const isWeekend = today === 0 || today === 6;
+                                            if (isWeekend) {
+                                                return (<span className="flex items-center gap-2 text-red-400"><span className="w-2 h-2 rounded-full bg-red-500"></span>시즌 종료</span>);
+                                            }
+                                            return (
+                                                <>
+                                                    <span className="flex items-center gap-2 text-blue-400">
+                                                        <span className="relative flex h-2 w-2">
+                                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                                                            <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                                                        </span>
+                                                        시즌 진행 중
+                                                    </span>
+                                                    <span className="text-slate-400 pl-4 block">종료: 금요일 오후 10:00</span>
+                                                </>
+                                            );
+                                        })()}
+                                    </div>
+
+                                    {/* Delay Warning */}
+                                    <div className="mt-3 pt-2 border-t border-white/10">
+                                        <p className="text-[10px] text-slate-400 leading-relaxed font-medium">
+                                            ※ 클릭커로 인해 늘어나는 총자산은 딜레이로 인하여 반영이 늦습니다. 때문에 새로고침 시에는 반영이 되지 않을 수도 있습니다.
+                                        </p>
                                     </div>
                                 </TooltipContent>
                             </Tooltip>
