@@ -439,7 +439,7 @@ export function AdminDashboard() {
 
             toast.success(`공지사항 ${!currentStatus ? '활성화' : '비활성화'} 완료`);
             addLog(`📢 공지사항 상태 변경 (ID:${noticeId}): ${!currentStatus ? '활성화' : '비활성화'}`);
-            
+
             // Reload notices to get the latest state
             const res = await axiosClient.get(`/notices`);
             const updatedNotices: Notice[] = res.data;
@@ -665,8 +665,8 @@ export function AdminDashboard() {
                                                             </Button>
                                                             <Button size="icon" variant="ghost" className="h-8 w-8 text-green-600" onClick={() => openDepositModal({ id: u.id, nickname: u.nickname })} title="현금 입금">
                                                                 <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                    <rect x="2" y="5" width="20" height="14" rx="2"/>
-                                                                    <line x1="2" y1="10" x2="22" y2="10"/>
+                                                                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                                                                    <line x1="2" y1="10" x2="22" y2="10" />
                                                                 </svg>
                                                             </Button>
                                                             <Button size="icon" variant="ghost" className="h-8 w-8 text-red-600" onClick={() => openDeleteModal(u.id, u.nickname)} title="삭제">
@@ -750,15 +750,6 @@ export function AdminDashboard() {
                         <CardHeader className="flex-col sm:flex-row gap-4">
                             <CardTitle className="flex items-center gap-2"><Bell className="w-5 h-5" /> 공지사항 관리</CardTitle>
                             <div className="flex items-center gap-3 sm:ml-auto flex-wrap">
-                                <div className="flex items-center gap-2 px-3 py-1.5 bg-white border rounded-lg shadow-sm">
-                                    <span className="text-sm font-medium text-gray-700">
-                                        {noticeEnabled ? "✅ 활성화" : "❌ 비활성화"}
-                                    </span>
-                                    <Switch
-                                        checked={noticeEnabled}
-                                        onCheckedChange={toggleNoticeSystem}
-                                    />
-                                </div>
                                 <Button onClick={() => { setCurrentNotice({}); setIsNoticeModalOpen(true); }}>
                                     <Plus className="w-4 h-4 mr-2" /> 공지 등록
                                 </Button>
@@ -774,7 +765,6 @@ export function AdminDashboard() {
                                         <TableHead className="w-[100px]">ID</TableHead>
                                         <TableHead>제목</TableHead>
                                         <TableHead>작성일</TableHead>
-                                        <TableHead className="w-[120px]">상태</TableHead>
                                         <TableHead className="text-right">관리</TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -784,17 +774,6 @@ export function AdminDashboard() {
                                             <TableCell>{notice.id}</TableCell>
                                             <TableCell className={!notice.isActive ? "text-gray-400" : ""}>{notice.content}</TableCell>
                                             <TableCell className={!notice.isActive ? "text-gray-400" : ""}>{notice.createdAt}</TableCell>
-                                            <TableCell>
-                                                <div className="flex items-center gap-2">
-                                                    <Switch
-                                                        checked={notice.isActive}
-                                                        onCheckedChange={() => handleToggleNotice(notice.id, notice.isActive)}
-                                                    />
-                                                    <span className="text-xs text-gray-500">
-                                                        {notice.isActive ? "활성" : "비활성"}
-                                                    </span>
-                                                </div>
-                                            </TableCell>
                                             <TableCell className="text-right space-x-2">
                                                 <Button variant="ghost" size="icon" onClick={() => { setCurrentNotice(notice); setIsNoticeModalOpen(true); }}>
                                                     <Pencil className="w-4 h-4 text-gray-500" />
