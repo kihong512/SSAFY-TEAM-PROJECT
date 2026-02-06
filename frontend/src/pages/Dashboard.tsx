@@ -5,6 +5,7 @@ import { fetchRankings, type LeaderboardEntry } from "../api/rankingApi";
 import { NewsFeed } from "../components/NewsFeed";
 import { TradingFloor } from "../components/TradingFloor";
 import { Leaderboard } from "../components/Leaderboard";
+import { PatchNotesPopup } from "../components/PatchNotesPopup";
 import { TrendingUp, Newspaper, Trophy } from "lucide-react";
 
 export function Dashboard() {
@@ -70,6 +71,8 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden w-full bg-transparent text-[var(--color-text-primary)] selection:bg-[var(--color-primary)] selection:text-white">
+      {/* Patch Notes Popup */}
+      <PatchNotesPopup />
 
       {/* Mobile Tab Bar - UI for smaller viewports */}
       <div className="lg:hidden flex p-2 gap-2 bg-white/80 backdrop-blur-md border-b border-gray-200 z-30 shrink-0">

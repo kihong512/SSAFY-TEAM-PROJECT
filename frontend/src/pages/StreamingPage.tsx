@@ -9,6 +9,7 @@ import { useMarket } from "../context/MarketContext";
 import { useUser } from "../context/UserContext";
 import { useBroadcast } from "../context/BroadcastContext";
 import { broadcastApi } from "../api/broadcastApi";
+import { toast } from "sonner";
 
 export function StreamingPage() {
     const { userId } = useParams<{ userId: string }>();
@@ -378,6 +379,7 @@ function MiniTradingConsole() {
     const [selectedStockId, setSelectedStockId] = useState<string>(stocks[0]?.id || "s1");
     const [quantity, setQuantity] = useState<number | ''>('');
     const [mode, setMode] = useState<'BUY' | 'SELL'>('BUY');
+    const [isMaxSelected, setIsMaxSelected] = useState(false);
 
     const selectedStock = stocks.find(s => s.id === selectedStockId) || stocks[0];
     const portfolioItem = user.portfolio?.find(p => p.stockId === selectedStockId);
@@ -398,8 +400,21 @@ function MiniTradingConsole() {
     // Helper: Get max purchasable quantity
     const maxBuy = selectedStock ? Math.floor(user.balance / selectedStock.price) : 0;
 
+    // Real-time update for MAX button
+    useEffect(() => {
+        if (!isMaxSelected || !selectedStock) return;
+
+        if (mode === 'BUY') {
+            const max = Math.floor(user.balance / selectedStock.price);
+            setQuantity(max > 0 ? max : 1);
+        } else {
+            setQuantity(currentHolding);
+        }
+    }, [isMaxSelected, selectedStock?.price, user.balance, currentHolding, mode]);
+
     // Auto-clamp input based on mode
     const handleQuantityChange = (val: string) => {
+        setIsMaxSelected(false);
         if (val === '') {
             setQuantity('');
             return;
@@ -421,6 +436,7 @@ function MiniTradingConsole() {
         if (mode !== targetMode) {
             setMode(targetMode);
             setQuantity('');
+            setIsMaxSelected(false);
         }
     };
 
@@ -430,18 +446,20 @@ function MiniTradingConsole() {
 
         if (mode === 'BUY') {
             if (user.balance < totalCost) {
-                alert("INSUFFICIENT FUNDS");
+                toast.error('매수 실패', {
+                    description: '예수금이 부족합니다.',
+                });
                 return;
             }
             trade(selectedStockId, selectedStock.name, numericQty, true, selectedStock.price);
-            alert(`BOUGHT ${numericQty} ${selectedStock.name}`);
         } else {
             if (currentHolding < numericQty) {
-                alert("INSUFFICIENT SHARES");
+                toast.error('매도 실패', {
+                    description: '보유 주식이 부족합니다.',
+                });
                 return;
             }
             trade(selectedStockId, selectedStock.name, numericQty, false, selectedStock.price);
-            alert(`SOLD ${numericQty} ${selectedStock.name}`);
         }
         setQuantity('');
     };
@@ -473,6 +491,7 @@ function MiniTradingConsole() {
                     onChange={(e) => {
                         setSelectedStockId(e.target.value);
                         setQuantity('');
+                        setIsMaxSelected(false);
                     }}
                     className={`w-full h-9 text-sm pl-3 pr-8 border border-gray-200 rounded-lg 
                bg-gray-50 hover:bg-white ${mode === 'BUY' ? 'hover:border-blue-500' : 'hover:border-red-500'} 
@@ -557,7 +576,9 @@ function MiniTradingConsole() {
                         <button
                             onClick={() => {
                                 const current = quantity === '' ? 0 : quantity;
-                                if (current > 0) handleQuantityChange(String(current - 1));
+                                if (current > 0) {
+                                    handleQuantityChange(String(current - 1));
+                                }
                             }}
                             className="w-4 h-4 flex items-center justify-center bg-gray-100 hover:bg-gray-200 active:scale-90 transition-all rounded-full"
                         >
@@ -585,16 +606,18 @@ function MiniTradingConsole() {
 
                         <button
                             onClick={() => {
+                                setIsMaxSelected(true);
                                 if (mode === 'BUY') {
-                                    setQuantity(maxBuy > 0 ? maxBuy : 1);
+                                    const max = Math.floor(user.balance / (selectedStock?.price || 1));
+                                    setQuantity(max > 0 ? max : 1);
                                 } else {
-                                    // SELL Mode: Strictly use currentHolding, even if 0
                                     setQuantity(currentHolding);
                                 }
                             }}
                             className={`
                                 ml-1 px-1 py-1 text-[9px] font-bold hover:opacity-80 transition-opacity rounded-lg bg-gray-100 shrink-0 h-full flex items-center
                                 ${mode === 'BUY' ? 'text-red-500' : 'text-blue-500'}
+                                ${isMaxSelected ? (mode === 'BUY' ? 'bg-red-100 ring-1 ring-red-400' : 'bg-blue-100 ring-1 ring-blue-400') : ''}
                             `}
                         >
                             MAX

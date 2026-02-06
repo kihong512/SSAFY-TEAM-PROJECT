@@ -50,6 +50,7 @@ interface UserContextType {
     isAuthChecking: boolean; // [Added] 인증 로딩 상태
     refreshUser: () => Promise<void>;
     logout: () => Promise<void>;
+    updateBalance: (newBalance: number) => void;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -521,7 +522,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
             stompClient: stompClientRef.current, isWsConnected,
             isAuthChecking, // [Exposed]
             refreshUser,
-            logout
+            logout,
+            updateBalance: (newBalance: number) => setUser(prev => ({ ...prev, balance: newBalance, totalBalance: newBalance }))
         }}>
             {children}
         </UserContext.Provider>

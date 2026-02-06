@@ -10,13 +10,12 @@ import com.ragohaltte.backend.trade.dto.TradeRequest;
 import com.ragohaltte.backend.trade.dto.TradeResponse;
 import com.ragohaltte.backend.user.entity.User;
 import com.ragohaltte.backend.user.repository.UserRepository;
+import java.math.BigDecimal;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -29,13 +28,17 @@ public class TradeService {
     private final HoldingRepository holdingRepository;
     private final AssetService assetService;
     private final com.ragohaltte.backend.trade.repository.TradeRepository tradeRepository;
+    private final com.ragohaltte.backend.clicker.service.ClickerService clickerService;
 
     public TradeResponse buyStock(CustomUserDetails userDetails, TradeRequest request) {
+        // Force Sync Clicker Money
+        clickerService.flushUser(userDetails.getId());
+
         User user = userRepository.findById(userDetails.getId())
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        
+            .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
         Asset asset = assetRepository.findById(request.getAssetId())
-                .orElseThrow(() -> new IllegalArgumentException("Asset not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Asset not found"));
 
         if (request.getQuantity() <= 0) {
             throw new IllegalArgumentException("Quantity must be greater than 0");
@@ -64,43 +67,45 @@ public class TradeService {
             // Average Price Calculation: (OldTotal + NewTotal) / NewQuantity
             BigDecimal oldTotal = holding.getAveragePrice().multiply(holding.getQuantity());
             BigDecimal newTotal = oldTotal.add(totalCost);
-            BigDecimal newQuantity = holding.getQuantity().add(BigDecimal.valueOf(request.getQuantity()));
-            
+            BigDecimal newQuantity = holding.getQuantity()
+                .add(BigDecimal.valueOf(request.getQuantity()));
+
             holding.updateQuantity(newQuantity);
-            holding.updateAveragePrice(newTotal.divide(newQuantity, 2, java.math.RoundingMode.HALF_UP));
+            holding.updateAveragePrice(
+                newTotal.divide(newQuantity, 2, java.math.RoundingMode.HALF_UP));
         } else {
             holding = Holding.builder()
-                    .user(user)
-                    .userId(user.getId()) // Composite Key: Must set explicitly
-                    .asset(asset)
-                    .assetId(asset.getId()) // Composite Key: Must set explicitly
-                    .quantity(BigDecimal.valueOf(request.getQuantity()))
-                    .averagePrice(currentPrice)
-                    .build();
+                .user(user)
+                .userId(user.getId()) // Composite Key: Must set explicitly
+                .asset(asset)
+                .assetId(asset.getId()) // Composite Key: Must set explicitly
+                .quantity(BigDecimal.valueOf(request.getQuantity()))
+                .averagePrice(currentPrice)
+                .build();
         }
         holdingRepository.save(holding);
 
         // 3. Save Trade History
         com.ragohaltte.backend.trade.entity.Trade trade = com.ragohaltte.backend.trade.entity.Trade.builder()
-                .user(user)
-                .asset(asset)
-                .type(com.ragohaltte.backend.trade.enums.TradeType.BUY)
-                .price(currentPrice)
-                .quantity(BigDecimal.valueOf(request.getQuantity()))
-                .fee(BigDecimal.ZERO)
-                .balanceAfter(user.getTotalBalance())
-                .build();
+            .user(user)
+            .asset(asset)
+            .type(com.ragohaltte.backend.trade.enums.TradeType.BUY)
+            .price(currentPrice)
+            .quantity(BigDecimal.valueOf(request.getQuantity()))
+            .fee(BigDecimal.ZERO)
+            .balanceAfter(user.getTotalBalance())
+            .build();
         tradeRepository.save(trade);
 
         return TradeResponse.builder()
-                .assetId(asset.getId())
-                .assetName(asset.getName())
-                .quantity(request.getQuantity())
-                .price(currentPrice)
-                .totalAmount(totalCost)
-                .balanceAfter(user.getTotalBalance())
-                .message("매수 성공")
-                .build();
+            .assetId(asset.getId())
+            .assetName(asset.getName())
+            .quantity(request.getQuantity())
+            .price(currentPrice)
+            .totalAmount(totalCost)
+            .balanceAfter(user.getTotalBalance())
+            .message("매수 성공")
+            .build();
     }
 
     public TradeResponse sellStock(CustomUserDetails userDetails, TradeRequest request) {
@@ -109,13 +114,13 @@ public class TradeService {
         }
 
         User user = userRepository.findById(userDetails.getId())
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        
+            .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
         Asset asset = assetRepository.findById(request.getAssetId())
-                .orElseThrow(() -> new IllegalArgumentException("Asset not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Asset not found"));
 
         Holding holding = holdingRepository.findByUserAndAsset(user, asset)
-                .orElseThrow(() -> new IllegalArgumentException("You do not own this stock"));
+            .orElseThrow(() -> new IllegalArgumentException("You do not own this stock"));
 
         if (holding.getQuantity().compareTo(BigDecimal.valueOf(request.getQuantity())) < 0) {
             throw new IllegalArgumentException("Insufficient stock quantity");
@@ -129,7 +134,8 @@ public class TradeService {
         userRepository.save(user);
 
         // 2. Update Holding
-        BigDecimal newQuantity = holding.getQuantity().subtract(BigDecimal.valueOf(request.getQuantity()));
+        BigDecimal newQuantity = holding.getQuantity()
+            .subtract(BigDecimal.valueOf(request.getQuantity()));
         if (newQuantity.compareTo(BigDecimal.ZERO) == 0) {
             holdingRepository.delete(holding);
         } else {
@@ -139,33 +145,35 @@ public class TradeService {
 
         // 3. Save Trade History
         com.ragohaltte.backend.trade.entity.Trade trade = com.ragohaltte.backend.trade.entity.Trade.builder()
-                .user(user)
-                .asset(asset)
-                .type(com.ragohaltte.backend.trade.enums.TradeType.SELL)
-                .price(currentPrice)
-                .quantity(BigDecimal.valueOf(request.getQuantity()))
-                .fee(BigDecimal.ZERO)
-                .balanceAfter(user.getTotalBalance())
-                .build();
+            .user(user)
+            .asset(asset)
+            .type(com.ragohaltte.backend.trade.enums.TradeType.SELL)
+            .price(currentPrice)
+            .quantity(BigDecimal.valueOf(request.getQuantity()))
+            .fee(BigDecimal.ZERO)
+            .balanceAfter(user.getTotalBalance())
+            .build();
         tradeRepository.save(trade);
 
         return TradeResponse.builder()
-                .assetId(asset.getId())
-                .assetName(asset.getName())
-                .quantity(request.getQuantity())
-                .price(currentPrice)
-                .totalAmount(totalEarned)
-                .balanceAfter(user.getTotalBalance())
-                .message("매도 성공")
-                .message("매도 성공")
-                .build();
+            .assetId(asset.getId())
+            .assetName(asset.getName())
+            .quantity(request.getQuantity())
+            .price(currentPrice)
+            .totalAmount(totalEarned)
+            .balanceAfter(user.getTotalBalance())
+            .message("매도 성공")
+            .message("매도 성공")
+            .build();
     }
 
     /**
      * 주식 선물 (잔액 차감 없음)
      */
     public void giftStock(User user, Asset asset, int quantity) {
-        if (quantity <= 0) return;
+        if (quantity <= 0) {
+            return;
+        }
 
         BigDecimal currentPrice = assetService.getCurrentPriceValue(asset.getId());
         BigDecimal marketValue = currentPrice.multiply(BigDecimal.valueOf(quantity));
@@ -179,34 +187,35 @@ public class TradeService {
             // Treat reward as if bought at Current Price for ROI tracking purposes.
             BigDecimal oldTotalCost = holding.getAveragePrice().multiply(holding.getQuantity());
             BigDecimal giftValue = currentPrice.multiply(BigDecimal.valueOf(quantity));
-            
+
             BigDecimal newQuantity = holding.getQuantity().add(BigDecimal.valueOf(quantity));
             BigDecimal newTotalCost = oldTotalCost.add(giftValue);
-            
+
             holding.updateQuantity(newQuantity);
-            holding.updateAveragePrice(newTotalCost.divide(newQuantity, 2, java.math.RoundingMode.HALF_UP));
+            holding.updateAveragePrice(
+                newTotalCost.divide(newQuantity, 2, java.math.RoundingMode.HALF_UP));
         } else {
             holding = Holding.builder()
-                    .user(user)
-                    .userId(user.getId())
-                    .asset(asset)
-                    .assetId(asset.getId())
-                    .quantity(BigDecimal.valueOf(quantity))
-                    .averagePrice(currentPrice) // Set initial avg price to current market price
-                    .build();
+                .user(user)
+                .userId(user.getId())
+                .asset(asset)
+                .assetId(asset.getId())
+                .quantity(BigDecimal.valueOf(quantity))
+                .averagePrice(currentPrice) // Set initial avg price to current market price
+                .build();
         }
         holdingRepository.save(holding);
 
         // 2. Save Trade History (Type: REWARD)
         com.ragohaltte.backend.trade.entity.Trade trade = com.ragohaltte.backend.trade.entity.Trade.builder()
-                .user(user)
-                .asset(asset)
-                .type(com.ragohaltte.backend.trade.enums.TradeType.REWARD)
-                .price(currentPrice) // Record the market value at time of gift
-                .quantity(BigDecimal.valueOf(quantity))
-                .fee(BigDecimal.ZERO)
-                .balanceAfter(user.getTotalBalance())
-                .build();
+            .user(user)
+            .asset(asset)
+            .type(com.ragohaltte.backend.trade.enums.TradeType.REWARD)
+            .price(currentPrice) // Record the market value at time of gift
+            .quantity(BigDecimal.valueOf(quantity))
+            .fee(BigDecimal.ZERO)
+            .balanceAfter(user.getTotalBalance())
+            .build();
         tradeRepository.save(trade);
     }
 
@@ -215,18 +224,18 @@ public class TradeService {
      */
     @Transactional(readOnly = true)
     public java.util.List<com.ragohaltte.backend.trade.dto.TradeHistoryResponse> getMyTradeHistory(
-            CustomUserDetails userDetails,
-            int limit) {
+        CustomUserDetails userDetails,
+        int limit) {
         User user = userRepository.findById(userDetails.getId())
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+            .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        org.springframework.data.domain.Pageable pageable = 
+        org.springframework.data.domain.Pageable pageable =
             org.springframework.data.domain.PageRequest.of(0, limit);
-        org.springframework.data.domain.Page<com.ragohaltte.backend.trade.entity.Trade> trades = 
+        org.springframework.data.domain.Page<com.ragohaltte.backend.trade.entity.Trade> trades =
             tradeRepository.findByUserOrderByCreatedAtDesc(user, pageable);
 
         return trades.stream()
-                .map(com.ragohaltte.backend.trade.dto.TradeHistoryResponse::from)
-                .collect(java.util.stream.Collectors.toList());
+            .map(com.ragohaltte.backend.trade.dto.TradeHistoryResponse::from)
+            .collect(java.util.stream.Collectors.toList());
     }
 }

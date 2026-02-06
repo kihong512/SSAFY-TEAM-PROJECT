@@ -20,6 +20,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
     const { isMarketOpen, gameDate } = useMarket();
     const [quantity, setQuantity] = useState<number>(1);
     const [tradeMode, setTradeMode] = useState<"buy" | "sell">("buy");
+    const [isMaxSelected, setIsMaxSelected] = useState(false);
 
     // Chart data from backend
     const [chartData, setChartData] = useState<any[]>([]);
@@ -110,6 +111,18 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
     const portfolioItem = user.portfolio?.find(p => p.stockId === stock.id);
     const currentHolding = portfolioItem?.quantity || 0;
     const averagePrice = portfolioItem?.averagePrice || 0;
+
+    // Real-time update for MAX button
+    useEffect(() => {
+        if (!isMaxSelected) return;
+
+        if (tradeMode === 'buy') {
+            const max = Math.floor(user.balance / currentPrice);
+            setQuantity(max > 0 ? max : 1);
+        } else {
+            setQuantity(currentHolding);
+        }
+    }, [isMaxSelected, currentPrice, user.balance, currentHolding, tradeMode]);
 
     const handleExecute = () => {
         if (quantity <= 0) return;
@@ -309,7 +322,10 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                             <label className="text-[clamp(8px,0.9vw,11px)] text-slate-400 font-bold uppercase tracking-wider mb-0.5 whitespace-nowrap">수량</label>
                             <div className="flex items-center gap-[clamp(2px,0.6vw,8px)]">
                                 <button
-                                    onClick={() => setQuantity(prev => Math.max(1, prev - 1))}
+                                    onClick={() => {
+                                        setIsMaxSelected(false);
+                                        setQuantity(prev => Math.max(1, prev - 1));
+                                    }}
                                     className="w-[clamp(16px,1.8vw,24px)] h-[clamp(16px,1.8vw,24px)] flex items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 transition-colors"
                                 >
                                     <Minus size={12} strokeWidth={3} />
@@ -319,6 +335,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                                     min="1"
                                     value={quantity}
                                     onChange={(e) => {
+                                        setIsMaxSelected(false);
                                         let val = Number(e.target.value);
                                         const max = tradeMode === "buy"
                                             ? Math.floor(user.balance / currentPrice)
@@ -330,6 +347,7 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                                 />
                                 <button
                                     onClick={() => {
+                                        setIsMaxSelected(false);
                                         const max = tradeMode === "buy"
                                             ? Math.floor(user.balance / currentPrice)
                                             : currentHolding;
@@ -341,14 +359,16 @@ export function StockDetailCenter({ stock, user, onTrade }: StockDetailCenterPro
                                 </button>
                                 <button
                                     onClick={() => {
+                                        setIsMaxSelected(true);
                                         const max = tradeMode === "buy"
                                             ? Math.floor(user.balance / currentPrice)
                                             : currentHolding;
-                                        // If max is 0, set to 0. Otherwise set to max.
-                                        // Previously it was defaults to 1 even if max is 0.
                                         setQuantity(max);
                                     }}
-                                    className="text-[clamp(7px,0.9vw,10px)] font-bold bg-slate-200 px-1 py-0.5 rounded text-slate-800 hover:bg-slate-300 transition-colors"
+                                    className={`text-[clamp(7px,0.9vw,10px)] font-bold px-1 py-0.5 rounded transition-colors ${isMaxSelected
+                                        ? "bg-slate-800 text-white"
+                                        : "bg-slate-200 text-slate-800 hover:bg-slate-300"
+                                        }`}
                                 >
                                     MAX
                                 </button>

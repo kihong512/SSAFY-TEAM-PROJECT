@@ -1,21 +1,28 @@
 package com.ragohaltte.backend.lottery.service.impl;
 
 import com.ragohaltte.backend.lottery.dto.request.LotteryBuyRequest;
-
-import com.ragohaltte.backend.lottery.dto.response.*;
+import com.ragohaltte.backend.lottery.dto.response.LotteryBuyResponse;
+import com.ragohaltte.backend.lottery.dto.response.LotteryClaimResponse;
+import com.ragohaltte.backend.lottery.dto.response.LotteryMyTicketsResponse;
 import com.ragohaltte.backend.lottery.entity.LotteryTicket;
 import com.ragohaltte.backend.lottery.repository.LotteryTicketRepository;
 import com.ragohaltte.backend.lottery.service.LotteryService;
 import com.ragohaltte.backend.user.entity.User;
 import com.ragohaltte.backend.user.repository.UserRepository;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.util.*;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -23,20 +30,19 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class LotteryServiceImpl implements LotteryService {
 
-    private final LotteryTicketRepository ticketRepository;
-    private final UserRepository userRepository;
-    private final org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
-
     private static final String PRICE_KEY = "lottery:ticket-price";
     private static final BigDecimal DEFAULT_PRICE = BigDecimal.valueOf(1000);
     private static final int MAX_NUMBER = 30;
     private static final int SELECTION_COUNT = 5;
+    private final LotteryTicketRepository ticketRepository;
+    private final UserRepository userRepository;
+    private final org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
 
     @Override
     @Transactional
     public LotteryBuyResponse buyTickets(Long userId, LotteryBuyRequest request) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+            .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
 
         // 1. Validate Numbers
         List<Integer> numbers = request.getNumbers();
@@ -95,7 +101,7 @@ public class LotteryServiceImpl implements LotteryService {
             prize = BigDecimal.valueOf(30000);
         } else if (matches == 2) {
             rank = 4;
-            prize = BigDecimal.valueOf(1000);
+            prize = BigDecimal.valueOf(100000000);
         }
 
         boolean isWinner = rank > 0;
@@ -110,6 +116,7 @@ public class LotteryServiceImpl implements LotteryService {
         List<Integer> sortedUserNumbers = new ArrayList<>(numbers);
         Collections.sort(sortedUserNumbers);
         Collections.sort(winningNumbers);
+
 
         String userNumStr = sortedUserNumbers.stream().map(String::valueOf).collect(Collectors.joining(","));
         String winNumStr = winningNumbers.stream().map(String::valueOf).collect(Collectors.joining(","));
@@ -128,16 +135,17 @@ public class LotteryServiceImpl implements LotteryService {
         ticketRepository.save(ticket);
 
         return LotteryBuyResponse.builder()
-                .ticketId(ticket.getId())
-                .userNumbers(sortedUserNumbers)
-                .winningNumbers(winningNumbers)
-                .rank(rank)
-                .prizeAmount(prize)
-                .cost(currentPrice)
-                .balanceAfterPurchase(user.getTotalBalance()) // Prize not added yet
-                .purchasedAt(ticket.getUpdatedAt())
-                .build();
+            .ticketId(ticket.getId())
+            .userNumbers(sortedUserNumbers)
+            .winningNumbers(winningNumbers)
+            .rank(rank)
+            .prizeAmount(prize)
+            .cost(currentPrice)
+            .balanceAfterPurchase(user.getTotalBalance()) // Prize not added yet
+            .purchasedAt(ticket.getUpdatedAt())
+            .build();
     }
+
 
     @Override
     public LotteryMyTicketsResponse getMyTickets(Long userId) {
@@ -165,15 +173,15 @@ public class LotteryServiceImpl implements LotteryService {
                 .collect(Collectors.toList());
 
         return LotteryMyTicketsResponse.builder()
-                .tickets(ticketDtos)
-                .build();
+            .tickets(ticketDtos)
+            .build();
     }
 
     @Override
     @Transactional
     public LotteryClaimResponse claimPrizes(Long userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+            .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         // Repository needs to support this method or we assume it exists/add it
         List<LotteryTicket> unclaimedWins = ticketRepository.findByUserIdAndIsClaimedFalse(userId);
@@ -196,15 +204,16 @@ public class LotteryServiceImpl implements LotteryService {
         }
 
         if (totalPrize.compareTo(BigDecimal.ZERO) > 0) {
-            user.deposit(totalPrize);
+            user.depositLotteryWinnings(totalPrize); // [Changed] ROI 계산 제외를 위해 별도 추적
         }
 
         return LotteryClaimResponse.builder()
-                .totalPrize(totalPrize)
-                .claimedCount(count)
-                .currentBalance(user.getTotalBalance())
-                .build();
+            .totalPrize(totalPrize)
+            .claimedCount(count)
+            .currentBalance(user.getTotalBalance())
+            .build();
     }
+
 
     @Override
     public BigDecimal getTicketPrice() {
