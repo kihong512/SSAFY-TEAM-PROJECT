@@ -17,6 +17,7 @@ services:
       - /home/ubuntu/app/certbot_temp:/var/www/certbot
       - /etc/localtime:/etc/localtime:ro
       - /etc/timezone:/etc/timezone:ro
+      - ./monitoring/logs/nginx:/var/log/nginx
     # command 섹션 제거: nginx.conf에 설정을 미리 다 넣어두는게 훨씬 안전합니다.
     ulimits:
       nofile:
@@ -128,6 +129,27 @@ services:
     volumes:
       - ./monitoring/grafana-data:/var/lib/grafana
       - ./monitoring/grafana-config/grafana.ini:/etc/grafana/grafana.ini
+
+  loki:
+    image: grafana/loki:latest
+    container_name: app-loki-1
+    restart: always
+    networks:
+      - app-network
+
+  promtail:
+    image: grafana/promtail:latest
+    container_name: app-promtail-1
+    restart: always
+    volumes:
+      # [필수 추가] Nginx 로그가 쌓이는 호스트 폴더를 읽어옵니다.
+      - ./monitoring/logs/nginx:/var/log/nginx:ro
+      - ./monitoring/config/promtail-config.yml:/etc/promtail/config.yml
+    command: -config.file=/etc/promtail/config.yml
+    networks:
+      - app-network
+    depends_on:
+      - loki
 
 volumes:
   mysql_data:
