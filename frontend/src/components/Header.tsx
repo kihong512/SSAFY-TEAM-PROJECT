@@ -295,6 +295,42 @@ export function Header() {
                                             ></div>
                                         </div>
                                     </div>
+<<<<<<< Updated upstream
+=======
+
+                                    <div className="flex items-center gap-2 mb-2 border-b border-white/10 pb-2 pt-1">
+                                        <Clock className="text-blue-400" size={16} />
+                                        <h3 className="font-bold text-xs text-blue-200 tracking-wider">GAME SCHEDULE</h3>
+                                    </div>
+                                    <div className="flex flex-col gap-1 text-xs text-slate-300 font-medium">
+                                        {(() => {
+                                            const today = new Date().getDay();
+                                            const isWeekend = today === 0 || today === 6;
+                                            if (isWeekend) {
+                                                return (<span className="flex items-center gap-2 text-red-400"><span className="w-2 h-2 rounded-full bg-red-500"></span>시즌 종료</span>);
+                                            }
+                                            return (
+                                                <>
+                                                    <span className="flex items-center gap-2 text-blue-400">
+                                                        <span className="relative flex h-2 w-2">
+                                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                                                            <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                                                        </span>
+                                                        시즌 진행 중
+                                                    </span>
+                                                    <span className="text-slate-400 pl-4 block">종료: 금요일 오후 10:00</span>
+                                                </>
+                                            );
+                                        })()}
+                                    </div>
+
+                                    {/* Delay Warning */}
+                                    <div className="mt-3 pt-2 border-t border-white/10">
+                                        <p className="text-[10px] text-slate-400 leading-relaxed font-medium">
+                                            ※ 클릭커로 인해 늘어나는 총자산은 딜레이로 인하여 반영이 늦습니다. 때문에 새로고침 시에는 반영이 되지 않을 수도 있습니다.
+                                        </p>
+                                    </div>
+>>>>>>> Stashed changes
                                 </TooltipContent>
                             </Tooltip>
 
