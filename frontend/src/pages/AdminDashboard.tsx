@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+
 
 import { toast } from "sonner";
 import { Shield, Settings, Play, Pause, RotateCcw, RefreshCw, FileText, Trash2, Plus, Pencil, Coins, Bell, ChevronsLeft, ChevronsRight, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -66,7 +66,6 @@ export function AdminDashboard() {
     const [lotteryPrice, setLotteryPrice] = useState("");
     const [scheduledPrice, setScheduledPrice] = useState("");
     const [scheduledRound, setScheduledRound] = useState("");
-    const [noticeEnabled, setNoticeEnabled] = useState(true);
 
     const logBoxRef = useRef<HTMLDivElement>(null);
 
@@ -129,7 +128,6 @@ export function AdminDashboard() {
             if (res.data) {
                 setInitialCapital(res.data.initialCapital);
                 // setLotteryPrice used to be here, now fetch real-time price
-                setNoticeEnabled(res.data.noticeEnabled ?? true);
                 if (res.data.scheduledLotteryTicketPrice) setScheduledPrice(res.data.scheduledLotteryTicketPrice);
                 if (res.data.scheduledLotteryRound) setScheduledRound(res.data.scheduledLotteryRound);
             }
@@ -141,69 +139,7 @@ export function AdminDashboard() {
         }
     };
 
-    const toggleNoticeSystem = async () => {
-        const newState = !noticeEnabled;
 
-        try {
-            // Update global notice system setting
-            await axiosClient.put('/admin/system/settings', {
-                noticeEnabled: newState
-            });
-
-            // Activate or deactivate all individual notices based on the new state
-            if (newState) {
-                // Get all inactive notices
-                const inactiveNotices = notices.filter(n => !n.isActive);
-
-                if (inactiveNotices.length > 0) {
-                    // Activate all notices in parallel
-                    await Promise.all(
-                        inactiveNotices.map(notice =>
-                            axiosClient.put(`/notices/${notice.id}`, {
-                                title: notice.title,
-                                content: notice.content,
-                                isActive: true
-                            })
-                        )
-                    );
-
-                    addLog(`📢 전체 공지 시스템 활성화: ${inactiveNotices.length}개 공지 활성화됨`);
-                    // Reload notices to reflect changes
-                    loadNotices();
-                } else {
-                    addLog(`📢 전체 공지 시스템 활성화 (이미 모든 공지가 활성 상태)`);
-                }
-            } else {
-                // Get all active notices
-                const activeNotices = notices.filter(n => n.isActive);
-
-                if (activeNotices.length > 0) {
-                    // Deactivate all notices in parallel
-                    await Promise.all(
-                        activeNotices.map(notice =>
-                            axiosClient.put(`/notices/${notice.id}`, {
-                                title: notice.title,
-                                content: notice.content,
-                                isActive: false
-                            })
-                        )
-                    );
-
-                    addLog(`📢 전체 공지 시스템 비활성화: ${activeNotices.length}개 공지 비활성화됨`);
-                    // Reload notices to reflect changes
-                    loadNotices();
-                } else {
-                    addLog(`📢 전체 공지 시스템 비활성화 (이미 모든 공지가 비활성 상태)`);
-                }
-            }
-
-            setNoticeEnabled(newState);
-            toast.success(`공지 시스템 ${newState ? '활성화' : '비활성화'}됨`);
-        } catch (error: any) {
-            toast.error('설정 변경 실패');
-            addLog(`❌ 공지 시스템 토글 실패: ${error.message}`);
-        }
-    };
 
     const fetchGameStatus = async () => {
         try {
@@ -425,45 +361,7 @@ export function AdminDashboard() {
         }
     };
 
-    const handleToggleNotice = async (noticeId: number, currentStatus: boolean) => {
-        try {
-            // Get the notice details first
-            const notice = notices.find(n => n.id === noticeId);
-            if (!notice) return;
 
-            await axiosClient.put(`/notices/${noticeId}`, {
-                title: notice.title,
-                content: notice.content,
-                isActive: !currentStatus
-            });
-
-            toast.success(`공지사항 ${!currentStatus ? '활성화' : '비활성화'} 완료`);
-            addLog(`📢 공지사항 상태 변경 (ID:${noticeId}): ${!currentStatus ? '활성화' : '비활성화'}`);
-            
-            // Reload notices to get the latest state
-            const res = await axiosClient.get(`/notices`);
-            const updatedNotices: Notice[] = res.data;
-            setNotices(updatedNotices);
-
-            // Auto-sync global toggle
-            const allActive = updatedNotices.every(n => n.isActive);
-            const allInactive = updatedNotices.every(n => !n.isActive);
-
-            if (allActive && !noticeEnabled) {
-                setNoticeEnabled(true);
-                await axiosClient.put('/admin/system/settings', { noticeEnabled: true });
-                addLog('📢 모든 공지가 활성화되어 전체 시스템이 활성화되었습니다.');
-            } else if (allInactive && noticeEnabled) {
-                setNoticeEnabled(false);
-                await axiosClient.put('/admin/system/settings', { noticeEnabled: false });
-                addLog('📢 모든 공지가 비활성화되어 전체 시스템이 비활성화되었습니다.');
-            }
-
-        } catch (e: any) {
-            toast.error("공지사항 상태 변경 실패");
-            addLog(`❌ 공지사항 상태 변경 실패: ${e.message}`);
-        }
-    };
 
     // --- System Settings Management ---
     const handleSaveSystemSettings = async () => {
@@ -665,8 +563,8 @@ export function AdminDashboard() {
                                                             </Button>
                                                             <Button size="icon" variant="ghost" className="h-8 w-8 text-green-600" onClick={() => openDepositModal({ id: u.id, nickname: u.nickname })} title="현금 입금">
                                                                 <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                    <rect x="2" y="5" width="20" height="14" rx="2"/>
-                                                                    <line x1="2" y1="10" x2="22" y2="10"/>
+                                                                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                                                                    <line x1="2" y1="10" x2="22" y2="10" />
                                                                 </svg>
                                                             </Button>
                                                             <Button size="icon" variant="ghost" className="h-8 w-8 text-red-600" onClick={() => openDeleteModal(u.id, u.nickname)} title="삭제">
@@ -750,15 +648,6 @@ export function AdminDashboard() {
                         <CardHeader className="flex-col sm:flex-row gap-4">
                             <CardTitle className="flex items-center gap-2"><Bell className="w-5 h-5" /> 공지사항 관리</CardTitle>
                             <div className="flex items-center gap-3 sm:ml-auto flex-wrap">
-                                <div className="flex items-center gap-2 px-3 py-1.5 bg-white border rounded-lg shadow-sm">
-                                    <span className="text-sm font-medium text-gray-700">
-                                        {noticeEnabled ? "✅ 활성화" : "❌ 비활성화"}
-                                    </span>
-                                    <Switch
-                                        checked={noticeEnabled}
-                                        onCheckedChange={toggleNoticeSystem}
-                                    />
-                                </div>
                                 <Button onClick={() => { setCurrentNotice({}); setIsNoticeModalOpen(true); }}>
                                     <Plus className="w-4 h-4 mr-2" /> 공지 등록
                                 </Button>
@@ -774,7 +663,6 @@ export function AdminDashboard() {
                                         <TableHead className="w-[100px]">ID</TableHead>
                                         <TableHead>제목</TableHead>
                                         <TableHead>작성일</TableHead>
-                                        <TableHead className="w-[120px]">상태</TableHead>
                                         <TableHead className="text-right">관리</TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -784,17 +672,6 @@ export function AdminDashboard() {
                                             <TableCell>{notice.id}</TableCell>
                                             <TableCell className={!notice.isActive ? "text-gray-400" : ""}>{notice.content}</TableCell>
                                             <TableCell className={!notice.isActive ? "text-gray-400" : ""}>{notice.createdAt}</TableCell>
-                                            <TableCell>
-                                                <div className="flex items-center gap-2">
-                                                    <Switch
-                                                        checked={notice.isActive}
-                                                        onCheckedChange={() => handleToggleNotice(notice.id, notice.isActive)}
-                                                    />
-                                                    <span className="text-xs text-gray-500">
-                                                        {notice.isActive ? "활성" : "비활성"}
-                                                    </span>
-                                                </div>
-                                            </TableCell>
                                             <TableCell className="text-right space-x-2">
                                                 <Button variant="ghost" size="icon" onClick={() => { setCurrentNotice(notice); setIsNoticeModalOpen(true); }}>
                                                     <Pencil className="w-4 h-4 text-gray-500" />
