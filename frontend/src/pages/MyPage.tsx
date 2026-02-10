@@ -351,10 +351,10 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
     // Use user's individual initialBalance (fallback to initialCapital if not set)
     const userInitialBalance = user.initialBalance ?? initialCapital;
-    
+
     // [Changed] Use backend-calculated ROI (excludes lottery winnings)
     const profitRate = user.roi ?? 0;
-    
+
     // [Changed] Calculate profit amount based on ROI percentage (excludes lottery winnings)
     const totalProfit = (profitRate / 100) * userInitialBalance;
 
@@ -422,7 +422,6 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
                             </div>
                         </TooltipContent>
                     </Tooltip>
-                    <span className="text-xl font-bold text-slate-800 tracking-tight">마이페이지</span>
                 </div>
 
                 {user.role === 'GUEST' && (
