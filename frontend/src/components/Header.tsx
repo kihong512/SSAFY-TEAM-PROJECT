@@ -7,9 +7,11 @@ import { useMarket } from "../context/MarketContext";
 import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip";
 import logoImage from "../assets/images/logo.png";
 import { SlotReel } from './ui/SlotReel';
-import { lotteryApi } from "../api/lotteryApi";
+import { lotteryApi, type LotteryBuyResponse } from "../api/lotteryApi";
 import { useClicker } from "../hooks/useClicker";
 import { AnimatePresence, motion } from "framer-motion";
+import { LotteryResultModal } from "./LotteryResultModal";
+import { LotteryNotifications, type LotteryNotification } from "./LotteryNotifications";
 
 interface ReelData {
     prev: number;
@@ -19,13 +21,19 @@ interface ReelData {
 
 export function Header() {
     const navigate = useNavigate();
-    const { user, buyLottery, refreshUser } = useUser();
+    const { user, refreshUser } = useUser();
     const { stocks } = useMarket();
     const { handleClick, moneyPerClick, sessionMoney, progress, level, clicksRemaining } = useClicker();
     const [clickEffects, setClickEffects] = useState<{ id: number; x: number; y: number; val: number }[]>([]);
     const [isTooltipOpen, setIsTooltipOpen] = useState(false);
 
+    // Lottery Result States
+    const [lotteryResult, setLotteryResult] = useState<LotteryBuyResponse | null>(null);
+    const [showResultModal, setShowResultModal] = useState(false);
+    const [notifications, setNotifications] = useState<LotteryNotification[]>([]);
+
     const handleTrackerClick = (e: React.MouseEvent) => {
+        e.stopPropagation(); // Prevent navigation to MyPage
         handleClick();
 
         // Add visual effect
@@ -93,6 +101,11 @@ export function Header() {
         return numbers;
     };
 
+    // Remove notification
+    const handleRemoveNotification = (id: string) => {
+        setNotifications(prev => prev.filter(n => n.id !== id));
+    };
+
     // 뽑기 버튼 클릭 핸들러 (Backend Integration)
     const handleSpin = async () => {
         if (isSpinning) return;
@@ -104,14 +117,13 @@ export function Header() {
             const luckyNumbers = generateUniqueRandomNumbers();
 
             // 2. API Request & Min Animation Time (Parallel)
-            // 최소 2초의 애니메이션을 보장하면서 백엔드 요청 진행
-            const [success] = await Promise.all([
-                buyLottery(luckyNumbers),
+            const [result] = await Promise.all([
+                lotteryApi.buyTicket(luckyNumbers),
                 new Promise(resolve => setTimeout(resolve, 2000))
             ]);
 
-            if (success) {
-                // 성공 시: 백엔드로 보냈던 그 번호로 멈추게 함
+            if (result) {
+                // Update reels with purchased numbers
                 const finalReels = luckyNumbers.map((num) => {
                     let prev = Math.floor(Math.random() * 30) + 1;
                     let next = Math.floor(Math.random() * 30) + 1;
@@ -121,13 +133,39 @@ export function Header() {
 
                     return { prev, current: num, next };
                 });
-
                 setReels(finalReels);
-                toast.success(`🎰 Jackpot! 복권 1장 구매 완료!`);
+
+                // Check if winner
+                if (result.rank > 0) {
+                    // Winner: Show modal
+                    setLotteryResult(result);
+                    setShowResultModal(true);
+                } else {
+                    // Loser: Add to notification stack (no toast to avoid blocking lottery UI)
+
+                    const notification: LotteryNotification = {
+                        id: `${Date.now()}-${Math.random()}`,
+                        ticketId: result.ticketId,
+                        userNumbers: result.userNumbers,
+                        winningNumbers: result.winningNumbers,
+                        rank: result.rank,
+                        prizeAmount: result.prizeAmount,
+                        purchasedAt: result.purchasedAt,
+                    };
+
+                    setNotifications(prev => [notification, ...prev].slice(0, 3));
+
+                    // Auto remove after 5 seconds
+                    setTimeout(() => {
+                        handleRemoveNotification(notification.id);
+                    }, 5000);
+                }
+
                 refreshUser();
             }
         } catch (error) {
             console.error("Spin transaction failed", error);
+            toast.error('복권 구매에 실패했습니다.');
         } finally {
             setIsSpinning(false);
         }
@@ -135,6 +173,19 @@ export function Header() {
 
     return (
         <>
+            {/* Lottery Result Modal (Winners Only) */}
+            <LotteryResultModal
+                isOpen={showResultModal}
+                onClose={() => setShowResultModal(false)}
+                result={lotteryResult}
+            />
+
+            {/* Lottery Notifications Stack (Top Right) */}
+            <LotteryNotifications
+                notifications={notifications}
+                onRemove={handleRemoveNotification}
+            />
+
             <style>{`
                 .ticket-shape {
                     --ticket-radius: clamp(8px, 1.25vw, 12px);

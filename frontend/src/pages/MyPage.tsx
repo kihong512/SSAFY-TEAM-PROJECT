@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { format, subYears, parseISO, differenceInCalendarMonths, addMonths } from "date-fns";
 import { checkPassword } from "../api/userApi";
 import { useUser } from "../context/UserContext";
@@ -29,6 +29,7 @@ interface MyPageProps {
 
 export function MyPage({ onBankruptcy }: MyPageProps) {
     const navigate = useNavigate();
+    const location = useLocation();
     const { user, claimPrize, linkAccount, updateUserInfo, sendVerificationCode, verifyEmail, logout } = useUser();
     const { stocks, gameDate, initialCapital } = useMarket();
 
@@ -74,8 +75,11 @@ export function MyPage({ onBankruptcy }: MyPageProps) {
 
 
 
-    // Mobile Section Tabs
-    const [activeTab, setActiveTab] = useState<"assets" | "analytics" | "lottery">("assets");
+    // Mobile Section Tabs - Initialize from navigation state
+    const [activeTab, setActiveTab] = useState<"assets" | "analytics" | "lottery">(() => {
+        const state = location.state as { activeTab?: string } | null;
+        return (state?.activeTab as "assets" | "analytics" | "lottery") || "assets";
+    });
 
     // 닉네임 변경 시 state 동기화 (게임 일수 변경 등으로 user 객체가 바뀌어도 닉네임이 그대로면 실행되지 않음)
     useEffect(() => {
