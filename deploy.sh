@@ -30,7 +30,7 @@ docker compose up -d --build $TARGET
 
 # 3. Health Check
 echo "🏥 Health Checking $TARGET (Port: $TARGET_PORT)..."
-for i in {1..60}; do
+for i in {1..120}; do
   # Check if container is still running
   CONTAINER_STATE=$(docker compose ps --services --filter "status=running" | grep $TARGET)
   if [ -z "$CONTAINER_STATE" ]; then
@@ -46,9 +46,9 @@ for i in {1..60}; do
     echo "✅ Health Check Passed!"
     break
   fi
-  echo "⏳ Waiting for service... ($i/60) - Response Code: $response"
+  echo "⏳ Waiting for service... ($i/120) - Response Code: $response"
   sleep 3
-  if [ $i -eq 60 ]; then
+  if [ $i -eq 120 ]; then
     echo "❌ Health Check Failed. Aborting deployment."
     echo "🔍 Check docker logs for $TARGET to see why it failed to start or why health check returned $response"
     echo "🔍 Showing last 50 lines of logs:"
